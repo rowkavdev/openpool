@@ -16,6 +16,11 @@ __pycache__/
 build/
 dist/
 coverage/
+# Private host state. Keep these outside all checkouts.
+allowance.json
+approvals.json
+reading.json
+!examples/selection/approvals.json
 *.ledger
 *.jsonl
 *.pem

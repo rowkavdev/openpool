@@ -22,6 +22,10 @@ Expect `recorded` and 700 remaining. Repeating the import returns `duplicate`. A
 
 If a period genuinely starts with zero usage, `python -B -m agentkit.usage init --ledger "$ledger"` creates or validates that file. Repeating this command keeps any existing receipts. A missing file during selection stops the choice. Never treat an unexplained gap as a new period.
 
+## Connect an existing host
+
+When a trusted program already has a final usage object, use [record_response](receipts.md) with a stable local ID. This path requires an existing ledger. For manual imports, `record` can create a file by default. Pass `create=False` to the Python function to refuse a missing or uninitialised file.
+
 ## Choose exactly one observation
 
 Send one UTF-8 JSON object on stdin (16 KiB maximum). Select only the counters in the linked examples. Never feed a transcript, event stream, full response, prompt, credential, account reading or log. The module has no input filename option and never scans for files.

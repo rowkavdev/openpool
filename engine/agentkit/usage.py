@@ -163,7 +163,7 @@ def _stored(rid, data):
 
 
 @contextmanager
-def _ledger(path, write):
+def _ledger(path, write, *, create=False):
     """A dedicated file under a trusted private local directory, never a SQLite URI from input."""
     try:
         name = os.fspath(path)
@@ -171,7 +171,7 @@ def _ledger(path, write):
                and ":" not in os.path.splitdrive(name)[1] and "\0" not in name, "invalid_ledger")
         file = Path(name).absolute()
         _check(not str(file).startswith(("//", "\\\\")), "invalid_ledger")
-        if write:
+        if write and create:
             try:
                 fd = os.open(file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
             except FileExistsError:
@@ -189,7 +189,7 @@ def _ledger(path, write):
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             identity = db.execute("PRAGMA application_id").fetchone()[0]
             schema = db.execute("SELECT sql FROM sqlite_schema LIMIT 2").fetchall()
-            if write and not identity and not schema and file.stat().st_size == 0:
+            if write and create and not identity and not schema and file.stat().st_size == 0:
                 db.execute(TABLE)
                 db.execute(f"PRAGMA application_id={APP_ID}")
             else:
@@ -202,15 +202,16 @@ def _ledger(path, write):
 
 def initialize(path):
     """Explicitly create or validate a private ledger. Never clear an existing one."""
-    with _ledger(path, True):
+    with _ledger(path, True, create=True):
         pass
 
 
-def record(path, envelope):
-    """Atomically insert one record. The same ID cannot change usage or attribution."""
+def record(path, envelope, *, create=True):
+    """Atomically insert one record. Set create=False to require an existing ledger."""
+    _check(type(create) is bool)
     row = normalize(envelope)
     rid, data = row["run_id"], _encode(row)
-    with _ledger(path, True) as db:
+    with _ledger(path, True, create=create) as db:
         found = db.execute("SELECT data FROM runs WHERE run_id=?", (rid,)).fetchone()
         if found:
             _check(found[0] == data, "run_conflict")

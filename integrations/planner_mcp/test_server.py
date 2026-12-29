@@ -63,6 +63,148 @@ class Boundary(unittest.TestCase):
     def files(self):
         return {p.name: p.read_bytes() for p in self.folder.iterdir()}
 
+    def guard(self):
+        self.limits["windows"] = {
+            "weekly": {"resetsAt": self.now + 800, "ceiling": 47},
+            "session": {"resetsAt": self.now + 600, "ceiling": 100}}
+        self.save()
+        self.sample = dict(observedAt=self.now, allowed=True, complete=True, windows={
+            name: dict(resetsAt=rule["resetsAt"], used=40)
+            for name, rule in self.limits["windows"].items()})
+        self.reading()
+
+    def reading(self, **changes):
+        (self.folder / "reading.json").write_text(json.dumps({**self.sample, **changes}), encoding="utf8")
+
+    def held(self):
+        self.assertEqual(self.adapter.call(server.OFFER, {}), HELD)
+
+    def test_only_exact_readings_and_independent_token_check(self):
+        self.guard()
+        windows = self.sample["windows"]
+        for change in (dict(allowed=False), dict(complete=False), dict(complete=1), dict(allowed=1),
+                       dict(extra=True), dict(observedAt=True), dict(windows=None),
+                       dict(windows={"weekly": windows["weekly"]}), dict(windows=dict(windows, day={})),
+                       *(dict(windows=dict(windows, weekly=dict(windows["weekly"], **bad)))
+                         for bad in (dict(used=True), dict(used=40.0), dict(used=-1), dict(used=101),
+                                     dict(resetsAt=self.now+801), dict(unknown=0)))):
+            with self.subTest(change=change):
+                self.reading(**change)
+                self.held()
+        self.reading()
+        self.limits["limit"] = self.limits["reserved"] + 1
+        self.save()
+        self.held()
+        self.limits["limit"] = 954321
+        self.save()
+        before = self.files()
+        self.offer()
+        self.assertEqual(self.review(), SUGGESTED)
+        self.assertEqual(before, self.files())
+
+    def test_invalid_first_rules_cannot_be_replaced_with_token_only(self):
+        self.guard()
+        valid = self.limits.pop("windows")
+        for bad in (None, {}, [], {"day": valid["weekly"]}, {"weekly": {}},
+                    *({"weekly": dict(valid["weekly"], **change)} for change in (
+                        dict(ceiling=0), dict(ceiling=101), dict(ceiling=True), dict(ceiling=1.0),
+                        dict(resetsAt=self.now+599), dict(resetsAt=True), dict(extra=True)))):
+            with self.subTest(bad=bad):
+                self.adapter = server.Conversation(server.connect(self.folder, self.store))
+                self.limits["windows"] = bad
+                self.save()
+                self.held()
+                del self.limits["windows"]
+                self.save()
+                self.held()
+
+    def test_pin_on_missing_first_reading_and_keep_original_rules(self):
+        self.guard()
+        (self.folder / "reading.json").unlink()
+        self.held()
+        windows = self.limits.pop("windows")
+        self.save()
+        self.held()
+        self.limits["windows"] = windows
+        self.reading()
+        self.save()
+        self.offer()
+        windows["weekly"]["ceiling"] += 1
+        self.save()
+        self.assertEqual(self.review(), HELD)
+        windows["weekly"]["ceiling"] -= 1
+        windows["weekly"]["resetsAt"] += 1
+        self.sample["windows"]["weekly"]["resetsAt"] += 1
+        self.save()
+        self.reading()
+        self.held()
+
+    def test_no_switch_from_token_only_mid_conversation(self):
+        self.offer()
+        self.guard()
+        self.assertEqual(self.review(), HELD)
+        self.held()
+
+    def test_token_only_ignores_reading_and_can_enable_disabled_example(self):
+        (self.folder / "reading.json").write_bytes(b"invalid")
+        self.limits.update(allowed=False, expiresAt=0)
+        self.save()
+        self.held()
+        self.limits.update(allowed=True, expiresAt=self.now+600)
+        self.save()
+        self.offer()
+        self.assertEqual(self.review(), SUGGESTED)
+
+    def test_one_window_and_expired_first_allowance_cannot_roll(self):
+        self.guard()
+        del self.limits["windows"]["session"]
+        del self.sample["windows"]["session"]
+        self.reading()
+        self.limits["expiresAt"] = self.now
+        self.save()
+        self.held()
+        self.limits["expiresAt"] += 600
+        self.save()
+        self.held()
+        self.adapter = server.Conversation(server.connect(self.folder, self.store))
+        self.offer()
+        self.assertEqual(self.review(), SUGGESTED)
+
+    def test_denied_reading_still_prevents_counter_and_time_rollback(self):
+        self.guard()
+        self.reading(allowed=False)
+        self.held()
+        self.reading(observedAt=self.now-1)
+        self.held()
+        self.sample["windows"]["session"]["used"] -= 1
+        self.reading()
+        self.held()
+        self.sample["windows"]["session"]["used"] = 100
+        self.reading()
+        self.held()
+        self.sample["windows"]["session"]["used"] = 99
+        self.reading()
+        self.held()
+
+    def test_stale_during_ledger_read_recovers_with_new_sample(self):
+        self.guard()
+        real = usage.summary
+        with patch("server.time.time", return_value=self.now) as clock:
+            def slow(*args, **kwargs):
+                result = real(*args, **kwargs)
+                clock.return_value += 1
+                return result
+
+            self.reading(observedAt=self.now-120)
+            self.offer()
+            with patch.object(usage, "summary", side_effect=slow):
+                self.assertEqual(self.review(), HELD)
+            self.held()
+            self.reading()
+            self.offer()
+            self.reading(observedAt=self.now+2)
+            self.assertEqual(self.review(), HELD)
+
     def test_only_approved_fields_no_writes_or_external_work(self):
         before = self.files()
         with patch("socket.socket", side_effect=AssertionError), \
@@ -168,6 +310,10 @@ class Boundary(unittest.TestCase):
     def test_official_sdk_stdio(self):
         asyncio.run(self._stdio())
 
+    def test_guarded_sdk_stdio(self):
+        self.guard()
+        asyncio.run(self._stdio())
+
     async def _stdio(self):
         params = StdioServerParameters(
             command=sys.executable, cwd=self.folder,
@@ -199,8 +345,27 @@ class Boundary(unittest.TestCase):
                         self.assertEqual(len(reply.content), 1)
                         self.assertEqual(json.loads(reply.content[0].text), expected)
                         for marker in ("do-not-share", "snapshot", "allowance", "reserved",
-                                       "receipt", "954321", "12345", self.folder.name):
+                                       "receipt", "954321", "12345", "weekly", "observedAt",
+                                       "ceiling", "resetsAt", self.folder.name):
                             self.assertNotIn(marker, reply.model_dump_json())
+
+                    if "windows" in self.limits:
+                        self.reading(complete=False)
+                        await call(server.OFFER, {}, HELD)
+                        self.reading()
+                        await call(server.OFFER, {}, OFFERED)
+                        self.sample["windows"]["weekly"]["used"] = 46
+                        self.reading()
+                        await call(server.REVIEW, PICK, SUGGESTED)
+                        await call(server.OFFER, {}, OFFERED)
+                        self.sample["windows"]["weekly"]["used"] = 47
+                        self.reading()
+                        await call(server.REVIEW, PICK, HELD)
+                        await call(server.OFFER, {}, HELD)
+                        del self.limits["windows"]
+                        self.save()
+                        await call(server.OFFER, {}, HELD)
+                        return
 
                     await call(server.REVIEW, PICK, HELD)
                     await call("unlisted_tool", {"path": "do-not-share"}, HELD)

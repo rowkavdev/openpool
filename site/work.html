@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap bar">
   <a class="brand" href="/">OpenPool</a>
-  <nav aria-label="Studio"><a href="/">Cards</a><a id="workNav" href="#work" aria-current="page">Work</a><a id="usageNav" href="#usage">Usage</a></nav>
+  <nav aria-label="Studio"><a href="/">Cards</a><a id="workNav" href="#work" aria-current="page">Work</a><a id="usageNav" href="#usage">Usage</a><a id="limitsNav" href="#limits">Limits</a></nav>
   <span id="mode" role="status">Connecting</span>
 </div></header>
 <noscript>Enable JavaScript to prepare a shortlist or view a local summary.</noscript>
@@ -79,6 +79,7 @@
         <button type="button" class="secondary fill" id="applyBudget">Use balance in Work →</button><p id="applyNote"></p>
       </div>
     </section>
+    <div class="limitLink"><a href="#limits">Plan around a reset →</a> <span>Set a separate weekly or session limit for your agent.</span></div>
     <dl id="metrics"></dl>
     <section class="models" aria-labelledby="modelsTitle">
       <div class="topline"><h2 id="modelsTitle">Model and effort</h2><span id="runs"></span></div>
@@ -92,6 +93,55 @@
   <pre>python -B -m agentkit.usage summary --ledger "$ledger" --by-model --budget 4000 --reserved 250 &gt; "$report"</pre>
   <p>In Windows PowerShell 5.1 replace the final redirection with <code>| Set-Content -Encoding UTF8 -LiteralPath $report</code>.</p>
   <p>Your summary stays in this tab. Only the remaining amount goes to the local preview when you choose to use it. This estimate cannot enforce a provider limit.</p></details>
+</section>
+<section id="limitsPane" aria-labelledby="limitsTitle" hidden>
+  <div class="intro"><h1 id="limitsTitle">Plan around a reset</h1>
+    <p>Set a point where your agent should stop suggesting issues. Keep the rest for yourself.</p>
+  </div>
+  <div class="split limits">
+    <div>
+      <div class="topline"><h2 id="limitsMode">Account limits</h2><button type="button" id="clearLimits">Clear</button></div>
+      <form id="ceilings" autocomplete="off">
+        <label for="windows">Which limits apply?</label>
+        <select id="windows"><option value="weekly">Weekly only</option><option value="session">Session only</option><option value="both">Weekly and session</option></select>
+        <template id="limitFields">
+          <fieldset class="limitRow">
+            <legend></legend>
+            <div class="limitInputs">
+              <div><label>Used (%)</label><input type="number" min="0" max="100" step="1" inputmode="numeric" required></div>
+              <div><label>Stop at (%)</label><input type="number" min="1" max="100" step="1" inputmode="numeric" required></div>
+              <div><label>Reset time (UTC)</label><input type="datetime-local" step="1" required></div>
+            </div>
+            <div class="meter" aria-hidden="true"><svg viewBox="0 0 100 1" preserveAspectRatio="none">
+              <rect width="100" height="1" fill="#dfe4e8"></rect>
+              <rect class="used" width="0" height="1" fill="#2956cb"></rect>
+              <rect class="room" width="0" height="1" fill="#8ca8eb"></rect>
+            </svg></div>
+            <p class="difference"></p>
+          </fieldset>
+        </template>
+        <div id="windowRows"></div>
+        <p class="foot">Enter the reset times in UTC, including seconds. Check the exact times with your provider. This page cannot read your account.</p>
+      </form>
+    </div>
+    <aside id="limitResult" aria-labelledby="limitStatus">
+      <h2 id="limitStatus" role="status">Checking limits</h2>
+      <p id="limitReason"></p>
+      <div id="limitSummary"></div>
+      <div class="allowTokens"><a href="#usage">Token balance</a><strong id="limitTokens"></strong></div>
+      <p class="foot" id="limitHelp"></p>
+      <div id="confirmLimits" hidden>
+        <label class="inline"><input id="allowCheck" type="checkbox" autocomplete="off"> I checked all applicable limits. Allow issue suggestions within these limits.</label>
+        <button type="button" class="primary fill" id="saveLimits" disabled>Save private allowance</button>
+      </div>
+      <p id="limitSaved" role="status"></p>
+    </aside>
+  </div>
+  <details><summary>How the agent checks limits</summary>
+    <p>The optional MCP adapter reads two private files. Save <code>allowance.json</code> for its token budget, reserve, reset times and percentage ceilings. The allowance expires in one hour or at the first reset, whichever comes first.</p>
+    <p>Your trusted host must separately supply <code>reading.json</code> with every current percentage and reset time. A missing or stale reading blocks suggestions. This page never sends or saves the percentages you have used.</p>
+    <p>Keep both files outside repositories and away from the model. These checks apply to the adapter. They cannot stop work already running or enforce a spending cap. Work previews only check tokens and issue eligibility.</p>
+  </details>
 </section>
 </main>
 <dialog id="editor" aria-labelledby="editorTitle">

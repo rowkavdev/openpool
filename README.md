@@ -2,7 +2,7 @@
 
 Put spare coding-agent capacity towards open-source issues that maintainers actually want help with. A single file opts a project in. Contributors keep their project choices, token budgets and usage records on their own machines.
 
-[Studio](#try-the-studio) · [Choose work](docs/work.md) · [Connect an agent](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Safety](SECURITY.md)
+[Studio](#try-the-studio) · [Choose work](docs/work.md) · [Connect an agent](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
 
 ![Fictional project card showing six candidate issues and two claims](docs/media/project.svg)
 
@@ -71,7 +71,13 @@ Five choices go in. One ID comes back. Four sample receipts leave only 610 token
 
 The [local ledger](docs/usage.md) accepts selected counters from Codex, OpenAI Responses and Anthropic Messages. It records input, output, cached and reasoning tokens when reported, along with the configured effort setting. It rejects conflicting retries and keeps missing values unknown. No prompts, reasoning text or credentials are required.
 
-A local budget estimates whether an issue fits after a reserve. It cannot enforce provider limits, recover unreported activity or predict your plan's reset.
+For a Python integration, [record a finished call](docs/receipts.md) from the final usage object your host already receives. The handler accepts Responses, Messages and Codex CLI counters. It requires an existing ledger and counts a repeated delivery once.
+
+## Set aside capacity before a reset
+
+Open **Limits** in the studio. In the example, 61% used with a 65% ceiling leaves four percentage points for contributions. Change usage to 65% to see the pause. Try an independent session ceiling as well.
+
+The [optional account check](docs/work.md#plan-around-a-reset) works alongside your token budget. A trusted host must supply the actual meter readings. The MCP adapter stops suggesting issues when either limit is reached or a reading is missing. It cannot halt a running task, enforce a provider limit or predict resets.
 
 ## Develop
 

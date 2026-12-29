@@ -38,28 +38,95 @@ def _read(path):
         return selection.loads(stream.read(selection.MAX_INPUT + 1))
 
 
+def _rules(data, end):
+    if "windows" not in data:
+        return {}
+    windows = data["windows"]
+    selection._object(windows, "", "weekly session")
+    if not windows:
+        raise ValueError
+    for rule in windows.values():
+        selection._object(rule, "resetsAt ceiling")
+        selection._int(rule["resetsAt"], end)
+        selection._int(rule["ceiling"], 1, 100)
+    return windows
+
+
+class _Meter:
+    """Only in-memory high-water marks for this process and these fixed windows."""
+
+    def __init__(self, rules):
+        self.rules = rules
+        self.observed = 0
+        self.used = {name: 0 for name in rules}
+
+    def check(self, data, now):
+        selection._object(data, "observedAt allowed complete windows")
+        observed = selection._int(data["observedAt"])
+        windows = data["windows"]
+        selection._object(windows, " ".join(self.rules))
+        used = {}
+        for name, rule in self.rules.items():
+            sample = windows[name]
+            selection._object(sample, "resetsAt used")
+            if selection._int(sample["resetsAt"]) != rule["resetsAt"]:
+                raise ValueError
+            used[name] = selection._int(sample["used"], 0, 100)
+
+        # A denied or over-ceiling reading must not be undone by an older file.
+        ok = self.observed <= observed and 0 <= now - observed <= 120
+        self.observed = max(self.observed, observed)
+        for name, value in used.items():
+            ok = ok and self.used[name] <= value < self.rules[name]["ceiling"]
+            self.used[name] = max(self.used[name], value)
+        if not ok or data["allowed"] is not True or data["complete"] is not True:
+            raise ValueError
+
+
 def connect(private, directory):
     """The operator supplies two absolute local locations at process startup."""
     folder = _local(private)
     studio = LocalDirectory(_local(directory))
     period_end = None
+    meter = None
+    invalid_guard = False
 
     def clock():
         # Planner checks again after the directory and ledger reads. A process
         # must not carry an offer across the end of its host's budget period.
+        guarded = meter is not None and bool(meter.rules)
+        if guarded:
+            sample = _read(folder / "reading.json")
         now = int(time.time())
         if period_end is not None and now >= period_end:
             raise ValueError
+        if guarded:
+            meter.check(sample, now)
         return now
 
     def allowance():
-        nonlocal period_end
-        data = _read(folder / "allowance.json")
-        if (type(data) is not dict or set(data) != {"limit", "reserved", "allowed", "expiresAt"}
-                or type(data["expiresAt"]) is not int or not clock() < data["expiresAt"] <= 2**53 - 1
-                or (period_end is not None and data["expiresAt"] != period_end)):
+        nonlocal period_end, meter, invalid_guard
+        # Pin before the first meter check. If the first configuration cannot
+        # even be parsed, require a restart rather than risk a silent downgrade.
+        if invalid_guard:
             raise ValueError
-        period_end = data["expiresAt"]
+        try:
+            data = _read(folder / "allowance.json")
+        except ValueError:
+            invalid_guard = meter is None
+            raise
+        invalid_guard = meter is None and type(data) is dict and "windows" in data
+        selection._object(data, "limit reserved allowed expiresAt", "windows")
+        end = selection._int(data["expiresAt"])
+        rules = _rules(data, end)
+        if meter is None:
+            if not rules and end <= clock():
+                raise ValueError
+            period_end, meter = end, _Meter(rules)
+            invalid_guard = False
+        if end != period_end or rules != meter.rules:
+            raise ValueError
+        clock()
         return Allowance(data["limit"], data["reserved"], data["allowed"])
 
     return Planner(ledger=folder / "period.sqlite", directory=studio,

@@ -46,7 +46,7 @@ Use absolute local paths in trusted directories. The studio folder defaults to `
 
 The host-supplied `current_allowance()` returns, for example, `Allowance(4000, reserved=250, allowed=True)` only while the host's independent checks allow suggestions. The default is disabled. The limit is the total ceiling for the period, including already recorded usage. The planner subtracts every reported turn in the ledger, even unrelated or unattributed work, and the reserve. Do not supply a remaining balance as the original ceiling. Missing data, conflicting work, an expired period or an uncertain baseline should disable the allowance.
 
-`ask_for_one_id` is your host's interface, not a command line. Accept only one plain ID, without tools, files, prompt text, repository prose or credentials. Issue scope, size, need and impact are local ratings. A model can use them to rank a shortlist. Keep the planner and all callbacks outside the model's reach. The library does not invoke the model or inspect its responses for usage. [Import selected counters](usage.md) from your trusted host.
+`ask_for_one_id` is your host's interface, not a command line. Accept only one plain ID, without tools, files, prompt text, repository prose or credentials. Issue scope, size, need and impact are local ratings. A model can use them to rank a shortlist. Keep the planner and all callbacks outside the model's reach. The library does not invoke the model or inspect its responses for usage. [Import selected counters](usage.md) or [record a final usage object](receipts.md) in your trusted host. The optional MCP adapter can also [check percentage ceilings](work.md#plan-around-a-reset) based on independent readings.
 
 ## What the second check does
 

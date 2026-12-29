@@ -230,13 +230,16 @@
     if (!policy || policy.expires <= Date.now()) { invalidate(); text("result","Preview expired. Check again."); return; }
     await preview();
     if (!policy || policy.expires <= Date.now()) return;
-    const uri = URL.createObjectURL(new Blob([JSON.stringify(policy.value,null,2)+"\n"],{type:"application/json"}));
+    downloadJson(policy.value,policy.value.fixture ? "example-approvals.json" : "approvals.json");
+  };
+  function downloadJson(value,filename) {
+    const uri = URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+"\n"],{type:"application/json"}));
     const a = el("a");
     a.href = uri;
-    a.download = policy.value.fixture ? "example-approvals.json" : "approvals.json";
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(uri),3000);
-  };
+  }
   document.addEventListener("visibilitychange",() => { if (document.hidden) invalidate(); });
   window.addEventListener("pagehide",() => { invalidate(); });
 
@@ -336,6 +339,7 @@
     $("budget").value = data.budget ?? "";
     $("reserve").value = data.reserved;
     calculate();
+    clearLimits(sample);
     $("metrics").replaceChildren();
     for (const [key,label] of [["input","Input"],["output","Output"],["cached","Cache reads"],["reasoning","Reasoning"]]) {
       const box=el("div");
@@ -365,6 +369,7 @@
   function clearReport() {
     report=null;
     balance=null;
+    clearLimits();
     $("metrics").replaceChildren();
     $("groups").replaceChildren();
     text("origin","No summary loaded");
@@ -403,7 +408,7 @@
     $("summaryFile").value="";
     if (file) openReport(file);
   };
-  for (const key of ["budget","reserve"]) $(key).oninput = () => { unlink(); calculate(); };
+  for (const key of ["budget","reserve"]) $(key).oninput = () => { unlink(); calculate(); limitsChanged(); };
   $("applyBudget").onclick = () => {
     if ($("applyBudget").disabled || !report?.whole_ledger || !num(balance,10000000)) return;
     linked=true;
@@ -413,16 +418,122 @@
     requestAnimationFrame(() => { $("remaining").focus(); $("controls").scrollIntoView({block:"nearest"}); });
   };
 
+  // Private calculator. The model gets neither the configured ceilings nor the readings.
+  const windows = ["weekly", "session"];
+  let limitTimer;
+  for (const name of windows) {
+    const row = $("limitFields").content.firstElementChild.cloneNode(true);
+    row.id = name+"Row";
+    row.querySelector("legend").textContent = name==="weekly" ? "Weekly" : "Session";
+    const labels = row.querySelectorAll("label");
+    row.querySelectorAll("input").forEach((input,i) => {
+      input.id = name+["Used","Ceiling","Reset"][i];
+      labels[i].htmlFor = input.id;
+    });
+    $("windowRows").append(row);
+  }
+  function clearLimits(sample = false) {
+    $("windows").value = sample ? "both" : "weekly";
+    for (const name of windows) {
+      const weekly = name==="weekly";
+      $(name+"Used").value = sample ? (weekly ? 61 : 48) : "";
+      $(name+"Ceiling").value = sample ? (weekly ? 65 : 55) : "";
+      $(name+"Reset").value = sample ?
+        new Date(Date.now()+(weekly ? 42 : 97)*60000).toISOString().slice(0,19) : "";
+    }
+    limitsChanged();
+  }
+  function limitsChanged() {
+    $("allowCheck").checked = false;
+    text("limitSaved","");
+    renderLimits();
+  }
+  function renderLimits() {
+    clearTimeout(limitTimer);
+    const now = Math.floor(Date.now()/1000);
+    const limits = {}, rows = $("limitSummary");
+    let firstReset = Infinity, missing = false, over = "", expired = false;
+    rows.replaceChildren();
+    for (const name of windows) {
+      const row = $(name+"Row"), label = row.querySelector("legend").textContent;
+      row.hidden = row.disabled = !["both",name].includes($("windows").value);
+      if (row.hidden) continue;
+      const used = number(name+"Used"), ceiling = number(name+"Ceiling");
+      const seconds = number(name+"Reset");
+      const reset = seconds===null ? null : seconds/1000;
+      const room = used===null || ceiling===null ? null : Math.max(0,ceiling-used);
+      const isPast = reset!==null && reset<=now;
+      if (isPast) expired = true;
+      if (room===0 && !over) over = label;
+      if (room===null || !Number.isSafeInteger(reset)) missing = true;
+      if (reset!==null) firstReset = Math.min(firstReset,reset);
+      limits[name] = {ceiling,resetsAt:reset};
+      row.querySelector(".used").setAttribute("width",String(used??0));
+      row.querySelector(".room").setAttribute("x",String(used??0));
+      row.querySelector(".room").setAttribute("width",String(room??0));
+      const detail = row.querySelector(".difference");
+      detail.classList.toggle("warn",isPast || room===0);
+      detail.textContent = isPast ? "Reset time has passed. Check the new period." :
+        room===null ? "Choose an absolute stop percentage." :
+        room===0 ? "Already at or above your limit." :
+        room+" percentage "+(room===1?"point":"points")+" until your limit · "+(100-ceiling)+"% kept in reserve";
+      const line = el("div");
+      line.append(el("span",label),el("strong",room===null ? "—" : used+"% used · "+ceiling+"% limit"));
+      rows.append(line);
+    }
+    const full = report?.whole_ledger && num(balance,10000000);
+    const reason = over ? over+" usage has reached your chosen limit." :
+      expired ? "Update the reset time and confirm current usage." :
+      missing ? "Enter the current usage, ceiling and reset time for every limit." :
+      !full ? "Open a complete usage summary and set a token budget in Usage." :
+      !balance ? "There are no tokens left after your reserve." : "";
+    const ready = !reason && !example && originMode && originMode!=="fixture";
+    text("limitsMode",example && report ? "Fictional example" : "Account limits");
+    text("limitTokens",full ? fmt(balance)+" left" : "Unknown");
+    text("limitStatus",over || expired || (full && !balance) ? "Pause suggestions" :
+      reason ? "Check your limits" : "Within your limits");
+    text("limitReason",reason || "There is room under your token budget and account limits. A single turn could still go over.");
+    text("limitHelp",example || !report ? "Example only. To save private settings, open your own complete summary in public mode." :
+      originMode==="fixture" ? "Saving is only available in public mode." :
+      "The file sets the ceilings. Your host also needs a fresh reading before each check.");
+    show("confirmLimits",Boolean(ready));
+    if (!ready) $("allowCheck").checked = false;
+    $("saveLimits").disabled = !ready || !$("allowCheck").checked;
+    if (firstReset>now && firstReset!==Infinity && !$("limitsPane").hidden)
+      limitTimer=setTimeout(renderLimits,Math.min(2147483647,firstReset*1000-Date.now()+50));
+    if (ready && $("allowCheck").checked) {
+      return {allowed:true,limit:number("budget"),reserved:number("reserve"),
+              expiresAt:Math.min(now+3600,firstReset),windows:limits};
+    }
+  }
+  $("ceilings").onsubmit = event => event.preventDefault();
+  $("ceilings").oninput = limitsChanged;
+  $("allowCheck").onchange = renderLimits;
+  $("clearLimits").onclick = () => clearLimits();
+  $("saveLimits").onclick = () => {
+    const value = renderLimits();
+    if (!value || document.hidden) return;
+    downloadJson(value,"allowance.json");
+    limitsChanged();
+    text("limitSaved","Keep allowance.json private. You still need a current reading.json from your trusted host.");
+  };
+  document.addEventListener("visibilitychange",() => {
+    if (!$("limitsPane").hidden) limitsChanged();
+  });
+  window.addEventListener("pagehide",() => clearLimits());
+
   function view() {
-    const usage = location.hash==="#usage";
-    show("usagePane",usage);
-    show("planPane",!usage);
-    (usage ? $("usageNav") : $("workNav")).setAttribute("aria-current","page");
-    (usage ? $("workNav") : $("usageNav")).removeAttribute("aria-current");
-    document.title=(usage?"Token usage":"Choose work")+" · OpenPool";
-    if (usage && !fileRevision) openReport();
-    if (usage) invalidate();
-    if (usage || !linked || !$("remaining").matches(":focus")) window.scrollTo(0,0);
+    const area = location.hash==="#usage" ? "usage" : location.hash==="#limits" ? "limits" : "work";
+    for (const name of ["work","usage","limits"]) {
+      show(name==="work" ? "planPane" : name+"Pane",area===name);
+      if (area===name) $(name+"Nav").setAttribute("aria-current","page");
+      else $(name+"Nav").removeAttribute("aria-current");
+    }
+    document.title = ({work:"Choose work",usage:"Token usage",limits:"Plan around a reset"})[area]+" · OpenPool";
+    if (area!=="work" && !fileRevision) openReport();
+    if (area!=="work") invalidate();
+    limitsChanged();
+    if (area!=="work" || !linked || !$("remaining").matches(":focus")) window.scrollTo(0,0);
   }
   async function init() {
     view();
@@ -433,7 +544,7 @@
       originMode=mode;
       const sample=mode==="fixture";
       text("mode",sample?"Sample data":"Public projects");
-      if (report) calculate();
+      if (report) { calculate(); limitsChanged(); }
       $("picker").onchange();
       if (sample && !$("remaining").value) $("remaining").value=4000;
       const slug=location.hash.startsWith("#repo/") ? location.hash.slice(6) : sample ? "example/core" : "";

@@ -36,6 +36,17 @@ Open **Usage → Open summary** and select that JSON file. The browser checks th
 
 The report is parsed in the browser. The studio does not upload the file, persist it in web storage or look for provider logs. Changing the budget or reserve clears any previously applied balance. Filtered summaries are view-only. Even a whole-ledger summary is only as complete as the imported receipts. Check for other usage before applying its balance. These files are not authenticated.
 
+## Plan around a reset
+
+An issue can fit your token budget while your weekly allowance is nearly gone. **Limits** lets you check these separately. No percentage is derived from a token count.
+
+1. In **Usage**, open a complete private summary for the current period, set a total budget and reserve, then choose **Plan around a reset**. For a dry run, keep the fictional example. It cannot produce an active allowance.
+2. Include every limit that applies. Enter current usage, your stop percentage and each exact reset in UTC, including seconds. For example, 61% used with a 65% ceiling leaves four percentage points. The remaining 35% is for your own work. If either window is at its ceiling, pause.
+3. In public mode with a full local report and room in every window, confirm your settings and save `allowance.json` alongside the private policy. It includes the **total** token ceiling, reserve, reset times, percentage ceilings and expiry. It omits usage readings, history, account details and estimates for individual issues. It expires at the first reset or after an hour, whichever comes first.
+4. Your trusted host must separately supply [a fresh reading](../integrations/planner_mcp/README.md#optional-percentage-guard) in `reading.json` with matching windows and reset times. Recheck all limits before each choice. Never update the timestamp on an old observation. Restart the local adapter when changing the policy or period.
+
+The calculator has no access to your account. It keeps current percentages in the tab and has no effect on a running task. **Work** previews still use your local token estimate. The optional MCP adapter checks both constraints on an offer and on the returned choice. A single turn can exceed the headroom, and another application can consume it first.
+
 ## Hand off a decision
 
 Use the [trusted host interface](planner.md) or the [optional two-tool MCP adapter](../integrations/planner_mcp/README.md). Only the structured options go to the model. A selection is always advisory. The studio sends candidate numbers, local ratings, selection settings and the available amount to its loopback preview endpoint. No usage file or agent session is sent. The preview handler reads the directory without writing to it or contacting GitHub. Keep the studio on loopback.
