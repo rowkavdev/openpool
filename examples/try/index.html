@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Choose an issue · OpenPool</title>
+  <link rel="stylesheet" href="try.css">
+  <script defer src="outcomes.js"></script>
+  <script defer src="try.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <strong class="brand">
+      <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <path d="M3 16a13.5 13.5 0 0 0 27 0"/><path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+        </g>
+        <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+      </svg>OpenPool
+    </strong>
+    <span class="tag">Offline simulation</span>
+    <button id="reset" type="button">Reset<span> example</span></button>
+  </div></header>
+  <main class="wrap">
+    <h1>Which issue fits next?</h1>
+    <p class="lead">Try putting <b>Tools first</b>, then reserve some tokens. Watch the shortlist change.</p>
+    <p id="error" role="alert">Open the extracted folder with all four web files together and JavaScript enabled.</p>
+    <div class="desk" id="desk" hidden>
+      <section class="controls" aria-label="Example settings">
+        <fieldset>
+          <legend>Project order</legend>
+          <div class="switch">
+            <label><input type="radio" name="first" value="example/core" checked>Core first</label>
+            <label><input type="radio" name="first" value="example/tools">Tools first</label>
+          </div>
+        </fieldset>
+        <label for="method">How to choose</label>
+        <select id="method">
+          <option value="trusted-first">Project order</option>
+          <option value="greatest-need">Greatest need</option>
+          <option value="biggest-impact">Biggest impact</option>
+          <option value="smallest-first">Smallest first</option>
+          <option value="large-only">Large tasks only</option>
+          <option value="agent">Agent shortlist</option>
+        </select>
+        <div class="budget">
+          <div class="row"><h2>Available now</h2><span>4,000-token budget</span></div>
+          <strong id="free" aria-live="polite"></strong><span> tokens</span>
+          <svg class="meter" viewBox="0 0 4000 1" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="4000" height="1" fill="#dfe4ee"/>
+            <rect id="leftBar" height="1" fill="#2854d0"/>
+            <rect id="spentBar" height="1" fill="#30384b"/>
+          </svg>
+          <div class="row">
+            <span>Used <b id="used"></b></span>
+            <label for="reserve">Reserve <b id="saved"></b></label>
+          </div>
+          <input id="reserve" type="range" min="0" max="1000" value="0" step="250">
+          <div class="row scale"><span>0</span><span>1,000</span></div>
+        </div>
+        <div class="row receipt"><label for="usage">Example usage</label><button type="button" id="all">Apply all</button></div>
+        <select id="usage"></select>
+        <p id="receipt"></p>
+      </section>
+      <section id="result" aria-label="Decision preview">
+        <div id="headline" role="status" aria-atomic="true">
+          <div class="row"><strong id="status"></strong><span id="estimate"></span></div>
+          <h2 id="answer"></h2>
+          <p id="reason"></p>
+        </div>
+        <button type="button" id="agent">Test an agent reply →</button>
+        <div id="replay" hidden>
+          <label for="reply">Simulate a returned issue ID</label>
+          <select id="reply"></select>
+          <div class="comparison" aria-live="polite" aria-atomic="true">
+            <div><span>Reply now</span><strong id="now"></strong></div>
+            <div><span id="after"></span><strong id="late"></strong></div>
+          </div>
+          <p id="explain" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="queue" aria-labelledby="listTitle">
+        <div class="row"><h2 id="listTitle">Shortlist</h2><span id="count"></span></div>
+        <ol id="list"></ol>
+        <p id="excluded"></p>
+      </section>
+    </div>
+    <footer>Five fictional reviews. Results come from the OpenPool engine. No account, model call, claim or task execution.
+      <a href="../../site/index.html">Set up a repository →</a>
+    </footer>
+  </main>
+</body>
+</html>

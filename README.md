@@ -2,7 +2,14 @@
 
 Give your coding agent a shortlist of open-source issues before your allowance resets. Choose projects you trust, set a reserve and decide how to pick the next issue.
 
-**Maintainers** can opt in with [one file](#add-a-project). **Contributors** can [try the studio](#try-the-studio) with five sample reviews across two projects. No signup.
+**[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** and extract the whole folder. No signup or installation is needed for these two pages.
+
+| Open in your browser | Try it |
+| --- | --- |
+| `examples/try/index.html` | Pick **Tools first**. Raise **Reserve** to 250 and watch a smaller issue take the lead. [Test an agent reply](examples/try/README.md) before and after another call uses tokens. |
+| `site/index.html` | Make a real [opt-in file](#add-a-project) or try editing a disabled project. Review exactly what would go into your repository. |
+
+Both pages work offline. The picker replays fictional reviews. The editor downloads a file you can commit. [Run the studio](#try-the-studio) for public GitHub checks, README cards and your own shortlist.
 
 [Work](docs/work.md) · [Agent setup](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
 
@@ -24,7 +31,7 @@ OpenPool looks for open, unlocked and unassigned issues labelled `good first iss
 {"openpool":1,"labels":["docs help","agent candidate"]}
 ```
 
-To generate this file, open **Explore → Set up OpenPool**. Keep the defaults or add up to eight issue labels. Download the ZIP and extract it at the repository root. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
+To generate this file, open the offline editor or choose **Explore → Set up OpenPool** in the studio. Keep the defaults or choose up to eight issue labels. Extract the downloaded ZIP into a fresh folder. Review the file before copying it into your repository. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
 
 Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). A listing invites review. Maintainers still decide which contributions to accept.
 
@@ -48,7 +55,7 @@ Press Ctrl+C to stop. To check real public repositories, start a separate sessio
 python -B start.py --public
 ```
 
-Paste `https://github.com/rowkavdev/openpool` into the search box and select **Check**. On an empty directory, **Try rowkavdev/openpool** fills in the address for you. Search by name after it has been added. Public checks read GitHub on demand. Samples and public records are kept separately. [How discovery, credit and refresh work](docs/directory.md).
+Paste `https://github.com/rowkavdev/openpool` into the search box and select **Check**. On an empty directory, **Try rowkavdev/openpool** fills in the address for you. Search by name after it has been added. Open **How projects appear** to see whether discovery is running and check a missing repository by `owner/name`. Public checks read GitHub on demand. Samples and public records are kept separately. [How discovery, credit and refresh work](docs/directory.md).
 
 ## Choose work locally
 
@@ -77,7 +84,7 @@ Five choices go in. One ID comes back. Four sample receipts leave only 610 token
 
 [Run the examples](docs/choosing.md) to see each mode. For MCP clients, the [optional local adapter](integrations/planner_mcp/README.md) exposes only `openpool_offer` and `openpool_review`. [Adapter 2](integrations/planner_mcp/README.md#upgrade-to-adapter-2) pairs each choice with the original `offerId` so a late reply cannot accidentally match a replacement list.
 
-Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
+If the adapter returns a hold, [check your local setup privately](integrations/planner_mcp/PREFLIGHT.md) before spending another model call. Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
 
 ## Keep track of usage
 

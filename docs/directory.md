@@ -12,9 +12,17 @@ Use `python -B start.py --help` for the full list. This is a single-user loopbac
 
 See [GitHub search limits](https://docs.github.com/en/rest/search/search) and the [API description](../api/openpool.v1.openapi.json). Identifiers, labels and counts can become outdated. Check the issue on GitHub before deciding to contribute.
 
+### When a repository is missing
+
+In **Explore**, expand **How projects appear**. In public mode you can enter `owner/name` or paste the public GitHub URL. Select **Check** to request a lookup. A direct check works with discovery off. In sample mode you can practice on `example/docs` without contacting GitHub.
+
+With discovery enabled, the panel reports the most recent successful search in broad time ranges. A result limit, incomplete search or backlog can leave projects out. A recent search does not guarantee that a particular repository was covered. Refresh the directory to retry a failed lookup of the local status.
+
+The studio reads `GET /studio/discovery` to show aggregate progress. The status request does not search GitHub, enqueue work or expose repository names, query text, credentials or exact times. It is a local studio route, outside the public API.
+
 ## Edit an existing file
 
-In **Explore → Set up OpenPool**, choose **Open existing file**. Select the file or paste the JSON. Review the detected type and listing status. **Edit a copy** keeps your draft available while you work.
+Open the extracted `site/index.html` offline or choose **Explore → Set up OpenPool** in a running studio. Select **Open existing file**. Select the file or paste the JSON. Review the detected type and listing status. **Edit a copy** keeps your draft available while you work.
 
 - For a project, edit labels or change **List this project**. Changing labels alone never re-enables a disabled listing.
 - A contributor profile stays a profile. Project options are unavailable. Keep the profile file in the matching public profile repository.

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Explore · OpenPool</title>
-<link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/shell.css">
-<script defer src="/shell.js"></script>
-<script defer src="/app.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="shell.css">
+<script defer src="shell.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
 <svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
@@ -51,7 +51,7 @@
     <p>Review open issues or create a README card for a project or contributor.</p></div>
   <a href="#add" class="btn ink" id="list"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span>Set up<span class="long"> OpenPool</span></span></a>
 </section>
-<noscript>Enable JavaScript to search the directory and preview cards.</noscript>
+<noscript>Enable JavaScript to open the editor or use the directory.</noscript>
 <main class="wrap" id="main" tabindex="-1">
   <section id="explore" aria-labelledby="explore-title">
     <div class="row">
@@ -66,12 +66,32 @@
       <button type="button" id="clear" class="icon" hidden aria-label="Clear search"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </form>
     <p id="coverage"></p>
+    <details id="appearance">
+      <summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>How projects appear</summary>
+      <div id="appearance-body">
+        <div role="status" aria-atomic="true">
+          <strong id="scan-state">Checking directory mode…</strong>
+          <p id="scan-progress"></p>
+          <p id="scan-limits"></p>
+        </div>
+        <p id="scan-help"></p>
+        <form id="direct" autocomplete="off">
+          <label for="direct-name">GitHub URL or owner/name</label>
+          <div>
+            <input id="direct-name" type="text" maxlength="220" autocapitalize="none" spellcheck="false"
+              aria-describedby="direct-note" placeholder="owner/name" required>
+            <button id="direct-check" class="btn ink" disabled>Check</button>
+          </div>
+          <p id="direct-note" role="status"></p>
+        </form>
+      </div>
+    </details>
     <div id="results" aria-label="Directory matches" role="group"></div>
     <button id="more" hidden class="text"></button>
     <p id="message" role="status"></p>
     <button id="check" hidden class="btn tint"><span>Check repository</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     <button id="profile-help" class="text" hidden>Set up a contributor profile</button>
-    <button id="help" class="text" hidden>Paste a repository link <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    <button id="help" class="text" hidden>Check by URL or owner/name <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
   </section>
 
   <section id="studio" class="sheet" aria-label="Card studio">
@@ -148,6 +168,7 @@
         <label><input type="radio" name="setup" value="disabled"><span>Opt out</span></label>
       </fieldset>
       <button id="open-config" class="text" type="button">Open existing file</button>
+      <button id="example-config" class="text" type="button" hidden>Try a disabled project</button>
       <dialog id="config-dialog" aria-labelledby="config-title">
         <div class="row">
           <h2 id="config-title">Open existing file</h2>
@@ -224,6 +245,15 @@
       </details>
     </div>
   </section>
+  <aside id="offline-steps" aria-labelledby="steps-title" hidden>
+    <h2 id="steps-title">After downloading</h2>
+    <ol>
+      <li><strong>Review the file.</strong> Extract the ZIP into a fresh folder. Keep any existing custom policy until you’ve checked the changes.</li>
+      <li><strong>Commit it on the default branch.</strong> Use your project’s repository for a listing. A profile file belongs in the public repository named after your login.</li>
+      <li><strong>Check the repository.</strong> Run the studio in public mode and paste the GitHub address. A copy on your computer cannot change a listing.</li>
+    </ol>
+    <p>Open the README in the extracted folder for studio setup. This editor never publishes a file or connects to your account.</p>
+  </aside>
 </main>
 <dialog id="large" aria-label="Expanded card preview"><div class="row"><strong id="zoom-title"></strong><button class="icon" aria-label="Close preview" id="dismiss"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="large-frame"></div></dialog>
 <dialog id="candidates" aria-labelledby="issue-title" aria-describedby="issue-note">

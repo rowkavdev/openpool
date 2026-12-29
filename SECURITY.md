@@ -6,6 +6,8 @@ OpenPool helps you decide what to review. It cannot authorise a job. Treat every
 
 The Python selector reads structured values and returns a suggestion or a hold. The ledger reads selected usage counters and a caller-chosen local SQLite file. Neither module launches programs, connects to GitHub, calls a model or inspects a checkout. Neither requires an SSH agent, token or shell.
 
+When opened as local files, the [issue picker](examples/try/README.md) and [config editor](site/index.html) need no network. Use a trusted source archive. Check downloaded changes against your originals before committing them. Never paste secrets or private usage data into the editor.
+
 The optional studio serves the loopback interface. It launches a fixed local Node renderer without a shell for card generation. The renderer receives validated fields. `--open` can launch your browser. Public mode contacts GitHub and may use optional operator credentials. Install dependencies from a trusted checkout. Keep the local server private and do not forward its port.
 
 The **Usage** page parses a user-selected summary locally. The optional [issue report](docs/project-usage.md) links project names and issue numbers with usage. Keep the file and screenshots private. The configuration editor reads only a selected file or pasted text and edits a copy in the tab. A **Work** preview sends the remaining amount, candidate snapshot, settings and ratings to the loopback server. No usage files, approval paths or operator secrets are accepted by the preview protocol. A saved policy is sensitive. Store it separately from public project files.
@@ -24,6 +26,8 @@ The optional [MCP adapter](integrations/planner_mcp/README.md) speaks over stand
 - Treat stale, missing or contradictory evidence as a reason to stop. Re-read maintainer instructions, open work and scope before acting. Even a fresh suggestion may miss edits, transfers or simultaneous work.
 - Use a separate review and authorisation process for any subsequent edits, execution or submission. Keep untrusted issue descriptions out of scripts, workflows and command strings. See [GitHub's guidance on script injection](https://docs.github.com/en/actions/concepts/security/script-injections).
 - Treat token totals as local observations. There is no account enforcement, lock on the provider budget or cross-machine reservation.
+
+The [optional preflight](integrations/planner_mcp/PREFLIGHT.md) checks a fresh offer in a private terminal. Keep its arguments and output outside model context, tool definitions, browser requests and shared logs. Its result is advisory. It cannot explain every earlier decision.
 
 ## Reporting
 

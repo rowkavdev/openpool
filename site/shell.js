@@ -2,6 +2,22 @@
   "use strict";
   const main = document.querySelector("main");
   const cards = !!document.getElementById("explore");
+  if (cards && location.protocol === "file:") {
+    // An extracted source copy can edit the opt-in file without a server.
+    const policy = document.createElement("meta");
+    policy.httpEquiv = "Content-Security-Policy";
+    policy.content = "connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
+    document.head.append(policy);
+    document.body.classList.add("offline");
+    document.title = "Set up a repository · OpenPool";
+    const brand = document.querySelector(".brand");
+    brand.href = "#main";
+    brand.setAttribute("aria-label", "OpenPool editor");
+    document.querySelector(".mast nav").hidden = true;
+    document.getElementById("how").hidden = true;
+    document.getElementById("mode").textContent = "Offline editor";
+    return;
+  }
   const work = cards ? "/work.html" : "";
   const guide = document.createElement("dialog");
   guide.id = "guide";

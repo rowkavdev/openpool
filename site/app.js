@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const show = (id, visible) => { $(id).hidden = !visible };
   const text = (id, value) => { $(id).textContent = value };
+  const fileMode = location.protocol==="file:";
   const fields = ["available", "claimed", "merged", "contributors", "projects"];
   const size = { badge: [256,40], compact: [420,156], wide: [720,168], poster: [640,360] };
   const types = {svg:"image/svg+xml", png:"image/png"};
@@ -83,8 +84,8 @@
     if (!same(fresh,item)) throw Error("malformed");
     return fresh;
   }
-  function parse() {
-    const raw=query.value.trim();
+  function parse(input=query) {
+    const raw=input.value.trim();
     if (raw.startsWith("@")) {
       const handle=raw.slice(1);
       return login(handle) && !handle.includes("--") ? {q:raw,handle} : null;
@@ -98,15 +99,90 @@
     return {q:value};
   }
   function discovery(value) {
+    const changed=mode!==value;
     mode=value;
     $("mode").dataset.mode=mode;
     const fake=mode==="fixture", off=mode==="unconfigured";
     text("mode",fake?"Sample data":"Public projects");
     text("coverage",fake?"Fictional projects. No GitHub requests.":off?
-      "Automatic discovery is off. Check a public link directly.":
-      "Public GitHub data. Automatic discovery is partial.");
+      "Discovery off. Check a public link directly.":
+      "Public projects. Discovery is partial.");
+    if (changed && $("appearance").open) explainDirectory();
     setupHint();
   }
+  const panel=$("appearance"), direct=$("direct-name");
+  let statusFailed=false;
+  function progress(title,summary="",limits="") {
+    text("scan-state",title); text("scan-progress",summary);
+    text("scan-limits",limits);
+  }
+  function explainDirectory() {
+    cancel("progress");
+    if (!panel.open) return;
+    statusFailed=false;
+    $("direct-check").disabled=!mode;
+    const sample=mode==="fixture";
+    text("scan-help",sample ? "Try a local check to add a fictional project here." :
+      "Missing yours? Check the public repo directly. OpenPool looks for .github/openpool.json on the default branch.");
+    if (!mode) return progress("Directory status unavailable","Refresh the directory to reconnect.");
+    if (sample) return progress("Sample only · Discovery off");
+    if (mode==="unconfigured") return progress("Discovery is off");
+    progress("Reading local progress…");
+    run("progress",async(signal,active)=>{
+      const data=await json("/studio/discovery",signal);
+      if (!active() || !panel.open) return;
+      if (data?.discovery==="unconfigured") return progress("Discovery is off","Use a direct check to add a project.");
+      if (data?.discovery!=="limited" || !["none","older","recent"].includes(data.lastPage) ||
+          !["capped","interrupted","backlog"].every(k=>typeof data[k]==="boolean")) throw Error("malformed");
+      const page={none:"No successful search recorded yet.",older:"Last successful search was at least an hour ago.",
+        recent:"A search succeeded in the last hour."};
+      const limits=[];
+      if (data.capped) limits.push("Result limit reached");
+      if (data.interrupted) limits.push("Incomplete search");
+      if (data.backlog) limits.push("Checks backed up");
+      progress("Discovery on · Partial coverage",page[data.lastPage],limits.join(" · "));
+    },()=>{
+      statusFailed=true;
+      progress("Progress unavailable","Automatic search can miss projects.");
+    });
+  }
+  function directHint(message="",bad=false) {
+    text("direct-note",message);
+    direct.setAttribute("aria-invalid",String(bad));
+  }
+  panel.ontoggle=()=>{
+    explainDirectory();
+    if (!panel.open) { direct.value=""; directHint(); return; }
+    if (!direct.value && document.activeElement!==direct)
+      direct.value=parse()?.candidate || (mode==="fixture"?"example/docs":"");
+  };
+  panel.onkeydown=event=>{
+    if (event.key==="Escape" && panel.open) {
+      panel.open=false;
+      panel.querySelector("summary").focus();
+    }
+  };
+  $("help").onclick=()=>{
+    const name=parse()?.q;
+    const bare=name && /^[a-z\d._-]{1,100}$/i.test(name) && !name.toLowerCase().endsWith(".git");
+    direct.value=bare ? "/"+name : "";
+    directHint(bare ? "Add the owner before the slash, or paste the full URL." : "");
+    panel.open=true;
+    direct.focus(); direct.setSelectionRange(0,0);
+  };
+  direct.oninput=()=>directHint();
+  $("direct").onsubmit=event=>{
+    event.preventDefault();
+    const slug=parse(direct)?.candidate;
+    if (!slug || slug.split("/")[0].includes("--") || slug.toLowerCase().endsWith(".git")) {
+      directHint(errors.invalid_url,true); direct.focus(); return;
+    }
+    if (!mode || $("check").disabled) return directHint("Wait for the directory to finish checking.");
+    query.value=slug; query.placeholder=placeholder;
+    rows=[]; list(); action(); show("clear",true); show("profile-help",false);
+    panel.open=false; query.focus();
+    checkRepo();
+  };
   function note(value,bad=false) {
     $("message").classList.toggle("error",bad);
     text("message",value);
@@ -208,6 +284,11 @@
       list(); pick(item);
     },err=>{
       if (!mode) text("mode","Index unavailable");
+      if (panel.open) {
+        cancel("progress");
+        statusFailed=true;
+        progress("Directory unavailable","Refresh the directory to try again.");
+      }
       note(errors[err]||errors.unavailable,true);
       blank("The directory could not load.",false,()=>search(0,keep));
     }),delay);
@@ -565,15 +646,17 @@
   $("search-form").addEventListener("submit",e=>{
     e.preventDefault();
     const term=parse();
-    if (term?.candidate && !$("check").hidden && !rows.some(r=>r.slug.toLowerCase()===term.candidate.toLowerCase())) checkRepo();
+    if (term?.candidate && !$("check").hidden && !rows.some(r=>r.slug.toLowerCase()===term.candidate.toLowerCase())) $("check").focus();
     else if (rows.length) pick(rows[0],true);
     else search();
   });
-  $("refresh").onclick=()=>search(0,requested || selected);
+  $("refresh").onclick=()=>{
+    if (statusFailed && panel.open) explainDirectory();
+    search(0,requested || selected);
+  };
   $("clear").onclick=()=>{query.value=""; query.placeholder=placeholder; search();query.focus()};
   $("more").onclick=()=>{expanded=!expanded; list()};
   $("check").onclick=checkRepo;
-  $("help").onclick=pasteLink;
   $("try-public").onclick=()=>{
     if (mode==="fixture" || !mode || $("try-public").hidden) return;
     query.value="https://github.com/rowkavdev/openpool";
@@ -585,7 +668,8 @@
     if ($("profile").checked) query.placeholder="PR project (owner/repo)";
   };
   document.addEventListener("keydown",e=>{
-    if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector("dialog[open]") && document.activeElement!==query) {
+    if(fileMode) return;
+    if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector("dialog[open]") && !document.activeElement.matches("input,textarea")) {
       e.preventDefault(); query.focus(); query.select();
     } else if(e.key==="Escape" && document.activeElement===query && query.value) $("clear").click();
   });
@@ -925,6 +1009,28 @@
     saveFile(new Blob([$("minimum").textContent],{type:"application/json"}),"openpool.json");
     text("setup-note","Review openpool.json before adding it to .github/.");
   };
+  if (fileMode) {
+    // Keep only the real configuration controls. Ignore all incoming directory
+    // fragments, including on history navigation. No search or polling here.
+    for (const id of ["explore","studio","jump"]) show(id,false);
+    text("headline","Set up a repository");
+    document.querySelector(".welcome p").textContent =
+      "Create .github/openpool.json or edit a copy. The original stays untouched.";
+    text("add-title","File type");
+    const link=$("list");
+    link.href="../examples/try/index.html";
+    link.textContent="Try the issue picker →";
+    show("offline-steps",true);
+    show("example-config",true);
+    $("example-config").onclick=()=>{
+      $("open-config").click();
+      paste.value=JSON.stringify({openpool:1,enabled:false,labels:["docs","tests"]},null,2);
+      reviewConfig(paste.value);
+      $("apply-config").focus();
+    };
+    $("apply-config").addEventListener("click",()=>show("example-config",!imported));
+    return;
+  }
   for(const id of ["format","layout","theme"]) $(id).onchange=render;
   for(const id of ["snippet","target"]) $(id).onchange=snippet;
   $("download").onclick=()=>download();

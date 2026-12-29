@@ -737,6 +737,7 @@
     if (!report) return;
     const key = projectView ? "issue" : $("usageBy").querySelector(":checked").value;
     const privateView = key==="project" || key==="issue";
+    show("usageExample",!!report.by_issue && example && !privateView);
     const selected = privateView ? projectRows() : report.by_model;
     const items = projectView ? selected.filter(row=>row.project===projectView.title) : selected;
     show("projectPath",!!projectView);
@@ -819,7 +820,6 @@
     show("projectOption",!!data.by_issue);
     $("projectOption").querySelector("input").disabled=!data.by_issue;
     show("usagePrivate",!!data.by_issue && !example);
-    show("usageExample",!!data.by_issue && example);
     text("runs",recordCount(data.runs)+" · "+fmt(data.known.total)+" tokens");
     renderUsage();
   }

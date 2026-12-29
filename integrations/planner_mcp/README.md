@@ -9,6 +9,10 @@ An optional two-tool MCP adapter for [the local planner](../../docs/planner.md).
 
 Every response includes `authorized: false`. A failed check returns only `{"status":"held","authorized":false}`. Read `structuredContent.status` even on protocol success. Stop on a hold. Never automatically retry a paid model turn. A suggested issue is for human review only. No result grants permission, reserves an issue or starts work.
 
+### When an offer is held
+
+Run the [private preflight check](PREFLIGHT.md) yourself in the same Python environment. It checks whether a new offer could be made now. Keep the output private. Leave the MCP tool list unchanged.
+
 ## Upgrade to adapter 2
 
 Version 2 requires **both** fields on review. Refresh your client's tool definitions. Copy the 32-character `offerId` from the offer that produced the choice. The value in the table is illustrative. Keep the reference with that request from the start, including across asynchronous callbacks. Never attach the most recent reference to a delayed answer.
@@ -41,6 +45,7 @@ Use a dedicated Python 3.11+ virtual environment. The only direct package is the
 ```sh
 python -m pip install -r integrations/planner_mcp/requirements.txt
 python -I -B integrations/planner_mcp/test_server.py -v
+python -I -B integrations/planner_mcp/test_preflight.py -v
 ```
 
 Installation needs an approved package source or local wheel cache. Tests use synthetic temporary state and a real client/server stdio session. They exercise revoked approval, changed usage, period expiry, withdrawal, malformed and concurrent replies, and missing state. No client configuration is changed.

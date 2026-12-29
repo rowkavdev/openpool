@@ -3,6 +3,7 @@
 Use Python 3.11 or later and install the card renderer as described in the [quick start](README.md#try-the-studio). The test suite uses synthetic data. No live GitHub credentials are needed.
 
 ```sh
+python -B examples/try/test_try.py
 python -B start.py --check
 cd engine
 python -B -m unittest discover -s tests
@@ -11,6 +12,8 @@ python -B -m unittest discover -s .
 cd ..
 python -I -B -S integrations/codex_meter/test_reading.py
 ```
+
+For [the offline picker](examples/try/README.md), regenerate the decision table after changing its fixtures or planner behavior. Use the [adapter environment](integrations/planner_mcp/README.md#offline-check) for the optional MCP and preflight tests.
 
 The `engine/registry` package checks listings and stores directory snapshots. `engine/agentkit` handles local choices and counters. `gateway` serves the studio, `site` contains the browser UI and `renderer` produces images.
 

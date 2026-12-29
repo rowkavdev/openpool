@@ -44,6 +44,22 @@ kbd{border:1px solid var(--line);padding:0 6px;border-radius:4px}
 #clear{position:absolute;right:5px;top:4px}
 #search-form:has(#clear:not([hidden])) kbd{visibility:hidden}
 #coverage,#message{font-size:.85rem;line-height:1.4;margin:10px 0 0}
+#appearance summary{color:var(--accent);min-height:38px;margin-top:5px;border-radius:4px}
+#appearance summary:focus-visible{outline-offset:0}
+#appearance[open] summary .ico{transform:rotate(90deg)}
+#appearance-body{padding:14px;background:#f1f2ee;border-radius:8px;margin-top:4px;font-size:.91rem}
+#appearance-body p{font-size:.87rem;line-height:1.45;margin-top:6px;overflow-wrap:anywhere}
+#appearance-body #scan-limits{color:#765018;font-weight:530}
+#appearance-body strong,#direct label{font-weight:610}
+#direct label{display:block;margin:13px 0 6px;font-size:.86rem}
+#direct>div{display:flex;gap:7px}
+#direct-name{border:1px solid #c8cac4;border-radius:7px;min-width:0;flex:1;padding:9px;background:white}
+#direct-name[aria-invalid=true]{border-color:currentColor}
+#direct #direct-note{color:inherit}
+@media(max-width:850px){
+ #appearance summary,#direct-check{min-height:44px}
+ #direct-name{font-size:16px}
+}
 #results{display:grid;gap:3px;max-height:278px;overflow:auto;margin:10px -4px 0;padding:4px}
 #results:empty{display:none}
 .result{width:100%;padding:11px 14px;text-align:left;justify-content:space-between;border-radius:6px;min-width:0}
@@ -317,4 +333,23 @@ dialog::backdrop{background:#111312a6}
   .welcome h1{font-size:clamp(1.55rem,7.1vw,2rem)}
   .project-meta{gap:4px 8px}
   #review-project{min-height:40px}
+}
+
+/* The same opt-in editor also works from an extracted source archive. */
+.offline .mast{padding-block:15px;min-height:70px}
+.offline main{display:block}
+.offline #add{margin-top:0;padding-top:0;border:0}
+.offline .welcome p{overflow-wrap:anywhere}
+.offline #example-config{display:block;min-height:40px;margin:0}
+#offline-steps{margin:35px 0 0;border-top:1px solid var(--line);padding-top:23px}
+#offline-steps ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;list-style:none;counter-reset:step;margin:18px 0 24px;padding:0}
+#offline-steps li{counter-increment:step;line-height:1.6;color:#474f51;overflow-wrap:anywhere}
+#offline-steps li::before{content:"0" counter(step);display:block;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+#offline-steps li strong{color:#191a19;font-weight:600}
+@media(max-width:765px){
+ .offline .welcome{display:block}
+ .offline .welcome div{display:block}
+ .offline .welcome p{margin-top:7px}
+ .offline .welcome .btn{margin-top:16px}
+ #offline-steps ol{grid-template-columns:1fr;gap:15px}
 }

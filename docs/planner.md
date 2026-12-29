@@ -9,7 +9,7 @@ python -B -m agentkit
 
 The example uses a frozen directory, a temporary ledger and a deterministic stand-in for a model. Manual and ranked choices work without a model. Five choices reach the stand-in. It picks `example/core#6` for impact. Four synthetic receipts count once each despite eight imports. The earlier choice is held. Of 4,000 tokens, 3,140 were reported and 250 reserved. The remaining 610 are below the cheapest estimate. All temporary files are removed.
 
-For a client that speaks MCP, use the [optional local adapter](../integrations/planner_mcp/README.md). It keeps the host files out of tool arguments.
+For a client that speaks MCP, use the [optional local adapter](../integrations/planner_mcp/README.md). It keeps the host files out of tool arguments. If a new offer is held, [diagnose it privately](../integrations/planner_mcp/PREFLIGHT.md). That command inspects current local state without contacting a model or using up a pending offer.
 
 ## Connect an existing studio
 

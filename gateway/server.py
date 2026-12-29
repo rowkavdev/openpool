@@ -344,6 +344,28 @@ Unknown counts are unverified. A listing grants no permission to work.
     return output.getvalue()
 
 
+def discovery_summary(directory, enabled):
+    """A local snapshot, never a discovery trigger or a project count."""
+    guard(directory.mode in MODES, 503, "unavailable")
+    if directory.mode == "fixture":
+        return {"discovery": "fixture"}
+    if not enabled or directory.mode == "unconfigured":
+        return {"discovery": "unconfigured"}
+    status = directory.discovery_status()
+    guard(status["discovery"] == "limited", 503, "unavailable")
+    rows, now = status["ranges"], directory.now()
+    observations = [row["observed"] for row in rows if row["observed"] is not None]
+    guard(all(type(t) is int and 0 < t <= now for t in observations), 503, "unavailable")
+    # Ignore the retired all-sizes probe when reporting unresolved range errors.
+    active = [row for row in rows if row["band"] or not status["split"]]
+    age = now - max(observations) if observations else None
+    return dict(discovery="limited",
+                lastPage="none" if age is None else "recent" if age < 3600 else "older",
+                capped=any(row["at_cap"] is True for row in active),
+                interrupted=any(row["problem"] is not None for row in active),
+                backlog=status["due"] >= 50)
+
+
 class Gateway:
     def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None):
         self.preview = preview
@@ -386,6 +408,9 @@ class Gateway:
         if path in self.assets:
             guard(not query)
             return 200, *self.assets[path], None
+        if path == "/studio/discovery":
+            guard(not query)
+            return 200, JSON, encode(discovery_summary(self.registry.directory, self.discover)), None
         viewed = None
         if path == "/v1/search":
             q = arguments(query, {"q"}).get("q", "")
