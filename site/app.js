@@ -35,14 +35,14 @@
     if (previous) { clearTimeout(previous.timer); previous.abort() }
   }
   // A superseded request can never own the UI, including its error handler.
-  function run(type, work, failure) {
+  function run(type, work, failure, timeout=12000) {
     cancel(type);
     const task = new AbortController();
     jobs.set(type, task);
     const active = () => jobs.get(type) === task;
     task.timer = setTimeout(() => {
       if (active()) { cancel(type); failure("timeout") }
-    }, 12000);
+    }, timeout);
     work(task.signal, active).catch(error => {
       if (active()) failure(error.message);
     }).finally(() => {
@@ -100,12 +100,14 @@
   }
   function discovery(value) {
     const changed=mode!==value;
+    if (changed) closeOwner();
     mode=value;
+    show("owner-toggle",canFind());
     $("mode").dataset.mode=mode;
     const fake=mode==="fixture", off=mode==="unconfigured";
     text("mode",fake?"Sample data":"Public projects");
     text("coverage",fake?"Fictional projects. No GitHub requests.":off?
-      "Discovery off. Check a public link directly.":
+      "Automatic discovery off. Check a link directly.":
       "Public projects. Discovery is partial.");
     if (changed && $("appearance").open) explainDirectory();
     setupHint();
@@ -150,7 +152,103 @@
     text("direct-note",message);
     direct.setAttribute("aria-invalid",String(bad));
   }
+  const owner=$("owner-name"), kind=$("owner-kind"), toggle=$("owner-toggle"), find=$("owner-find");
+  const canFind=()=>location.protocol==="http:" && location.hostname==="127.0.0.1" &&
+    (mode==="limited" || mode==="unconfigured");
+  const stops={
+    partial:"", check_limit:"Reached the two-check limit.", budget:"Low quota. The next step needs room for 12 spare reads.",
+    not_found:"Owner not found. Check the owner type.", not_eligible:"Owner unavailable or moved.",
+    unavailable:"GitHub lookup interrupted.", rate_limited:"GitHub rate limit reached. Try later."
+  };
+  let expiry;
+  function clearOwner(message="") {
+    cancel("owner"); clearTimeout(expiry);
+    find.disabled=false; find.textContent="Find projects";
+    $("owner-results").replaceChildren();
+    text("owner-note",message);
+  }
+  function closeOwner() {
+    clearOwner();
+    show("owner-form",false);
+    toggle.setAttribute("aria-expanded","false");
+  }
+  toggle.onclick=()=>{
+    if (!$("owner-form").hidden) return closeOwner();
+    panel.open=false;
+    const term=parse();
+    if (login(term?.q) && !term.q.includes("--")) owner.value=term.q;
+    show("owner-form",true); toggle.setAttribute("aria-expanded","true");
+    owner.focus(); owner.select();
+  };
+  owner.oninput=kind.onchange=()=>clearOwner();
+  $("owner-form").onkeydown=e=>{
+    if (e.key==="Escape") { closeOwner(); toggle.focus() }
+  };
+  window.addEventListener("pagehide",closeOwner);
+  function checkedLookup(data,request,start) {
+    const {matches,checked,probed,reads,stop}=data;
+    const within=(v,min,max)=>Number.isInteger(v) && v>=min && v<=max;
+    const validMatch=m=>Object.keys(m).length===2 && repo(m.slug) && m.slug.startsWith(request.owner+"/") &&
+      m.slug===m.slug.toLowerCase() && !m.slug.endsWith(".git") && typeof m.checked==="string" &&
+      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(m.checked) && within(Date.parse(m.checked),start-999,Date.now());
+    // One owner page, one probe per repo and eight reads for each completed verification.
+    if (Object.keys(data).length!==7 || data.kind!==request.kind || data.owner!==request.owner ||
+        typeof stop!=="string" || !Object.hasOwn(stops,stop) || !within(probed,0,8) ||
+        !within(checked,0,Math.min(2,probed)) || !Array.isArray(matches) || matches.length>checked ||
+        !within(reads,1+probed+8*matches.length,1+probed+8*checked) ||
+        (matches.length && ["not_found","not_eligible"].includes(stop)) ||
+        !matches.every(validMatch) || new Set(matches.map(m=>m.slug)).size!==matches.length) throw Error("malformed");
+    return data;
+  }
+  $("owner-form").onsubmit=e=>{
+    e.preventDefault();
+    if (!canFind() || toggle.hidden || $("owner-form").hidden || find.disabled) return;
+    if ($("check").disabled) return clearOwner("Wait for the current project check to finish.");
+    const name=owner.value.trim();
+    if (!login(name) || name.includes("--")) {
+      clearOwner("Enter just the owner name, such as example."); owner.focus(); return;
+    }
+    const request={kind:kind.value,owner:name.toLowerCase()}, start=Date.now();
+    const current=()=>!toggle.hidden && !$("owner-form").hidden && owner.value.trim()===name && kind.value===request.kind;
+    clearOwner("Checking public opt-in files…"); find.disabled=true;
+    run("owner",async(signal,active)=>{
+      const res=await fetch("/studio/find",{...options,signal,method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+      const data=await res.json();
+      if (!active() || !current()) return;
+      if (res.headers.get("X-OpenPool-Discovery")!==mode) throw Error("malformed");
+      if (res.status===429) throw Error(data?.error);
+      if (!res.ok) throw Error("unavailable");
+      const {matches,checked,probed,reads,stop}=checkedLookup(data,request,start);
+      find.disabled=matches.length>0;
+      if (find.disabled) find.textContent="Lookup complete";
+      const hint=matches.length?"Select a verified project to fill the Check form.":"No opt-ins verified in this lookup.";
+      const counts="Reads "+reads+"/25 · Files tried "+probed+"/8 · Checks "+checked+"/2.";
+      text("owner-note",[stops[stop],counts,hint].filter(Boolean).join(" "));
+      const expire=()=>clearOwner("Results expired. Look up the owner again or check a known repo.");
+      if (matches.length) expiry=setTimeout(expire,60000-(Date.now()-start));
+      for (const {slug} of matches) {
+        const btn=document.createElement("button"), label=document.createElement("span");
+        btn.className="btn tint"; btn.type="button";
+        label.textContent=slug; btn.append(label,glyph("arrow"));
+        btn.onclick=()=>{
+          if (!current() || !btn.isConnected) return;
+          if (Date.now()-start>=60000) return expire();
+          closeOwner(); panel.open=true; direct.value=slug;
+          directHint("Check verifies "+slug+" again and lists it locally if eligible. Up to 55 more GitHub reads.");
+          $("direct-check").disabled=false;
+          $("direct-check").focus();
+        };
+        $("owner-results").append(btn);
+      }
+    },code=>{
+      const limits={busy:"Another check is running. Try again shortly.",cooldown:"Wait a minute between lookups.",
+        hourly:"Two lookups this hour. Try later or check a known repo.",rate_limited:stops.rate_limited};
+      clearOwner(Object.hasOwn(limits,code)?limits[code]:"Lookup unavailable. Check a known repo or try later.");
+    },24000);
+  };
   panel.ontoggle=()=>{
+    if (panel.open) closeOwner();
     explainDirectory();
     if (!panel.open) { direct.value=""; directHint(); return; }
     if (!direct.value && document.activeElement!==direct)
@@ -227,6 +325,7 @@
   }
   let requested=null;
   function search(delay=0,keep=null,reveal=false) {
+    closeOwner(); show("owner-toggle",false);
     requested=keep;
     clearTimeout(debounce); cancel("directory");
     $("check").disabled=false;
@@ -297,6 +396,7 @@
     const term=parse();
     const value=term?.candidate || (term?.q==="" && mode==="fixture"?"example/docs":null);
     if (!value || $("check").disabled) return;
+    closeOwner();
     clearTimeout(debounce); cancel("directory"); selected=requested=null;
     blank("Checking the default branch…",true);
     rows=rows.filter(r=>r.slug.toLowerCase()!==value.toLowerCase()); list();
@@ -1388,6 +1488,7 @@
     }
   };
   function navigate(initial=false) {
+    closeOwner();
     const hash=location.hash;
     if (hash==="#add" && !initial) return;
     query.value=""; query.placeholder=placeholder;

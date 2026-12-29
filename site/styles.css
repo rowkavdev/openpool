@@ -44,6 +44,25 @@ kbd{border:1px solid var(--line);padding:0 6px;border-radius:4px}
 #clear{position:absolute;right:5px;top:4px}
 #search-form:has(#clear:not([hidden])) kbd{visibility:hidden}
 #coverage,#message{font-size:.85rem;line-height:1.4;margin:10px 0 0}
+#explore>.row:has(#owner-toggle:not([hidden])){gap:4px;flex-wrap:wrap}
+#owner-toggle{margin-left:auto;font-size:.87rem;min-height:40px}
+#owner-toggle[aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+#owner-form{background:#f1f2ee;border-radius:8px;margin-top:10px;padding:13px;font-size:.91rem}
+#owner-form label{display:block;font-weight:610;margin-bottom:6px}
+#owner-form>div:first-of-type{display:flex;gap:6px;flex-wrap:wrap}
+#owner-form :is(select,input){border:1px solid #c8cac4;border-radius:7px;padding:8px;background:white;min-width:0}
+#owner-name{flex:1 1 100px}
+#owner-form p{font-size:.86rem;margin-top:7px}
+#owner-form #owner-note{color:inherit}
+#owner-find{margin-top:10px}
+#owner-find:disabled{background:#535650;opacity:1}
+#owner-find:enabled:hover,#direct-check:enabled:hover{background:#3d3f3c}
+#owner-results button{width:100%;padding:9px;margin-top:7px;text-align:left;justify-content:space-between}
+#owner-results span{overflow-wrap:anywhere;min-width:0}
+@media(max-width:760px){
+ #owner-form :is(input,select){font-size:16px}
+ #owner-form :is(button,input,select),#owner-toggle{min-height:44px}
+}
 #appearance summary{color:var(--accent);min-height:38px;margin-top:5px;border-radius:4px}
 #appearance summary:focus-visible{outline-offset:0}
 #appearance[open] summary .ico{transform:rotate(90deg)}

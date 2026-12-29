@@ -5,11 +5,13 @@ import zipfile
 import json
 import os
 import re
+import socket
 import socketserver
 import struct
 import subprocess
 import sys
 import threading
+import time
 import zlib
 from collections import OrderedDict, deque
 from datetime import datetime, timezone
@@ -26,6 +28,8 @@ ASSETS = {"/index.html": "text/html", "/styles.css": "text/css", "/app.js": "tex
           "/choice.js": "text/javascript",
           "/work-sample.json": "application/json"}
 PREVIEW = "/studio/preview"
+FIND = "/studio/find"
+POST_ONLY = ("/v1/check", PREVIEW, FIND)
 SIZES = {"badge": (256, 40), "compact": (420, 156), "wide": (720, 168), "poster": (640, 360)}
 THEMES = {"light", "dark", "midnight", "mono"}
 OWNER = r"[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?"
@@ -129,6 +133,7 @@ def request_body(env, origin):
                        env.get("CONTENT_TYPE", ""), re.I), 415)
     guard(length > 0)
     raw = env["wsgi.input"].read(length)
+    env["openpool.body_read"] = True
     guard(len(raw) == length)
     if env.get("PATH_INFO") == PREVIEW:
         return raw, None
@@ -136,6 +141,11 @@ def request_body(env, origin):
         obj = decode(raw)
     except (ValueError, RecursionError):
         raise Reject(400) from None
+    if env.get("PATH_INFO") == FIND:
+        guard(env.get("HTTP_SEC_FETCH_SITE") == "same-origin", 403)
+        guard(type(obj) is dict and obj.keys() == {"kind", "owner"} and obj["kind"] in ("user", "org"))
+        guard(valid("contributor", obj["owner"]) and "--" not in obj["owner"])
+        return raw, (obj["kind"], obj["owner"].lower())
     guard(type(obj) is dict and obj.keys() == {"url"} and type(obj["url"]) is str)
     url = obj["url"]
     guard(url.isascii() and len(url) <= 170)
@@ -468,8 +478,12 @@ def listing_file(directory, slug):
 
 
 class Gateway:
-    def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None, batch=None):
+    def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None, batch=None,
+                 allow_find=False):
         self.preview = preview
+        self.allow_find = allow_find
+        self.lookups = deque(maxlen=2)
+        self.pause_until = 0
         self.refresh_known = refresh_known
         self.discover = discover
         self.busy = threading.Lock()
@@ -487,6 +501,27 @@ class Gateway:
                 raise ValueError("Invalid asset length")
             self.assets[path] = (mime + "; charset=utf-8", data)
 
+    def find_owner(self, kind, owner):
+        # Under busy. Limit all tabs and all owners together, counting failed reads too.
+        from registry.find import find
+        from registry.store import state
+        now = time.monotonic()
+        guard(not self.lookups or now - self.lookups[-1] >= 60, 429, "cooldown")
+        guard(len(self.lookups) < 2 or now - self.lookups[0] >= 3600, 429, "hourly")
+        directory = self.registry.directory
+        with directory.db() as db:
+            guard(state(db, "pause") <= directory.now(), 429, "rate_limited")
+        try:
+            # Always anonymous, even if the direct checker uses an operator credential.
+            report = find(kind, owner, allow_public_read=True, clock=directory.clock)
+        finally:
+            self.lookups.append(time.monotonic())
+        if report["stop"] == "rate_limited":
+            retry = report.pop("retry", None)
+            wait = datetime.fromisoformat(retry).timestamp() - directory.now() if retry else 3600
+            self.pause_until = time.monotonic() + max(60, wait)
+        return 200, JSON, encode(dict(report, kind=kind, owner=owner)), None
+
     def dispatch(self, env):
         origin = f"http://{HOST}:{env['SERVER_PORT']}"
         body, expected = request_body(env, origin)
@@ -500,13 +535,25 @@ class Gateway:
             guard(env.get("HTTP_SEC_FETCH_SITE") == "same-origin", 403)
             guard(re.fullmatch(r"[0-9a-f]{64}", env.get("HTTP_X_OPENPOOL_SNAPSHOT", "")))
             guard(re.fullmatch(r"v1\.(refresh|snapshot)\.(fixture|unconfigured|limited)", kit))
-        if path in ("/v1/check", PREVIEW):
+        if path in POST_ONLY:
             guard(method == "POST", 405)
             guard(not query)
             if path == PREVIEW:
                 guard(self.preview is not None, 404, "not_found")
                 status, result = self.preview(self.registry, body)
                 return status, JSON, encode(result), None
+            if path == FIND:
+                guard(self.allow_find and self.registry.directory.mode in ("limited", "unconfigured"), 404, "not_found")
+            if self.allow_find:
+                guard(self.busy.acquire(blocking=False), 429, "busy" if path == FIND else "rate_limited")
+                try:
+                    guard(time.monotonic() >= self.pause_until, 429, "rate_limited")
+                    if path == FIND:
+                        return self.find_owner(*expected)
+                    status, data = registry_call(self.registry, method, path, query, body, expected)
+                    return status, JSON, data, None
+                finally:
+                    self.busy.release()
         else:
             guard(method in ("GET", "HEAD"), 405)
             method = "GET"
@@ -597,7 +644,7 @@ class Gateway:
                 digest.update(data)
                 headers.append(("X-OpenPool-Kit", kit + ":" + digest.hexdigest()))
         if status == 405:
-            headers.append(("Allow", "POST" if env.get("PATH_INFO") in ("/v1/check", PREVIEW) else "GET, HEAD"))
+            headers.append(("Allow", "POST" if env.get("PATH_INFO") in POST_ONLY else "GET, HEAD"))
         start_response(f"{status} {HTTPStatus(status).phrase}", headers)
         yield b"" if env.get("REQUEST_METHOD") == "HEAD" else data
         # HTTP has already flushed Content-Length bytes. No task outlives this request.
@@ -607,6 +654,8 @@ class Gateway:
         refresh = self.refresh_known and viewed and mode in ("limited", "unconfigured")
         if (search or refresh) and self.busy.acquire(blocking=False):
             try:
+                if time.monotonic() < self.pause_until:
+                    return
                 if search:
                     self.registry.directory.run_due(limit=1)
                 else:
@@ -680,6 +729,31 @@ class Handler(BaseHTTPRequestHandler):
         for chunk in self.server.app(env, start):
             self.wfile.write(chunk)
             self.wfile.flush()
+        if self.command == "POST" and not env.get("openpool.body_read"):
+            self.finish_early_reply(env["CONTENT_LENGTH"])
+
+    def finish_early_reply(self, length):
+        # A client may still be sending a rejected POST. Closing with unread
+        # bytes can reset the connection and erase the reply (RFC 9112 §9.6).
+        # Finish the reply first. Discard only a bounded tail and never parse it.
+        if not re.fullmatch(r"[0-9]{1,9}", length) or not int(length):
+            return
+        self.close_connection = True
+        pending = min(int(length), 16384)
+        end = time.monotonic() + 0.1
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            while pending:
+                wait = end - time.monotonic()
+                if wait <= 0:
+                    break
+                self.connection.settimeout(wait)
+                chunk = self.rfile.read1(min(pending, 4096))
+                if not chunk:
+                    break
+                pending -= len(chunk)
+        except OSError:
+            pass  # The client disconnected or the deadline passed.
 
     do_POST = do_HEAD = do_GET
 
@@ -766,5 +840,5 @@ def make_app(registry, site, renderer, node, db, *, public=False, discover=False
     finally:
         sys.path.pop(0)
     return Gateway(app, site, lambda *args: render(node, renderer, *args), discover,
-                   refresh_known=refresh_known, preview=workbench.preview,
+                   refresh_known=refresh_known, preview=workbench.preview, allow_find=public,
                    batch=lambda keys: render_batch(node, renderer, keys))

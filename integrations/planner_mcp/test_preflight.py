@@ -17,6 +17,13 @@ sys.path.insert(0, str(HERE))
 import preflight
 import server
 import test_server as fixture
+from agentkit import guard, usage
+
+
+ATTEMPT = dict(run_id="do-not-share-run", source="openai-responses", model="do-not-share-model",
+               issue="do-not-share/project#4")
+FINAL = dict(run_id=ATTEMPT["run_id"], ended_at="2026-01-04T12:00:00Z",
+             counters=dict(input_tokens=90, output_tokens=10, total_tokens=100))
 
 
 class Preflight(unittest.TestCase):
@@ -30,16 +37,18 @@ class Preflight(unittest.TestCase):
     def state(self):
         return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.host.folder.iterdir()}
 
-    def cli(self, expected, args=None):
+    def cli(self, expected, args=None, *, ledger_note=None):
         before = self.state()
+        flags = ["-S"] if args and args[0] == "--ledger" else []
         child = subprocess.run(
-            [sys.executable, "-I", "-B", str(HERE/"preflight.py"), *(self.args if args is None else args)],
+            [sys.executable, "-I", "-B", *flags, str(HERE/"preflight.py"), *(self.args if args is None else args)],
             cwd=self.host.folder, stdin=subprocess.DEVNULL, capture_output=True, text=True,
             timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.assertEqual(child.stderr, "")
         self.assertEqual(child.returncode, 2 if expected else 0)
-        self.assertEqual(child.stdout.strip(), "Held. " + expected if expected else
-                         "A fresh local check found an advisory option. No work or spending authorized.")
+        success = (ledger_note + " No offer checked. No authorization." if ledger_note else
+                   "A fresh local check found an advisory option. No work or spending authorized.")
+        self.assertEqual(child.stdout.strip(), "Held. " + expected if expected else success)
         self.assertNotRegex(child.stdout, r"[\d/\\#]|example|do-not-share|private-test|weekly")
         self.assertEqual(before, self.state())
 
@@ -73,6 +82,22 @@ class Preflight(unittest.TestCase):
             review = await client.call_tool("openpool_review", dict(fixture.PICK, offerId=ref))
             self.assertEqual(review.structuredContent, fixture.SUGGESTED)
 
+            guard.protect(host.ledger)
+            ref = await compare(None)
+            guard.register(host.ledger, **ATTEMPT)
+            review = await client.call_tool("openpool_review", dict(fixture.PICK, offerId=ref))
+            self.assertEqual(review.structuredContent, fixture.HELD)
+            await compare(preflight.PENDING)
+            self.assertEqual(guard.deliver(host.ledger, **FINAL), "recorded")
+            await compare(None)
+            self.assertRaises(usage.UsageError, guard.deliver, host.ledger, **dict(FINAL, counters={}))
+            await compare(preflight.REPEAT)
+            self.assertEqual(guard.deliver(host.ledger, **FINAL), "duplicate")
+            await compare(None)
+            with self.assertRaisesRegex(usage.UsageError, "run_conflict"):
+                guard.deliver(host.ledger, **dict(FINAL, ended_at="2026-01-04T12:00:01Z"))
+            await compare(preflight.CONFLICT)
+
             with patch.dict(host.policy, reviewedAt=host.now-600, expiresAt=host.now-1):
                 host.save()
                 await compare(preflight.CONSENT)
@@ -88,6 +113,70 @@ class Preflight(unittest.TestCase):
         self.cli(preflight.USAGE, ["do-not-share"])
         (self.host.folder/"reading.json").write_bytes(b'{"do-not-share":')
         self.cli(preflight.READING)
+
+    def test_ledger_only_without_sdk_or_other_inputs(self):
+        path = self.host.ledger
+        args = ["--ledger", str(self.host.folder)]
+        for file in self.host.folder.iterdir():
+            if file != path:
+                file.unlink()
+        empty = "No receipts recorded. Verify the period baseline independently."
+        ready = "Protected ledger. No open holds. "
+        self.cli(None, args, ledger_note="Ordinary ledger. " + empty)
+        guard.protect(path)
+        self.cli(None, args, ledger_note=ready + empty)
+        guard.register(path, **ATTEMPT)
+        self.cli(preflight.PENDING, args)
+        zero = dict(FINAL, counters=dict(input_tokens=0, output_tokens=0, total_tokens=0))
+        self.assertEqual(guard.deliver(path, **zero), "recorded")
+        self.cli(None, args, ledger_note=ready + "Validated receipts total zero. Verify coverage independently.")
+        guard.register(path, **dict(ATTEMPT, run_id="second"))
+        guard.deliver(path, **dict(FINAL, run_id="second"))
+        self.cli(None, args, ledger_note=ready + "Receipts recorded. Verify coverage independently.")
+        self.cli(preflight.LEDGER_USAGE, ["--ledger", "do-not-share"])
+        path.unlink()
+        self.cli("Usage ledger missing. Restore the period ledger. Never assume zero usage.", args)
+
+    def test_diagnosis_cannot_release_filtered_usage_or_resolve_conflict(self):
+        path = self.host.ledger
+        args = ["--ledger", str(self.host.folder)]
+        guard.protect(path)
+        guard.register(path, **ATTEMPT)
+        guard.deliver(path, **FINAL)
+        self.assertRaises(usage.UsageError, guard.deliver, path, **dict(FINAL, counters=None))
+        self.cli(preflight.REPEAT, args)
+        guard.register(path, **dict(ATTEMPT, run_id="second"))
+        self.cli(preflight.PENDING, args)
+        self.assertRaises(usage.UsageError, guard.deliver, path, **dict(FINAL, ended_at="2026-01-04T12:00:01Z"))
+        for _ in range(2):
+            self.cli(preflight.CONFLICT, args)
+            self.assertEqual(self.host.planner.offer(), [])
+            self.assertRaises(usage.UsageError, guard.deliver, path, **FINAL)
+            for filters in ({}, dict(issue=fixture.ID, budget=500), dict(since="2026-05-01T00:00:00Z")):
+                with self.assertRaisesRegex(usage.UsageError, "receipt_hold"):
+                    usage.summary(path, **filters)
+
+    def test_damaged_receipt_and_schema_stay_unknown(self):
+        path = self.host.ledger
+        args = ["--ledger", str(self.host.folder)]
+        guard.protect(path)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("INSERT INTO runs VALUES ('do-not-share', '{}')")
+            db.commit()
+        self.cli(preflight.LEDGER, args)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE extra(x)")
+        self.cli(preflight.LEDGER, args)
+
+    def test_read_only_and_changed_second_look(self):
+        guard.protect(self.host.ledger)
+        guard.register(self.host.ledger, **ATTEMPT)
+        with patch.object(sqlite3, "connect", wraps=sqlite3.connect) as connect:
+            self.assertEqual(preflight._ledger_status(self.host.folder), (preflight.PENDING, 2))
+            self.assertEqual(connect.call_count, 1)
+            self.assertTrue(connect.call_args.args[0].endswith("?mode=ro"))
+        with patch.object(preflight, "_ledger_status", return_value=("do-not-share", 0)):
+            self.assertEqual(preflight.check_offer(server, *self.args), preflight.LEDGER)
 
     def test_distinct_read_only_hints(self):
         host = self.host
@@ -153,6 +242,8 @@ class Preflight(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA journal_mode=WAL").fetchone(), ("wal",))
         before = self.state()
         self.assertIn("rollback-mode", preflight.check_offer(server, *self.args))
+        self.cli("Check standalone rollback-mode databases. Never delete journal files.",
+                 ["--ledger", str(self.host.folder)])
         self.assertEqual(before, self.state())
 
 

@@ -22,14 +22,22 @@ The studio reads `GET /studio/discovery` to show aggregate progress. The status 
 
 ### Look under one owner
 
-If you know the exact repository, check its link directly. If you only know the owner, try a one-time sample from the `engine` directory. The first command only prints the plan. The second allows anonymous requests to GitHub. Replace `example` with an organization, or use `--user` for a personal account.
+If you know the repository, check its link directly to save GitHub reads. To find a project by account, use **Explore → Find by owner** in the public studio. This works even with automatic discovery off.
+
+1. Choose **Organization** or **User**, enter the GitHub login and select **Find projects**. Typing makes no requests.
+2. Select a verified name within a minute. This fills the form without adding anything to the directory.
+3. Choose **Check** to read the project again. A successful check lists it locally. A project can withdraw between steps.
+
+The studio allows one owner search per minute and two per hour across tabs using the same server process. These counters reset if the process restarts. A busy checker or a GitHub rate limit can also delay a request. The sample and downloaded editor have no owner lookup.
+
+You can also try a one-time sample from the `engine` directory. The first command only prints the plan. The second allows anonymous requests to GitHub. Replace `example` with an organization, or use `--user` for a personal account.
 
 ```sh
 python -B -m registry.find --org example --limit 4
 python -B -m registry.find --org example --limit 4 --public
 ```
 
-The lookup reads the first 30 repositories ordered by recent push, probes up to eight eligible repositories by default and verifies at most two policies. It makes at most 25 reads and can stop early to conserve quota. Other clients on the same network may consume the remaining allowance. A miss is inconclusive. The lookup saves nothing. Enter a verified name in the public studio for a fresh check and a local listing.
+Both methods sample up to 30 repositories ordered by recent push. Each probes up to eight eligible repositories by default and verifies at most two policies. Each uses up to 25 anonymous GitHub reads and can stop early to conserve quota. Other clients on the same network may consume the remaining allowance. A miss is inconclusive. The lookup saves nothing. Enter a verified name in the public studio for a fresh check and a local listing.
 
 ## List an issue
 

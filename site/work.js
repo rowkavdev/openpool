@@ -47,7 +47,8 @@
     }
   });
   function invalidate(away=false) {
-    chat.reset(away===true);
+    const paused = renderGuard();
+    chat.reset(away===true && !paused);
     ++previewId;
     if ($("comparison").open) $("comparison").close();
     $("ruleRows").replaceChildren();
@@ -76,7 +77,7 @@
       (queued() && source && reviews.size && indexOf(source.slug)<0 ? ". "+source.slug+" is outside this queue." : "");
     text("included",message);
     $("included").classList.toggle("warn",Boolean(mixed || (queued() && (changed() || stale.size))));
-    $("compare").disabled = Boolean(blocked || number("remaining") == null);
+    $("compare").disabled = Boolean(paused || blocked || number("remaining") == null);
     $("preview").disabled = Boolean($("compare").disabled ||
       ($("picker").value==="manual" && !$("manual").value));
   }
@@ -918,7 +919,7 @@
         apply.setAttribute("aria-label","Use this rule · "+rule.label);
         apply.setAttribute("aria-describedby",choice.id+" "+tokens.id);
         apply.onclick = () => {
-          if (!dialog.open || revision!==previewId) return;
+          if (!dialog.open || revision!==previewId || pauseWork()) return;
           if (document.hidden || $("planPane").hidden || age(clock)>=deadline ||
               number("remaining")!==remaining) { expire(); return; }
           $("picker").value="auto";
@@ -1003,7 +1004,7 @@
     try {
       const response = await fetch("/studio/preview",{...request,method:"POST",signal:task.signal,
         headers:{"Content-Type":"application/json"}, body});
-      if (revision!==previewId) return;
+      if (revision!==previewId || pauseWork()) return;
       if (response.status===409) {
         for (const g of list) if (indexOf(g.source.slug)>=0) stale.add(g.source.slug);
         if (list.some(g=>g.source.slug===source?.slug)) reset();
@@ -1016,7 +1017,7 @@
         return;
       }
       const data = comparing || mode==="agent" || replying ? parseComparison(await response.text()) : await response.json();
-      if (revision!==previewId || document.hidden || $("planPane").hidden) return;
+      if (revision!==previewId || pauseWork() || document.hidden || $("planPane").hidden) return;
       if (!response.ok || data.authorized!==false || task.signal.aborted || age(clock)>=10000) throw Error();
       if (comparing) {
         failUnless(response.status===200 && number("remaining")===payload.remaining);
@@ -1064,7 +1065,7 @@
           return;
         }
         if (!saving) chat.offer({body,evidence,reviewedAt:data.policy.reviewedAt,left:()=>Date.now()<clock.wall ? 0 :
-          data.validFor*1000-age(clock)},data.shortlist);
+          Math.min(data.validFor*1000-age(clock),guardLeft())},data.shortlist);
       }
       const signature = JSON.stringify([body,data.selected,data.shortlist.map(r=>r.id),data.more]);
       if (saving && (!before || before.signature!==signature || age(before)>=before.ttl)) {
@@ -1091,12 +1092,12 @@
         (selected || data.shortlist.length<total ? ", even those outside this choice. " : ". "))+(data.policy.fixture ?
         "Fictional clock. Cannot be used on a public listing." : "Valid for one hour. Choose a private folder."));
       show("downloads",true);
-      if (saving) downloadJson(data.policy,data.policy.fixture ? "example-approvals.json" : "approvals.json");
+      if (saving && !pauseWork()) downloadJson(data.policy,data.policy.fixture ? "example-approvals.json" : "approvals.json");
     } catch {
       if (revision===previewId) text("result",task.signal.aborted ? reasons.timeout : reasons.failed);
     } finally {
       clearTimeout(timer);
-      if (revision===previewId) {
+      if (revision===previewId && !pauseWork()) {
         $("compare").disabled = false;
         $("preview").disabled = $("picker").value==="manual" && !$("manual").value;
       }
@@ -1517,7 +1518,7 @@
     $("summaryFile").value="";
     if (file) openReport(file);
   };
-  for (const key of ["budget","reserve"]) $(key).oninput = () => { unlink(); calculate(); limitsChanged(); };
+  for (const key of ["budget","reserve"]) $(key).oninput = () => { unlink(); calculate(); limitsEdited(); };
   $("applyBudget").onclick = () => {
     if ($("applyBudget").disabled || !report?.whole_ledger || !num(balance,10000000)) return;
     linked=true;
@@ -1529,6 +1530,97 @@
 
   // Private calculator. The model gets neither the configured ceilings nor the readings.
   const windows = ["weekly", "session"];
+  // Readings stay local. Changing a ceiling, navigating or confirming again
+  // must never make an old reading new. Neither clock can extend its life.
+  const readings = new Map();
+  let guarding = false, confirmed, guardTimer;
+  function checkLimits() {
+    const now = Date.now(), scope = $("windows").value;
+    const signature = [fileRevision,number("budget"),number("reserve"),scope];
+    let left = Infinity, stop = "", refresh = "";
+    for (const name of windows) {
+      if (scope!=="both" && scope!==name) continue;
+      const label = $(name+"Row").querySelector("legend").textContent;
+      const used = number(name+"Used"), ceiling = number(name+"Ceiling"), reset = number(name+"Reset");
+      signature.push(used,ceiling,reset);
+      if (used===null || ceiling===null || reset===null || !Number.isSafeInteger(reset/1000))
+        stop ||= "Complete the "+name+" limit.";
+      else if (reset<=now) stop ||= label+" reset passed.";
+      else if (used>=ceiling) stop ||= label+" limit reached.";
+      const reading = readings.get(name);
+      const ms = reading && now>=reading.wall && reading.used===used && reading.reset===reset ?
+        Math.min(reset-now,Math.min(120000,reset-reading.wall)-age(reading)) : 0;
+      if (reading && (now<reading.wall || (reading.reset!==null && ms<=0))) readings.delete(name);
+      if (ms<=0) refresh ||= "Re-enter "+name+" usage.";
+      left = Math.min(left,ms);
+    }
+    if (!Number.isFinite(left)) stop = "Select a limit.";
+    const issue = !originMode || !report?.whole_ledger || !num(balance,10000000) ||
+      (example && originMode!=="fixture") ? "Open a complete summary and set a budget in Usage." :
+      !balance ? "No tokens left after reserve." : stop || refresh;
+    return {signature:JSON.stringify(signature),issue,left,stop};
+  }
+  function hold(state) {
+    if (state.issue) return state.issue;
+    if (confirmed!==state.signature) return "Confirm changes in Limits.";
+    if (number("remaining")>balance) return "Above the Usage balance.";
+    return "";
+  }
+  function guardLeft() {
+    if (!guarding) return Infinity;
+    const state = checkLimits();
+    return hold(state) ? 0 : state.left;
+  }
+  function pauseWork() {
+    if (guardLeft()>0) return false;
+    const modal = $("comparison").open || $("chat").open;
+    invalidate();
+    if (modal && !document.hidden && !$("planPane").hidden) $("checkLink").focus();
+    return true;
+  }
+  function renderGuard() {
+    clearTimeout(guardTimer);
+    const state = checkLimits();
+    const reason = guarding && hold(state);
+    if (state.issue || state.signature!==confirmed) confirmed = null;
+    const warning = !guarding && report && (originMode==="fixture" || !example) && state.stop;
+    const status = !guarding ? "" : reason ? "Paused · "+reason :
+      (example ? "Sample" : "Manual")+" check expires "+
+      new Date(Date.now()+state.left).toISOString().slice(11,19)+" UTC";
+    text("checkStatus",guarding ? status : "Tokens only · Limits off"+(warning ? ". "+warning : ""));
+    $("checkStatus").classList.toggle("warn",Boolean(reason || warning));
+    text("checkLink",guarding ? "Review limits →" : "Check limits →");
+    text("guardNote",status);
+    $("guardNote").classList.toggle("warn",Boolean(reason));
+    show("useLimits",guarding);
+    $("useLimits").disabled = Boolean(state.issue);
+    if (guarding && !state.issue) guardTimer = setTimeout(() => {
+      if (!pauseWork()) renderGuard();
+      if (!$("limitsPane").hidden) renderLimits();
+    },Math.ceil(state.left));
+    return Boolean(reason);
+  }
+  function limitsEdited() {
+    confirmed = null;
+    limitsChanged();
+    invalidate();
+  }
+  $("guardWork").onchange = () => {
+    guarding = $("guardWork").checked;
+    confirmed = guarding ? checkLimits().signature : null;
+    invalidate();
+    renderLimits();
+  };
+  $("useLimits").onclick = () => {
+    const state = checkLimits();
+    if (!guarding || state.issue || document.hidden) return invalidate();
+    confirmed = state.signature;
+    $("applyBudget").click();
+  };
+  function record(name) {
+    readings.set(name,{wall:Date.now(),start:performance.now(),
+      used:number(name+"Used"),reset:number(name+"Reset")});
+  }
   let limitTimer;
   for (const name of windows) {
     const row = $("limitFields").content.firstElementChild.cloneNode(true);
@@ -1542,6 +1634,7 @@
     $("windowRows").append(row);
   }
   function clearLimits(sample = false) {
+    readings.clear();
     $("windows").value = sample ? "both" : "weekly";
     for (const name of windows) {
       const weekly = name==="weekly";
@@ -1549,8 +1642,9 @@
       $(name+"Ceiling").value = sample ? (weekly ? 65 : 55) : "";
       $(name+"Reset").value = sample ?
         new Date(Date.now()+(weekly ? 42 : 97)*60000).toISOString().slice(0,19) : "";
+      if (sample) record(name);
     }
-    limitsChanged();
+    limitsEdited();
   }
   function limitsChanged() {
     $("allowCheck").checked = false;
@@ -1599,9 +1693,11 @@
     const ready = !reason && !example && originMode && originMode!=="fixture";
     text("limitsMode",example && report ? "Fictional example" : "Account limits");
     text("limitTokens",full ? fmt(balance)+" left" : "Unknown");
+    const paused = guarding && hold(checkLimits());
     text("limitStatus",over || expired || (full && !balance) ? "Pause suggestions" :
-      reason ? "Check your limits" : "Within your limits");
-    text("limitReason",reason || "There is room under your token budget and account limits. A single turn could still go over.");
+      reason ? "Check your limits" : paused ? "Work paused" : "Within your limits");
+    text("limitReason",reason || (paused ? "Review your limits before previewing again." :
+      "There is room under your token budget and account limits. A single turn could still go over."));
     text("limitHelp",example || !report ? "Example only. To save private settings, open your own complete summary in public mode." :
       originMode==="fixture" ? "Saving is only available in public mode." :
       "The file sets the ceilings. Your host also needs a fresh reading before each check.");
@@ -1616,7 +1712,15 @@
     }
   }
   $("ceilings").onsubmit = event => event.preventDefault();
-  $("ceilings").oninput = limitsChanged;
+  $("ceilings").oninput = event => {
+    for (const name of windows) {
+      if (event.target===$(name+"Used")) record(name);
+      const reading = readings.get(name);
+      if (event.target===$(name+"Reset") && reading && reading.reset===null)
+        reading.reset = number(name+"Reset");
+    }
+    limitsEdited();
+  };
   $("allowCheck").onchange = renderLimits;
   $("clearLimits").onclick = () => clearLimits();
   $("saveLimits").onclick = () => {
@@ -1627,8 +1731,10 @@
     text("limitSaved","Keep allowance.json private. You still need a current reading.json from your trusted host.");
   };
   document.addEventListener("visibilitychange",() => {
+    if (!document.hidden) pauseWork();
     if (!$("limitsPane").hidden) limitsChanged();
   });
+  window.addEventListener("pageshow",pauseWork);
   window.addEventListener("pagehide",() => clearLimits());
 
   function view() {
@@ -1656,7 +1762,7 @@
       $("mode").dataset.mode=mode;
       const sample=mode==="fixture";
       text("mode",sample?"Sample data":"Public projects");
-      if (report) { calculate(); limitsChanged(); }
+      if (report) { calculate(); limitsChanged(); invalidate(); }
       $("picker").onchange();
       if (sample && !$("remaining").value) $("remaining").value=4000;
       const slug=location.hash.startsWith("#repo/") ? location.hash.slice(6) : sample ? "example/core" : "";

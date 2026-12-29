@@ -13,7 +13,8 @@ This checks a **new offer** against current local state. It never contacts a pro
 
 | Hint | What to check |
 | --- | --- |
-| Usage ledger | Restore the dedicated period ledger with its original history. A missing ledger is never a zero baseline. |
+| Usage ledger | Verify the original period file and permissions. A missing or unreadable ledger never establishes a zero baseline. |
+| Pending, confirmation or conflict | See the private receipt check below. No summary filter can avoid a receipt hold. |
 | Approvals | Recheck consent in public mode. Export fresh approvals if appropriate. Sample reviews cannot substitute. |
 | Allowance or token estimate | Verify the approved period, reserve and whole ledger. Respect the user's limits. |
 | Meter reading | Use a complete fresh observation with matching resets. Never redate a sample or remove a guard to bypass a hold. Token-only setups ignore the meter. |
@@ -23,6 +24,22 @@ This checks a **new offer** against current local state. It never contacts a pro
 The check uses the same local connection and planner evaluation as an offer. Some generic failures need a second look at the private inputs. That can refine a hold but never convert it to success. Use trusted, stable local files. The check declines WAL databases and journal sidecars because even read-only SQLite access may create auxiliary files. Never delete journals. Use consistent standalone rollback-mode databases.
 
 A fresh process cannot reconstruct a running adapter's pinned limits, counter history, expired or replaced offers, or replays. A review can still be held. Do not restart a conversation to bypass a hold or automatically retry paid calls.
+
+## Check just the ledger
+
+For a host without MCP, or when another input blocks the offer first, use Python 3.11+ with SQLite. Supply the absolute private folder containing `period.sqlite`. The operator check requires no SDK, approvals, meter or public directory.
+
+```sh
+python -I -B -S integrations/planner_mcp/preflight.py --ledger "<private folder>"
+```
+
+Here **exit 0** means a readable snapshot without a recorded hold. It says nothing about eligibility, coverage or permission. **Exit 2** means held or inconclusive. Keep the result private.
+
+- **Ordinary ledger** cannot track pending calls. If protection was expected, stop and verify the correct original file. **Protected ledger** checks the entire period. An empty history needs independent baseline evidence. Only validated receipts can produce the explicit zero category.
+- **Pending** means an attempt has no committed receipt. Check the host's private records. If still running, wait. If the verified original final is available, use the host's normal [delivery path](../../docs/guard.md#register-and-settle) with the original attempt ID, counters and UTC completion time. Never repeat the work, invent zeros or substitute a new ID.
+- **Confirmation** means a receipt exists but the hold remains, as after a malformed repeat. Only a matching final can be acknowledged as a duplicate. **Conflict** takes priority over pending and confirmation. Preserve all records, stop new attempts and reconcile offline. Replay cannot clear a conflict.
+
+The check reports hold categories without inspecting the pending payloads. It cannot validate a provider, recover missing evidence or detect an older replacement ledger. It never repairs files. Do not delete or recreate a ledger or its journals. If an attempt is uncertain or storage is inconsistent, keep planning disabled. After independent reconciliation, run the full preflight again with current inputs. An earlier offer stays consumed.
 
 ## Offline test
 

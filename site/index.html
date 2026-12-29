@@ -57,6 +57,7 @@
     <div class="row">
       <h2 id="explore-title">Directory</h2>
       <button class="icon" id="refresh" title="Refresh directory" aria-label="Refresh directory"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      <button class="text" id="owner-toggle" aria-expanded="false" aria-controls="owner-form" hidden>Find by owner</button>
     </div>
     <form id="search-form" role="search">
       <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
@@ -66,6 +67,22 @@
       <button type="button" id="clear" class="icon" hidden aria-label="Clear search"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </form>
     <p id="coverage"></p>
+    <form id="owner-form" autocomplete="off" hidden>
+      <label for="owner-name">GitHub owner</label>
+      <div>
+        <select id="owner-kind" aria-label="Owner type">
+          <option value="org">Organization</option>
+          <option value="user">User</option>
+        </select>
+        <input id="owner-name" type="text" autocapitalize="none" spellcheck="false" required
+          aria-describedby="owner-note" placeholder="example">
+      </div>
+      <p id="owner-cost">Up to 25 anonymous GitHub reads. From the 30 most recently pushed repos, look for up to 8 files and verify up to 2 opt-ins. Partial coverage.</p>
+      <p id="owner-limit">Once a minute, twice an hour across tabs. No projects added.</p>
+      <button class="btn ink" id="owner-find" aria-describedby="owner-cost owner-limit">Find projects</button>
+      <p id="owner-note" role="status" aria-atomic="true"></p>
+      <div id="owner-results"></div>
+    </form>
     <details id="appearance">
       <summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>How projects appear</summary>
       <div id="appearance-body">

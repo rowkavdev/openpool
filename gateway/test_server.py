@@ -1,6 +1,7 @@
 import contextlib
 import http.client
 import json
+import select
 import socket
 import sys
 import tempfile
@@ -145,6 +146,30 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.db.calls, 0)
         self.assertEqual(post(self.port, "example/core")[0], 200)
         self.assertEqual(post(self.port, "example/docs")[0], 503)
+
+    def test_reply_survives_separate_headers_and_body(self):
+        raw = b'{"url":"https://github.com/example/core"}'
+        for status, origin, content, body in (
+            (403, None, "application/json", raw),
+            (415, self.origin, "text/plain", raw),
+            (413, self.origin, "application/json", raw + b" " * 512),
+        ):
+            with self.subTest(status=status), contextlib.closing(
+                    http.client.HTTPConnection(s.HOST, self.port, timeout=3)) as client:
+                client.putrequest("POST", CHECK)
+                if origin:
+                    client.putheader("Origin", origin)
+                client.putheader("Content-Type", content)
+                client.putheader("Content-Length", str(len(body)))
+                client.endheaders()
+                # Wait for the reply to start before the final client write.
+                self.assertTrue(select.select([client.sock], [], [], 2)[0])
+                client.send(body)
+                response = client.getresponse()
+                self.assertEqual(response.status, status)
+                self.assertIn("error", json.loads(response.read()))
+        self.assertEqual(self.db.calls, 0)
+        self.assertEqual(post(self.port, "example/core")[0], 200)
 
     def test_exact_private_and_malformed_data(self):
         for row in (DEV, dict(CORE, slug="example/other"), dict(CORE, schema=True),

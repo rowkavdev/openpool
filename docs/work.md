@@ -91,7 +91,13 @@ An issue can fit your token budget while your weekly allowance is nearly gone. *
 
 For a trusted host that already receives complete Codex readings, the [optional converter](../integrations/codex_meter/README.md) checks a narrow set of supported windows. Invalidate the previous reading if conversion fails.
 
-The calculator has no access to your account. It keeps current percentages in the tab and has no effect on a running task. **Work** previews still use your local token estimate. The optional MCP adapter checks both constraints on an offer and on the returned choice. A single turn can exceed the headroom, and another application can consume it first.
+### Pause the shortlist in this tab
+
+**Work** starts in tokens-only mode. Turn on **Check limits in Work** under **Limits** to check both the token balance and your manual readings. In the sample, set a total of 7,390 in **Usage**. The example has spent 3,140 and keeps 250 in reserve, leaving 4,000. Set session usage to 55%, its stop point. **Work** pauses even with the tokens available.
+
+For the sample, lower the reading to 54% and select **Confirm & use balance in Work**. With a real account, enter only current readings. Check again after editing your settings. A reading expires after two minutes or at its UTC reset, whichever comes first. While paused you cannot compare rules, preview an issue, use the chat handoff or save a policy. Reloading clears this tab's check.
+
+The calculator has no access to your account. It keeps current percentages in the tab and has no effect on a running task. The optional MCP adapter checks both constraints on an offer and on the returned choice. A single turn can exceed the headroom, and another application can consume it first.
 
 ## Hand off a decision
 

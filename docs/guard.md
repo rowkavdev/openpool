@@ -14,6 +14,8 @@ guard.protect(period_ledger)  # Operator action only, once, while quiescent.
 
 This one-way transaction validates existing receipts, preserves them, adds one `holds` table and changes the SQLite application ID. It refuses a missing, already protected or nonzero-user-version database. Upgrade readers first. Old releases reject the file. Current ordinary `usage.record`, CLI imports, `initialize`, `receipts.check_attempt` and `record_response` reject it too. Use the following host API for **every** new attempt. Do not mix it with the in-memory Calls example. No extra dependencies, server settings or persistent companion files are needed.
 
+To check a saved ledger on its own, follow [Check just the ledger](../integrations/planner_mcp/PREFLIGHT.md#check-just-the-ledger). The read-only check distinguishes a pending final, a receipt awaiting confirmation and a conflict. It cannot clear a hold or authorize work. A clean ledger still needs a fresh offer and full checks.
+
 ## Register and settle
 
 The host independently decides permission, issue, current eligibility and capacity. A suggestion cannot grant authority. Keep a durable host record of the decision, attempt ID and actual final observation. Never give the chooser control of file paths, IDs or callbacks.

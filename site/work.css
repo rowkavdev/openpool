@@ -172,6 +172,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f2ee;padding:13px}
 #limitSummary>div,.allowTokens{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 9px;padding:13px 0;border-top:1px solid var(--line);font-size:.93rem}
 #limitResult strong{font-weight:600;font-variant-numeric:tabular-nums}
 #limitHelp{margin-top:12px}
+#workCheck,#workGuard{font-size:.88rem;color:var(--muted)}
+#workCheck{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:0 9px;margin-top:6px}
+#workCheck a{color:var(--accent);font-weight:560;padding-block:5px}
+#workGuard{border-top:1px solid var(--line);padding:12px 0 3px}
+#workGuard .inline{margin:0;font-size:1rem;color:#191a19;font-weight:580}
+#guardHelp,#guardNote:not(:empty){margin-top:8px}
+#workCheck .warn,#workGuard .warn{font-weight:560}
 #confirmLimits .inline{margin-bottom:2px}
 @media(max-width:1010px){
  .limitInputs{grid-template-columns:1fr 1fr;gap:12px}

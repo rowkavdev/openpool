@@ -79,6 +79,10 @@
       <p id="included" aria-live="polite"></p>
       <label for="remaining">Available after reserve</label>
       <div class="field"><input type="number" id="remaining" min="0" max="10000000" step="1" inputmode="numeric" placeholder="Enter amount"><span>tokens</span></div>
+      <div id="workCheck">
+        <span id="checkStatus" role="status">Tokens only · Limits off</span>
+        <a id="checkLink" href="#limits">Check limits →</a>
+      </div>
       <div class="rulePrompt"><label for="picker">Who chooses?</label>
         <button type="button" id="compare" aria-haspopup="dialog" aria-controls="comparison" disabled>Compare rules</button>
       </div>
@@ -234,6 +238,12 @@
       <p id="limitReason"></p>
       <div id="limitSummary"></div>
       <div class="allowTokens"><a href="#usage">Token balance</a><strong id="limitTokens"></strong></div>
+      <div id="workGuard">
+        <label class="inline"><input type="checkbox" id="guardWork" autocomplete="off" aria-describedby="guardHelp">Check limits in Work</label>
+        <p id="guardHelp">This tab only, until reload. Enter fresh readings manually. They last two minutes or until reset, whichever comes first. No live meter or permission to work.</p>
+        <p id="guardNote" role="status"></p>
+        <button id="useLimits" class="secondary fill" type="button" hidden>Confirm &amp; use balance in Work</button>
+      </div>
       <p class="foot" id="limitHelp"></p>
       <div id="confirmLimits" hidden>
         <label class="inline"><input id="allowCheck" type="checkbox" autocomplete="off"> I checked all applicable limits. Allow issue suggestions within these limits.</label>
@@ -245,7 +255,7 @@
   <details><summary>How the agent checks limits</summary>
     <p>The optional MCP adapter reads two private files. Save <code>allowance.json</code> for its token budget, reserve, reset times and percentage ceilings. The allowance expires in one hour or at the first reset, whichever comes first.</p>
     <p>Your trusted host must separately supply <code>reading.json</code> with every current percentage and reset time. A missing or stale reading blocks suggestions. This page never sends or saves the percentages you have used.</p>
-    <p>Keep both files outside repositories and away from the model. These checks apply to the adapter. They cannot stop work already running or enforce a spending cap. Work previews only check tokens and issue eligibility.</p>
+    <p>Keep both files outside repositories and away from the model. The optional Work check pauses local previews separately. It does not change the policy file, stop work already running or enforce a spending cap.</p>
   </details>
 </section>
 </main>
