@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>OpenPool · Card studio</title>
+<title>Explore · OpenPool</title>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/shell.css">
+<script defer src="/shell.js"></script>
 <script defer src="/app.js"></script>
 </head>
 <body>
@@ -24,18 +26,36 @@
 
 <symbol id="i-info" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.5"/></symbol>
 </defs></svg>
-<header><div class="wrap bar">
-  <div class="brand">OpenPool</div>
-  <h1>Card studio</h1>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+  <a class="brand" href="/" aria-label="OpenPool home">
+    <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        <path d="M3 16a13.5 13.5 0 0 0 27 0"/>
+        <path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+      </g>
+      <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+    </svg>OpenPool
+  </a>
+  <nav aria-label="Studio">
+    <a href="/" aria-current="page">Explore</a>
+    <a id="workNav" href="/work.html#work">Work</a>
+    <a id="usageNav" href="/work.html#usage">Usage</a>
+    <a id="limitsNav" href="/work.html#limits">Limits</a>
+  </nav>
   <span id="mode" role="status">Connecting</span>
-  <a class="text work-link" href="/work.html">Work</a>
-  <a href="#add" class="btn ink" id="list"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span>Set up<span class="long"> OpenPool</span></span></a>
+  <button type="button" id="how" aria-haspopup="dialog" aria-controls="guide">Guide</button>
 </div></header>
+<section class="welcome wrap" aria-labelledby="headline">
+  <div><h1 id="headline">Find a project</h1>
+    <p>Review open issues or create a README card for a project or contributor.</p></div>
+  <a href="#add" class="btn ink" id="list"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span>Set up<span class="long"> OpenPool</span></span></a>
+</section>
 <noscript>Enable JavaScript to search the directory and preview cards.</noscript>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <section id="explore" aria-labelledby="explore-title">
     <div class="row">
-      <h2 id="explore-title">Explore</h2>
+      <h2 id="explore-title">Directory</h2>
       <button class="icon" id="refresh" title="Refresh directory" aria-label="Refresh directory"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
     </div>
     <form id="search-form" role="search">
@@ -67,14 +87,18 @@
     </div>
     <div id="facts" hidden>
       <dl id="counts"></dl>
-      <details><summary><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span id="stamp"></span></summary>
-        <p id="definitions"></p>
-      </details>
+      <div class="project-meta">
+        <details><summary><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span id="stamp"></span></summary>
+          <p id="definitions"></p>
+        </details>
+        <a id="review-project" class="text" hidden>Review issues <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
     </div>
     <div class="stage" id="stage" data-layout="compact" aria-busy="true">
       <div id="frame"></div>
       <button type="button" id="share" class="text" disabled>Copy preview link</button>
       <div id="blank"><p id="hint" role="status">Loading the directory…</p>
+        <button type="button" id="try-public" class="btn" hidden>Try rowkavdev/openpool</button>
         <button class="btn" id="retry" hidden><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Try again</button>
       </div>
       <button type="button" id="zoom" class="icon" aria-label="Expand preview" title="Expand preview" disabled><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></button>
@@ -116,33 +140,59 @@
   </section>
 
   <section id="add" tabindex="-1" aria-labelledby="add-title">
-    <div class="row"><h2 id="add-title">Set up OpenPool</h2><p>No signup</p></div>
-    <fieldset class="switch" id="setup"><legend class="sr">Choose an opt-in file</legend>
-      <label><input type="radio" name="setup" value="project" checked><span>Project</span></label>
-      <label><input type="radio" name="setup" value="profile" id="profile"><span>Profile</span></label>
-    </fieldset>
-    <p id="add-intro" aria-live="polite"></p>
-    <div class="config">
-      <div class="row"><code>.github/openpool.json</code><button class="text" id="save-zip"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> ZIP</button></div>
-      <div class="row"><code id="minimum" tabindex="0">{"openpool":1}</code><button class="icon" id="copy-config"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+    <div class="file-kind">
+      <div class="row"><h2 id="add-title">Set up OpenPool</h2><p>No signup</p></div>
+      <fieldset class="switch" id="setup"><legend class="sr">Choose a setup file</legend>
+        <label><input type="radio" name="setup" value="project" checked><span>Project</span></label>
+        <label><input type="radio" name="setup" value="profile" id="profile"><span>Profile</span></label>
+        <label><input type="radio" name="setup" value="disabled"><span>Opt out</span></label>
+      </fieldset>
+      <p id="add-intro" aria-live="polite"></p>
+      <p id="credit" hidden>For credit, recheck the project where your merged PR has the <code>openpool:accepted</code> label. To opt out, delete your profile file and recheck those projects.</p>
     </div>
-    <p id="credit" hidden>For credit, recheck the opted-in project where your merged PR carries the <code>openpool:accepted</code> label.</p>
-    <div class="row"><button class="text" id="save-config">Raw JSON</button>
-      <button class="text" id="jump"><span>Check project</span> <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-    </div>
-    <details><summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg> Credit, limits &amp; opt-out</summary>
-      <div id="labels">
-        <p>By default, <code>good first issue</code> and <code>help wanted</code> mark possible tasks. Keep any existing advanced policy.</p>
-        <code id="extended" tabindex="0">{"openpool":1,"enabled":true,"labels":["good first issue","help wanted"]}</code>
-        <button class="text" id="copy-extended"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copy with labels</button>
-        <p>Label merged PRs <code>openpool:accepted</code> for project credit. Remove the label to withdraw credit.</p>
+    <div id="labels">
+      <div class="row">
+        <label for="label-input">Issue labels <span id="label-count"></span></label>
+        <button class="text" id="label-reset" type="button">Reset defaults</button>
       </div>
-      <p>Use active public repositories that aren’t forks. Personal cards require the exact profile file in the PR author’s own repository. This leaves that repository unlisted.</p>
-      <p>Public credit checks cover one page of 100 closed matches and up to 16 PRs. Incomplete counts show as unknown. A separate 16-request limit can leave some profiles out.</p>
-      <p>To opt out, delete the profile file or set <code>"enabled":false</code> in the project file. Recheck each contributing project. Credit refreshes on check and expires after one hour.</p>
-      <p>Neither file grants permission to claim work, spend, patch or publish.</p>
-    </details>
-    <p role="status" id="setup-note"></p>
+      <ul id="label-chips" aria-label="Selected issue labels"></ul>
+      <div class="row" id="label-entry">
+        <textarea id="label-input" rows="1" placeholder="Label name" spellcheck="false" autocapitalize="off" autocorrect="off"
+          aria-describedby="label-help label-error" enterkeyhint="done"></textarea>
+        <button type="button" class="btn ink" id="label-add">Add</button>
+      </div>
+      <p id="label-error" role="status"></p>
+      <p id="label-help">1–50 printable ASCII characters per label. Matching ignores case.</p>
+      <div id="label-examples" role="group" aria-label="Add an example label">
+        <button type="button">bug</button>
+        <button type="button">documentation</button>
+        <button type="button">tests</button>
+      </div>
+      <p id="label-credit" hidden>On merged PRs, <code>openpool:accepted</code> records credit separately.</p>
+      <p id="label-status" role="status" class="sr"></p>
+    </div>
+    <div class="file-output">
+      <p id="file-guide"></p>
+      <div class="config">
+        <div class="row"><code>.github/openpool.json</code><button class="text" id="copy-config" disabled><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copy</button></div>
+        <code id="minimum" tabindex="0"></code>
+        <p id="label-pending" hidden></p>
+      </div>
+      <div class="row" id="setup-actions">
+        <button class="btn ink" id="save-zip" disabled><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> Download ZIP</button>
+        <button class="btn" id="save-config" disabled>Raw JSON</button>
+      </div>
+      <p role="status" id="setup-note"></p>
+      <p id="place-file">Commit the file on the default branch of an active public repository that isn’t a fork.</p>
+      <button class="text" id="jump"><span>Check project</span> <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <details><summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg> Credit, limits &amp; opt-out</summary>
+        <p>Label merged PRs <code>openpool:accepted</code> for project credit. Remove the label to withdraw credit.</p>
+        <p>Use active public repositories that aren’t forks. Personal cards require the exact profile file in the PR author’s own repository. This leaves that repository unlisted.</p>
+        <p>Public credit checks cover one page of 100 closed matches and up to 16 PRs. Incomplete counts show as unknown. A separate 16-request limit can leave some profiles out.</p>
+        <p>To opt out, delete the profile file or set <code>"enabled":false</code> in the project file. Recheck each contributing project. Credit refreshes on check and expires after one hour.</p>
+        <p>Neither file grants permission to claim work, spend, patch or publish.</p>
+      </details>
+    </div>
   </section>
 </main>
 <dialog id="large" aria-label="Expanded card preview"><div class="row"><strong id="zoom-title"></strong><button class="icon" aria-label="Close preview" id="dismiss"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="large-frame"></div></dialog>

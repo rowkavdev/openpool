@@ -1,48 +1,45 @@
-"""Validate a private policy draft against one directory listing. No writes or claims."""
+"""Validate a private policy draft against local listings. No writes or claims."""
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 
 from . import selection
 
+MAX_PROJECTS = 5
 MAX_ROWS = 20
 MAX_BYTES = 16384
+PROJECT_FIELDS = "source reviewed allowUnknownHolds"
 
 
 def preview(directory, raw):
     """Same-machine preview only. The output can never be a grant to work."""
+    if type(raw) is bytes and len(raw) > MAX_BYTES:
+        return 413, {"error": "invalid_review"}
     try:
-        return _preview(directory, raw)
-    except (selection.Invalid, ValueError, OverflowError, OSError, TypeError):
+        selection._require(type(raw) is bytes)
+        return _preview(directory, selection.loads(raw))
+    except (ValueError, OverflowError, OSError, TypeError):
         return 400, {"error": "invalid_review"}
 
 
-def _preview(directory, raw):
+def _reviews(project):
     check = selection._require
-    check(type(raw) is bytes and len(raw) <= MAX_BYTES)
-    data = selection.loads(raw)
-    selection._object(data, "source reviewed allowUnknownHolds remaining mode strategy choice")
-    source = data["source"]
+    selection._object(project, PROJECT_FIELDS)
+    check(type(project["allowUnknownHolds"]) is bool)
+    source = project["source"]
     selection._object(source, "asOf slug issues claimed discovery")
     slug = selection._slug(source["slug"])
     check("--" not in slug.split("/")[0])
-    mode, strategy, choice = data["mode"], data["strategy"], data["choice"]
-    check(mode in ("auto", "agent", "manual"))
-    check(strategy in selection.STRATEGIES if mode == "auto" else strategy is None)
-    if mode == "manual":
-        selection._int(choice, 1, 9999999999)
-    else:
-        check(choice is None)
-    remaining = selection._int(data["remaining"], 0, selection.MAX_ESTIMATE)
-    check(type(data["allowUnknownHolds"]) is bool)
     numbers = selection._list(source["issues"], 200)
     check(all(selection._int(n, 1, 9999999999) for n in numbers))
     check(numbers == sorted(set(numbers)))
     if source["claimed"] is not None:
         selection._int(source["claimed"], 0)
     check(source["discovery"] in ("fixture", "limited", "unconfigured"))
-    check(type(source["asOf"]) is str and len(source["asOf"]) == 20)
+    stamp = source["asOf"]
+    check(type(stamp) is str and len(stamp) == 20 and stamp.isascii())
+    check(datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").isoformat() + "Z" == stamp)
 
-    reviewed = selection._list(data["reviewed"], MAX_ROWS)
+    reviewed = selection._list(project["reviewed"], MAX_ROWS)
     check(bool(reviewed))
     rows = []
     for item in reviewed:
@@ -51,30 +48,82 @@ def _preview(directory, raw):
         check(number in numbers)
         rows.append(dict(id=f"{slug}#{number}", scope=item["scope"], effort=item["effort"],
                          cost=item["cost"], need=item["need"], impact=item["impact"], optIn=True))
-    check(choice is None or any(row["number"] == choice for row in reviewed))
+    return rows
 
-    sample = source["discovery"] == "fixture"
-    start = int(time.time())
-    status, fresh = directory.request("GET", f"/v1/repos/{slug}/candidates")
-    if status != 200 or any(fresh.get(k) != source[k] for k in source):
-        return 409, {"error": "changed"}
-    if sample:
-        # The sample uses a frozen UTC clock. Never accept a public client-supplied time.
-        stamp = datetime.strptime(fresh["asOf"], "%Y-%m-%dT%H:%M:%SZ")
-        start = now = int(stamp.replace(tzinfo=timezone.utc).timestamp())
+
+def _confirm(directory, sources, sample, start):
+    """Recheck earlier listings after reading the last. Keep the shortest deadline."""
+    facts = []
+    now, until = start, start + 120
+    for index, source in enumerate(sources + sources[:-1]):
+        status, fresh = directory.request("GET", f"/v1/repos/{source['slug']}/candidates")
+        if status != 200 or type(fresh) is not dict or any(fresh.get(k) != source[k] for k in source):
+            raise selection.Invalid("changed")
+        if sample and index == 0:
+            # The sample clock comes only from a confirmed, frozen directory response.
+            now = int(datetime.fromisoformat(fresh["asOf"]).timestamp())
+            until = now + 120
+        fact = dict(candidates=fresh, requestedAt=now)
+        if not sample:
+            now = int(time.time())
+        # Validate the full server schema and TTL, including on the second pass.
+        _, deadline = selection._observations([fact], now, sample)
+        until = min(until, deadline)
+        selection._require(now < until, "stale_observation")
+        if index < len(sources):
+            facts.append(fact)
+    return facts, now, until
+
+
+def _preview(directory, data):
+    check = selection._require
+    multi = type(data) is dict and "projects" in data
+    selection._object(data, "remaining mode strategy choice " + ("projects" if multi else PROJECT_FIELDS))
+    projects = (selection._list(data["projects"], MAX_PROJECTS) if multi else
+                [{key: data[key] for key in PROJECT_FIELDS.split()}])
+    check(bool(projects))
+    rows = [row for project in projects for row in _reviews(project)]
+    check(len(rows) <= MAX_ROWS)
+    sources = [project["source"] for project in projects]
+
+    mode, strategy, choice = data["mode"], data["strategy"], data["choice"]
+    check(mode in ("auto", "agent", "manual"))
+    check(strategy in selection.STRATEGIES if mode == "auto" else strategy is None)
+    if mode == "manual":
+        if not multi:
+            choice = f"{sources[0]['slug']}#{selection._int(choice, 1, 9999999999)}"
+        check(any(row["id"] == choice for row in rows))
     else:
-        now = int(time.time())
-    policy = dict(schema=1, fixture=sample, reviewedAt=now, expiresAt=now + 3600,
-                  trusted=[slug], scopes=sorted({r["scope"] for r in rows if type(r["scope"]) is str}),
+        check(choice is None)
+    remaining = selection._int(data["remaining"], 0, selection.MAX_ESTIMATE)
+
+    sample = sources[0]["discovery"] == "fixture"
+    start = int(time.time())
+    policy = dict(schema=1, fixture=sample, reviewedAt=start, expiresAt=start + 3600,
+                  trusted=[s["slug"] for s in sources],
+                  scopes=sorted({r["scope"] for r in rows if type(r["scope"]) is str}),
                   efforts=sorted({r["effort"] for r in rows if type(r["effort"]) is str}), issues=rows)
-    if data["allowUnknownHolds"]:
-        policy["allowUnknownHolds"] = True
-    selection._policy(policy, now)
-    facts = [dict(candidates=fresh, requestedAt=start)]
-    _, until = selection._observations(facts, now, sample)
-    budget = dict(allowed=True, remaining=remaining, checkedAt=start, expiresAt=until)
-    result = selection.select(policy, facts, budget, now=now, mode=mode, strategy=strategy,
-                              choice=(f"{slug}#{choice}" if choice else None))
+    selection._policy(policy, start)  # Includes duplicate slugs, issue IDs and review field types.
+    try:
+        facts, now, until = _confirm(directory, sources, sample, start)
+    except (ValueError, OSError, OverflowError, TypeError):
+        return 409, {"error": "changed"}
+    policy.update(reviewedAt=now, expiresAt=now + 3600)
+
+    # Schema 1 has one global flag. Consider every saved row, even if it misses
+    # today's budget or falls outside the first ten options.
+    unknown = sum(s["claimed"] is None for s in sources)
+    consent = all(p["allowUnknownHolds"] for p in projects)
+    if 0 < unknown < len(sources):
+        result = selection._held("mixed_coverage")
+    elif multi and unknown and not consent:
+        result = selection._held("unknown_holds")
+    else:
+        if unknown and consent:
+            policy["allowUnknownHolds"] = True
+        budget = dict(allowed=True, remaining=remaining, checkedAt=facts[0]["requestedAt"], expiresAt=until)
+        result = selection.select(policy, facts, budget, now=now, mode=mode,
+                                  strategy=strategy, choice=choice)
     # Never give the browser a host snapshot. A real planner must make its own offer.
     return 200, dict(status=result["status"], reason=result["reason"], authorized=False,
                      selected=result["selected"], shortlist=result["shortlist"], more=result["more"],

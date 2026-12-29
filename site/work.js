@@ -24,21 +24,169 @@
   let originMode, source, editing, sequence = 0, previewId = 0, policy, expiry, loading = false;
   let report, example = true, fileRevision = 0, balance, linked = false;
 
+  // Queue entries are committed snapshots. Edits replace review objects in the
+  // current draft only, even while editing a project already in the queue.
+  const queue = [];
+  const stale = new Set();
+  const queued = () => $("useQueue").checked;
+  const indexOf = slug => queue.findIndex(g => g.source.slug === slug);
+  const count = groups => groups.reduce((n,g) => n + g.reviewed.length, 0);
+  const draft = () => ({source, reviewed:[...reviews.values()],
+                        allowUnknownHolds:source.claimed === null && $("unknown").checked});
+  const groups = () => queued() ? queue : source ? [draft()] : [];
+  let original, readTask, checkTask;
+  const changed = () => source && queue.length && JSON.stringify(draft()) !== JSON.stringify(original);
+
   function invalidate() {
     ++previewId;
+    checkTask?.abort();
     clearTimeout(expiry);
     policy = null;
     show("downloads",false);
     $("result").replaceChildren();
-    $("preview").disabled = loading || !source || !reviews.size || number("remaining") == null ||
-      (source.claimed === null && !$("unknown").checked);
+    const list = groups();
+    const unknown = list.filter(g => g.source.claimed === null);
+    const mixed = unknown.length && unknown.length !== list.length;
+    const total = count(list);
+    const blocked = !total || loading || (queued() && (changed() || stale.size)) ||
+      unknown.some(g => !g.allowUnknownHolds);
+    const summary = queued() ? queue.length+(queue.length===1?" project":" projects in trust order") : source?.slug;
+    const message = loading ? "Reading the directory…" :
+      queued() && changed() ? "Update the queue or discard your edits first." :
+      queued() && stale.size ? "Open each flagged project to review it again, or remove it." :
+      queued() && !total ? "Add a reviewed project first." :
+      !total ? "Load a project and review an issue." :
+      mixed ? reasons.mixed_coverage :
+      blocked ? reasons.unknown_holds :
+      summary+" · "+total+(total===1?" review":" reviews")+
+      (queued() && source && reviews.size && indexOf(source.slug)<0 ? ". "+source.slug+" is outside this queue." : "");
+    text("included",message);
+    $("included").classList.toggle("warn",Boolean(mixed || (queued() && (changed() || stale.size))));
+    $("preview").disabled = Boolean(blocked || number("remaining") == null ||
+      ($("picker").value==="manual" && !$("manual").value));
   }
 
+  function fillChoices() {
+    const select = $("manual"), previous = select.value;
+    select.replaceChildren();
+    for (const group of groups()) {
+      for (const row of group.reviewed) {
+        const id = (queued() ? group.source.slug : "")+"#"+row.number;
+        select.add(new Option(id+" · "+names[row.scope],queued() ? id : String(row.number)));
+      }
+    }
+    if (queued()) select.add(new Option("Choose a reviewed issue","",true,true),0);
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  }
+
+  function updateQueue(message="") {
+    const dirty = Boolean(changed());
+    const pos = indexOf(source?.slug);
+    const total = count(queue);
+    const limit = pos<0 && queue.length>=5 ? "Five projects maximum. Remove one to add another." :
+      total + reviews.size - (queue[pos]?.reviewed.length || 0) > 20 ? "Up to 20 reviews across the queue. Remove reviews or projects first." : "";
+    const ready = source && reviews.size && (source.claimed!==null || $("unknown").checked);
+    text("addProject",pos<0 ? "Add to queue" : dirty || stale.has(source.slug) ? "Update queue" : "In queue");
+    $("addProject").disabled = !ready || !!limit || (pos>=0 && !dirty && !stale.has(source.slug));
+    show("discardDraft",dirty);
+    show("sampleProject",originMode==="fixture" && queue.length>0 && !dirty && !loading &&
+      source?.slug!=="example/tools" && indexOf("example/tools")<0);
+    $("slug").readOnly = dirty;
+    $("lookup").querySelector("button").disabled = dirty;
+    text("queueNotice",limit || (dirty ? "Save these changes to the queue or discard them before switching projects." : message));
+    text("queueLabel","Queue ("+queue.length+")");
+    show("queue",queue.length>0);
+    text("queueCount",total+(total===1?" review":" reviews")+" · This tab only");
+    const list = $("projects");
+    list.replaceChildren();
+    queue.forEach((group,i)=>{
+      const slug = group.source.slug;
+      const li = el("li");
+      const main = el("div");
+      const controls = el("div");
+      const button = (parent,label,title,fn,disabled=false) => {
+        const b = el("button",label);
+        b.type = "button";
+        b.setAttribute("aria-label",title+" "+slug);
+        b.title = title+" "+slug;
+        b.disabled = disabled;
+        b.onclick = fn;
+        parent.append(b);
+      };
+      button(main,slug,"Open and recheck",()=>load(slug,true),dirty);
+      if (i===pos) main.firstChild.setAttribute("aria-current","true");
+      const info = stale.has(slug) ? "Review again" : i===pos && dirty ? "Unapplied edits" :
+        group.reviewed.map(r=>"#"+r.number).join(", ")+(group.allowUnknownHolds ? " · Claims unknown" : "");
+      main.append(el("p",info,stale.has(slug) || (i===pos && dirty) ? "warn" : ""));
+      function move(step) {
+        queue.splice(i,1);
+        queue.splice(i+step,0,group);
+        renderRows();
+        text("queueNotice",slug+" moved to position "+(i+step+1)+".");
+        const buttons = list.children[i+step].lastElementChild.children;
+        const target = buttons[step===1 ? 1 : 0];
+        (target.disabled ? list.children[i+step].querySelector("button") : target).focus();
+      }
+      button(controls,"↑","Move up",()=>move(-1),!i || dirty);
+      button(controls,"↓","Move down",()=>move(1),i===queue.length-1 || dirty);
+      button(controls,"Remove","Remove",()=>{
+        queue.splice(i,1); stale.delete(slug);
+        renderRows();
+        text("queueNotice",slug+" removed from queue.");
+        (list.children[Math.min(i,queue.length-1)]?.querySelector("button:enabled") || $("slug")).focus();
+      },loading);
+      li.append(main,controls);
+      list.append(li);
+    });
+    fillChoices();
+  }
+
+  function restore(group) {
+    reviews.clear();
+    for (const r of group.reviewed) reviews.set(r.number,r);
+    $("unknown").checked = group.allowUnknownHolds;
+    original = group;
+  }
+  $("selectionSet").onchange = () => { updateQueue(); invalidate(); };
+  $("unknown").onchange = () => { updateQueue(); invalidate(); };
+  $("addProject").onclick = () => {
+    if (!source || $("addProject").disabled) return;
+    const i = indexOf(source.slug);
+    original = draft();
+    if (i<0) queue.push(original);
+    else queue[i] = original;
+    stale.delete(source.slug);
+    updateQueue(source.slug+(i<0?" added.":" updated.")+(queued()?"":" Select Queue to include all projects."));
+    invalidate();
+    ($("sampleProject").hidden ? $("selectionSet").querySelector(":checked") : $("sampleProject")).focus();
+  };
+  $("discardDraft").onclick = () => {
+    if (!source || !original) return;
+    restore(original);
+    renderRows();
+    text("queueNotice","Edits discarded.");
+    $("slug").focus({preventScroll:true});
+  };
+  $("clearQueue").onclick = () => {
+    if (loading) {
+      ++sequence;
+      readTask?.abort();
+      loading = false;
+      text("sourceNote","");
+    }
+    queue.length = 0;
+    stale.clear();
+    renderRows();
+    text("queueNotice","Queue cleared. The current project is separate.");
+    $("slug").focus();
+  };
+  $("sampleProject").onclick = () => load("example/tools",true);
+
+
+
   function renderRows() {
-    const selected = $("manual").value;
     const available = number("remaining");
     const oldFocus = document.activeElement?.dataset?.review;
-    $("manual").replaceChildren();
     $("rows").replaceChildren();
     text("tally", source ? reviews.size + " of " + source.issues.length + " reviewed" : "");
     for (const n of source?.issues || []) {
@@ -57,7 +205,6 @@
         const over = available !== null && row.cost > available;
         desc.append(el("p",fmt(row.cost)+" tokens"+(over ? " · Over balance" : "")+
           " · Need "+(row.need ?? "–")+" · Impact "+(row.impact ?? "–"),over ? "over" : ""));
-        $("manual").add(new Option("#"+n+" · "+names[row.scope],String(n)));
       } else {
         desc.append(el("p","Not reviewed"));
       }
@@ -70,13 +217,14 @@
       li.append(id,desc,btn);
       $("rows").append(li);
     }
-    if (reviews.has(Number(selected))) $("manual").value = selected;
+    updateQueue();
     if (oldFocus) $("rows").querySelector('[data-review="'+oldFocus+'"]')?.focus({preventScroll:true});
     invalidate();
   }
 
   function edit(n) {
     if (!source || !source.issues.includes(n)) return;
+    invalidate();
     editing = n;
     const info = reviews.get(n);
     text("editorTitle", source.slug+"#"+n);
@@ -99,7 +247,10 @@
   $("remove").onclick = () => { reviews.delete(editing); $("editor").close(); renderRows(); };
   $("cancel").onclick = () => $("editor").close();
   $("remaining").oninput = () => { linked=false; renderRows(); };
-  $("jump").onclick = () => { $("remaining").focus(); $("controls").scrollIntoView({block:"start"}); };
+  $("jump").onclick = () => {
+    (queue.length ? $("selectionSet").querySelector(":checked") : $("remaining")).focus();
+    $("controls").scrollIntoView({block:"start"});
+  };
   function unlink() {
     if (!linked) return;
     linked=false;
@@ -114,23 +265,28 @@
     text("preview", mode === "agent" ? "Preview shortlist" : "Check choice");
     invalidate();
   };
-  for (const id of ["strategy","manual","unknown"]) $(id).onchange = invalidate;
+  for (const id of ["strategy","manual"]) $(id).onchange = invalidate;
 
   function reset() {
-    source = null;
+    source = original = null;
     reviews.clear();
     $("unknown").checked = false;
     show("unknownWrap",false);
     if ($("editor").open) $("editor").close();
     renderRows();
-    text("reviewHelp","Load a project already checked in Cards.");
+    text("reviewHelp","Load a project already checked in Explore.");
   }
 
-  $("slug").oninput = () => { ++sequence; loading = false; reset(); text("sourceNote",""); };
+  $("slug").oninput = () => { ++sequence; readTask?.abort(); loading = false; reset(); text("sourceNote",""); };
   $("lookup").onsubmit = event => { event.preventDefault(); load($("slug").value.trim().toLowerCase()); };
 
-  async function load(slug) {
+  async function load(slug,focus=false) {
+    if (changed()) return;
     const revision = ++sequence;
+    readTask?.abort();
+    const task = readTask = new AbortController();
+    const timer = setTimeout(()=>task.abort(),10000);
+    const saved = queue[indexOf(slug)];
     loading = true;
     reset();
     $("slug").value = slug;
@@ -138,38 +294,52 @@
     text("sourceNote","Reading the local directory…");
     try {
       if (!isRepo(slug)) throw Error("invalid");
-      const response = await fetch("/v1/repos/"+slug+"/candidates",request);
+      const response = await fetch("/v1/repos/"+slug+"/candidates",{...request,signal:task.signal});
       if (!response.ok) throw Error("missing");
       const data = await response.json();
       if (revision !== sequence) return;
       if (data.slug !== slug || data.schema !== 1 || data.discovery !== originMode ||
           !(data.claimed === null || num(data.claimed)) || !num(data.validFor,3600) || data.validFor === 0 ||
-          typeof data.asOf !== "string" || data.asOf.length !== 20) throw Error("missing");
+          typeof data.asOf !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(data.asOf) ||
+          !Number.isFinite(Date.parse(data.asOf)) || task.signal.aborted) throw Error("missing");
       if (data.issues === null) throw Error("incomplete");
       if (!Array.isArray(data.issues) || data.issues.length > 200 ||
           !data.issues.every((n,i,a) => num(n,9999999999) && n > (a[i-1] || 0))) throw Error("missing");
       const {issues,asOf,claimed,discovery} = data;
       source = {slug,issues,asOf,claimed,discovery};
       const sample = originMode === "fixture";
-      if (sample && slug === "example/core") {
+      if (saved && JSON.stringify(saved.source)!==JSON.stringify(source)) stale.add(slug);
+      if (saved && !stale.has(slug)) {
+        restore(saved);
+      } else if (sample && slug === "example/tools" && issues.includes(2)) {
+        reviews.set(2,{number:2,scope:"tests",effort:"large",cost:3400,need:4,impact:3});
+      } else if (sample && slug === "example/core") {
         for (const [number,scope,effort,cost,need,impact] of sampleRows) {
           if (issues.includes(number)) reviews.set(number,{number,scope,effort,cost,need,impact});
         }
       }
+      original = draft();
       text("sourceNote",(sample ? "Fictional directory. " : "Directory snapshot "+asOf.replace("T"," ").replace("Z"," UTC")+". ")+
         (claimed === null ? "Claim status unknown." : fmt(claimed)+" claimed issues excluded."));
       show("unknownWrap",claimed === null && issues.length > 0);
-      text("reviewHelp", !issues.length ? "No candidate issues. Recheck the repository in Cards after a maintainer labels work." :
-        (sample ? (reviews.size ? "Four sample reviews are included. Edit one or add another." : "Set your own ratings on these sample issues.") :
+      text("reviewHelp", !issues.length ? "No candidate issues. Recheck the repository in Explore after a maintainer labels work." :
+        stale.has(slug) ? "Check this listing and update its queue entry. Old reviews are no longer used." :
+        (sample ? "Use the fictional reviews or set your own ratings." :
         "Read each issue on GitHub before including it. Review up to 20 issues. Ratings are yours."));
     } catch (error) {
       if (revision !== sequence) return;
+      if (saved) stale.add(slug);
       $("sourceNote").className = "warn";
-      text("sourceNote",error.message === "invalid" ? "Enter a repository as owner/name." :
-        error.message === "incomplete" ? "Issue coverage is incomplete. Recheck it in Cards." :
-        "No current listing. Check the repository URL in Cards first.");
+      text("sourceNote",task.signal.aborted ? "Directory timed out. Load the project again." : error.message === "invalid" ? "Enter a repository as owner/name." :
+        error.message === "incomplete" ? "Issue coverage is incomplete. Recheck it in Explore." :
+        "No current listing. Check the repository URL in Explore first.");
     } finally {
-      if (revision === sequence) { loading = false; renderRows(); }
+      clearTimeout(timer);
+      if (revision === sequence) {
+        loading = false;
+        renderRows();
+        if (focus) (source && !$("addProject").disabled ? $("addProject") : $("slug")).focus();
+      }
     }
   }
 
@@ -177,61 +347,129 @@
     low_budget:"No tokens remain after your reserve.",
     no_eligible_issue:"No reviewed issue fits this balance and rule.",
     not_offered:"That issue is outside the current allowance or review.",
-    changed:"The listing changed or expired. Load the issues again.",
+    unknown_holds:"Confirm unknown claim status separately for each project.",
+    mixed_coverage:"Keep projects with unknown claims in a separate queue. One policy would extend that consent to every project.",
+    changed:"A listing changed or expired. Load the affected reviews again.",
+    oversize:"The combined listings exceed 16 KiB. Remove a project or check it separately.",
+    timeout:"The local check timed out. No policy saved. Try again.",
+    invalid:"The studio rejected these reviews. Check the entries and queue support.",
     failed:"The preview could not be verified. Check the listing and values."
   };
-  async function preview() {
+
+  // Only export an exact policy for this request. No extra fields, ignored
+  // reviews, substituted issue IDs or broader consent can enter a download.
+  function checkedResult(data,list,payload) {
+    const exact = (obj,keys) => obj && Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
+    const same = (a,b) => Array.isArray(a) && a.length===b.length && a.every((v,i)=>v===b[i]);
+    const p = data.policy;
+    const keys = ["schema","fixture","reviewedAt","expiresAt","trusted","scopes","efforts","issues"];
+    if (p && Object.hasOwn(p,"allowUnknownHolds")) keys.push("allowUnknownHolds");
+    const unknown = list.every(g=>g.source.claimed===null && g.allowUnknownHolds);
+    const rows = new Map(list.flatMap(g=>g.reviewed.map(r=>[g.source.slug+"#"+r.number,r])));
+    const values = k => [...new Set([...rows.values()].map(r=>r[k]))].sort();
+    const fields = ["scope","effort","need","impact"];
+    const matches = (row,more) => exact(row,["id",...fields,...more]) && rows.has(row.id) &&
+      fields.every(k=>row[k]===rows.get(row.id)[k]);
+    const unique = a => Array.isArray(a) && new Set(a.map(r=>r.id)).size===a.length;
+    const agent = payload.mode==="agent";
+    return exact(p,keys) && p.schema===1 && p.fixture===(originMode==="fixture") &&
+      num(p.reviewedAt) && p.reviewedAt>0 && p.expiresAt===p.reviewedAt+3600 &&
+      (p.fixture || (p.reviewedAt<=Date.now()/1000+120 && p.expiresAt>Date.now()/1000)) &&
+      (Object.hasOwn(p,"allowUnknownHolds") ? p.allowUnknownHolds===unknown : !unknown) &&
+      same(p.trusted,list.map(g=>g.source.slug)) && same(p.scopes,values("scope")) && same(p.efforts,values("effort")) &&
+      unique(p.issues) && p.issues.length===rows.size && p.issues.every(r=>
+        matches(r,["cost","optIn"]) && r.optIn===true && r.cost===rows.get(r.id).cost) &&
+      data.status===(agent?"shortlist":"suggested") && typeof data.more==="boolean" &&
+      unique(data.shortlist) && data.shortlist.length>0 && data.shortlist.length<=10 &&
+      data.shortlist.every(r=>matches(r,["holdCoverage"]) && rows.get(r.id).cost<=payload.remaining &&
+        r.holdCoverage===(unknown?"unknown":"known")) &&
+      (agent ? data.selected===null : data.shortlist.some(r=>r.id===data.selected)) &&
+      (payload.mode!=="manual" || data.selected===(payload.projects ? payload.choice : payload.source.slug+"#"+payload.choice));
+  }
+  const age = task => Math.max(Date.now()-task.wall, performance.now()-task.start);
+  async function preview(saving=false) {
+    const before = policy;
     invalidate();
-    if ($("preview").disabled) return;
+    if ($("preview").disabled || document.hidden || $("planPane").hidden) return;
     const revision = previewId, mode = $("picker").value;
-    const payload = {source, reviewed:[...reviews.values()], allowUnknownHolds:$("unknown").checked,
+    const list = groups().slice();
+    const payload = {...(queued() ? {projects:list} : list[0]),
       remaining:number("remaining"), mode, strategy:mode==="auto" ? $("strategy").value : null,
-      choice:mode==="manual" ? Number($("manual").value) : null};
+      choice:mode==="manual" ? (queued() ? $("manual").value : Number($("manual").value)) : null};
+    const body = JSON.stringify(payload);
+    if (new TextEncoder().encode(body).length>16384) { text("result",reasons.oversize); return; }
     $("preview").disabled = true;
     text("result","Rechecking candidates…");
-    const start = Date.now();
+    const task = checkTask = new AbortController();
+    const timer = setTimeout(()=>task.abort(),10000);
+    const clock = {wall:Date.now(),start:performance.now()};
     try {
-      const response = await fetch("/studio/preview",{...request,method:"POST",
-        headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+      const response = await fetch("/studio/preview",{...request,method:"POST",signal:task.signal,
+        headers:{"Content-Type":"application/json"}, body});
+      if (revision!==previewId) return;
+      if (response.status===409) {
+        for (const g of list) if (indexOf(g.source.slug)>=0) stale.add(g.source.slug);
+        if (list.some(g=>g.source.slug===source?.slug)) reset();
+        else { updateQueue(); invalidate(); }
+        text("result",reasons.changed);
+        return;
+      }
+      if (response.status===413 || response.status===400) {
+        text("result",response.status===413 ? reasons.oversize : reasons.invalid);
+        return;
+      }
       const data = await response.json();
-      if (revision !== previewId) return;
-      if (response.status === 409) { reset(); text("result",reasons.changed); return; }
-      const left = data.validFor * 1000 - (Date.now()-start);
-      if (!response.ok || data.authorized !== false || !num(data.validFor,120) || left <= 0) throw Error();
+      if (revision!==previewId || document.hidden || $("planPane").hidden) return;
+      if (!response.ok || data.authorized!==false || task.signal.aborted || age(clock)>=10000) throw Error();
+      if (list.some(g=>g.source.claimed===null) && list.some(g=>g.source.claimed!==null)) {
+        text("result",reasons.mixed_coverage);
+        return;
+      }
+      if (data.status==="held") {
+        text("result",Object.hasOwn(reasons,data.reason) ? reasons[data.reason] : reasons.failed);
+        return;
+      }
+      const left = data.validFor*1000-age(clock);
+      if (!num(data.validFor,120) || left<=0 || !checkedResult(data,list,payload)) throw Error();
+      const signature = JSON.stringify([body,data.selected,data.shortlist.map(r=>r.id),data.more]);
+      if (saving && (!before || before.signature!==signature || age(before)>=before.ttl)) {
+        text("result","The preview changed or expired. Preview again before saving.");
+        return;
+      }
       expiry = setTimeout(() => { invalidate(); text("result","Preview expired. Check again."); },left);
-      if (data.status === "held") { text("result",reasons[data.reason] || reasons.failed); return; }
-      if (!["suggested","shortlist"].includes(data.status) || !Array.isArray(data.shortlist) ||
-          !data.shortlist.length || !data.policy || data.policy.fixture !== (originMode==="fixture")) throw Error();
       const selected = data.selected;
       const title = selected || data.shortlist.length + (data.more ? " of the eligible issues" : data.shortlist.length === 1 ? " choice for your agent" : " choices for your agent");
       $("result").replaceChildren(el("strong",title));
       if (!selected) {
-        const list = el("ol");
-        for (const row of data.shortlist) list.append(el("li",row.id+" · "+row.scope+" · "+row.effort));
-        $("result").append(list);
+        const options = el("ol");
+        for (const row of data.shortlist) options.append(el("li",row.id+" · "+row.scope+" · "+row.effort));
+        $("result").append(options);
       }
-      $("result").append(el("p",source.claimed===null ? "Unknown claims. Confirm availability." :
+      $("result").append(el("p",list[0].source.claimed===null ? "Unknown claims. Confirm availability." :
         mode==="agent" ? "Your host rechecks the returned ID." :
         mode==="auto" ? "Ranked by "+$("strategy").selectedOptions[0].text.toLowerCase()+"." : "Your choice fits the estimate."));
-      policy = {value:data.policy, expires:start+data.validFor*1000};
+      policy = {...clock,signature,ttl:data.validFor*1000};
       text("download",data.policy.fixture ? "Save sample policy" : "Save private policy");
-      text("saveNote","Includes all "+reviews.size+" reviewed issues. "+(data.policy.fixture ?
+      const total = count(list);
+      text("saveNote",(total===1 ? "Includes one review. " : "Includes all "+total+" reviews"+
+        (selected || data.shortlist.length<total ? ", even those outside this choice. " : ". "))+(data.policy.fixture ?
         "Fictional clock. Cannot be used on a public listing." : "Valid for one hour. Choose a private folder."));
       show("downloads",true);
+      if (saving) downloadJson(data.policy,data.policy.fixture ? "example-approvals.json" : "approvals.json");
     } catch {
-      if (revision === previewId) text("result",reasons.failed);
+      if (revision===previewId) text("result",task.signal.aborted ? reasons.timeout : reasons.failed);
     } finally {
-      if (revision === previewId) $("preview").disabled = false;
+      clearTimeout(timer);
+      if (revision===previewId) $("preview").disabled = false;
     }
   }
-
-  $("preview").onclick = preview;
-  $("download").onclick = async () => {
-    if (!policy || policy.expires <= Date.now()) { invalidate(); text("result","Preview expired. Check again."); return; }
-    await preview();
-    if (!policy || policy.expires <= Date.now()) return;
-    downloadJson(policy.value,policy.value.fixture ? "example-approvals.json" : "approvals.json");
+  $("preview").onclick = () => preview();
+  $("download").onclick = () => {
+    if (!policy || age(policy)>=policy.ttl) { invalidate(); text("result","Preview expired. Check again."); return; }
+    preview(true);
   };
+
+
   function downloadJson(value,filename) {
     const uri = URL.createObjectURL(new Blob([JSON.stringify(value,null,2)+"\n"],{type:"application/json"}));
     const a = el("a");
@@ -263,7 +501,7 @@
     }
     failUnless(["input","output","total"].every(k => coverage[k]===runs));
     failUnless(known.input+known.output===known.total && known.reasoning<=known.output &&
-      known.cached<=known.input && known.cache_write<=known.input);
+      known.cached+known.cache_write<=known.input);
   }
   function validate(raw) {
     failUnless(raw.length <= 131072);
@@ -329,6 +567,139 @@
       example && originMode!=="fixture" ? "Example totals cannot be used with public projects." :
       "Local estimate. Only use a complete period.");
   }
+  // View only. Never change the imported groups, the balance or the set of covered records.
+  const usageSources = {"codex-cli":"Codex CLI","codex-app":"Codex app",
+    "openai-responses":"OpenAI Responses","anthropic-messages":"Anthropic Messages"};
+  const usageNames = {model:"Model",source:"Source",effort:"Effort"};
+  const recordCount = n => fmt(n)+(n===1?" record":" records");
+  function usageName(row, key) {
+    if (key==="source") return usageSources[row.source];
+    if (key==="model") return row.model;
+    return row.effort ? row.effort[0].toUpperCase()+row.effort.slice(1) : "Unknown";
+  }
+
+  function measured(row, key) {
+    const covered = row.coverage[key], all = row.runs;
+    if (!all) return ["0","No records"];
+    if (covered===all) return [fmt(row.known[key]),all===1 ? "1 of 1 record" : "All "+recordCount(all)];
+    return [covered ? fmt(row.known[key])+" known" : "Unknown",
+      fmt(covered)+" of "+recordCount(all)+(covered?" · total unknown":"")];
+  }
+
+  function usageGroups(rows, key) {
+    const groups = new Map();
+    for (const row of rows) {
+      const title = usageName(row,key);
+      if (!groups.has(title)) groups.set(title,{title,rows:[],runs:0,known:{},coverage:{}});
+      const group = groups.get(title);
+      group.rows.push(row);
+      group.runs+=row.runs;
+      for (const field of countFields) for (const property of ["known","coverage"]) {
+        group[property][field]=(group[property][field]??0)+row[property][field];
+      }
+    }
+    return [...groups.values()].sort((a,b)=>b.known.total-a.known.total ||
+      (a.title<b.title ? -1 : a.title>b.title ? 1 : 0));
+  }
+
+  function usageShare(total, used) {
+    const percent = used ? 100*total/used : 0;
+    const label = !used ? "No share" : !total ? "0%" : total===used ? "100%" :
+      percent<0.1 ? "<0.1%" : percent>99.9 ? ">99.9%" : fmt(Math.round(percent*10)/10)+"%";
+    const cell = el("span",undefined,"usageShare");
+    const bar = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    const fill = document.createElementNS(bar.namespaceURI,"rect");
+    bar.setAttribute("viewBox","0 0 100 1");
+    bar.setAttribute("preserveAspectRatio","none");
+    bar.setAttribute("aria-hidden","true");
+    fill.setAttribute("width",String(percent));
+    fill.setAttribute("height","1");
+    bar.append(fill);
+    cell.append(bar,el("span",label));
+    return cell;
+  }
+
+  function usageRow(group, rank, used) {
+    const row = el("details",undefined,"usageRow");
+    const line = el("summary",undefined,"usageLine");
+    const identity = el("span",undefined,"usageName");
+    identity.append(el("strong",group.title),el("small",recordCount(group.runs)));
+    const {total,input,output} = group.known;
+    const share = usageShare(total,used);
+    line.setAttribute("aria-label",rank+". "+group.title+", "+recordCount(group.runs)+", "+
+      fmt(total)+" tokens, "+(used ? share.textContent+" of tokens used" : "no tokens used")+
+      ", "+fmt(input)+" input, "+fmt(output)+" output");
+    line.append(el("span",fmt(rank)),identity,share,el("span",fmt(input),"usageIO"),
+      el("span",fmt(output),"usageIO"),el("strong",fmt(total)));
+    row.append(line);
+    const panel = el("div",undefined,"usageDetail");
+    for (const [key,label] of [["cached","Cache reads"],["reasoning","Reasoning"]]) {
+      const [value,coverage] = measured(group,key);
+      const detail = el("div");
+      detail.append(el("strong",label+" · "+value),el("small",coverage));
+      panel.append(detail);
+    }
+    const list = el("ul");
+    for (const item of group.rows.sort((a,b)=>b.known.total-a.known.total)) {
+      const entry = el("li");
+      entry.append(el("span",item.model+" · "+usageName(item,"source")+" · Effort "+usageName(item,"effort").toLowerCase()),el("span",fmt(item.known.input)+" in + "+
+        fmt(item.known.output)+" out = "+fmt(item.known.total)+" tokens"));
+      list.append(entry);
+    }
+    panel.append(list);
+    row.append(panel);
+    return row;
+  }
+
+  function renderUsage() {
+    if (!report) return;
+    const key = $("usageBy").querySelector(":checked").value;
+    const filter = $("usageFilter"), term = filter.value.trim().toLowerCase();
+    const label = usageNames[key], plural = key==="effort"?"effort levels":key+"s";
+    filter.placeholder = "Filter "+plural;
+    filter.setAttribute("aria-label",filter.placeholder);
+    show("usageClear",!!filter.value);
+    const groups = usageGroups(report.by_model,key);
+    const rows = document.createDocumentFragment();
+    let shown = 0;
+    groups.forEach((group,index)=>{
+      if (!group.title.toLowerCase().includes(term)) return;
+      rows.append(usageRow(group,index+1,report.known.total));
+      shown++;
+    });
+    show("usageTools",!!report.runs);
+    show("usageHint",!!shown);
+    let message;
+    if (!report.runs) message = "No records in this report.";
+    else if (!shown) message = "No matching "+plural+". Clear the filter to see all groups.";
+    else if (term) message = "Showing "+shown+" of "+groups.length+". Ranks, shares and balance still use the full report.";
+    else if (!report.known.total) message = "These records reported zero tokens. There is no share to compare.";
+    else if (key==="effort") message = "Effort is the configured setting. Unknown means no setting was reported.";
+    else if (groups.length===1) message = "All reported tokens came from one "+key+".";
+    else {
+      const [first,next] = groups;
+      const difference = first.known.total-next.known.total;
+      message = difference ? first.title+" used "+fmt(difference)+(difference===1?" more token than ":" more tokens than ")+next.title+"." :
+        "The top "+plural+" are tied at "+fmt(first.known.total)+" tokens each.";
+    }
+    text("usageStatus",message);
+    const header = el("div",undefined,"usageLine usageColumns");
+    header.setAttribute("aria-hidden","true");
+    for (const title of ["#",label,"Share of use","Input","Output","Tokens ↓"]) {
+      header.append(el("span",title,["Input","Output"].includes(title)?"usageIO":""));
+    }
+    $("groups").replaceChildren();
+    if (shown) $("groups").append(header,rows);
+  }
+
+  function resetUsageFilter() {
+    $("usageFilter").value="";
+    renderUsage();
+  }
+  $("usageBy").onchange = resetUsageFilter;
+  $("usageFilter").oninput = renderUsage;
+  $("usageClear").onclick = () => { resetUsageFilter(); $("usageFilter").focus(); };
+
   function display(data,sample) {
     report=data;
     example=sample;
@@ -343,28 +714,12 @@
     $("metrics").replaceChildren();
     for (const [key,label] of [["input","Input"],["output","Output"],["cached","Cache reads"],["reasoning","Reasoning"]]) {
       const box=el("div");
-      const complete=data.coverage[key]===data.runs;
-      box.append(el("dt",label),el("dd",data.coverage[key]||complete ? fmt(data.known[key]) : "Unknown"),
-        el("small", complete ? "All records" : "Known from "+data.coverage[key]+" of "+data.runs));
+      const [value,coverage] = measured(data,key);
+      box.append(el("dt",label),el("dd",value),el("small",coverage));
       $("metrics").append(box);
     }
-    text("runs",fmt(data.runs)+(data.runs===1?" record":" records"));
-    const labels=["Model / source","Effort","Input","Output","Total"];
-    const header=el("div",undefined,"model");
-    for (const label of labels) header.append(el("span",label));
-    $("groups").replaceChildren(header);
-    for(const row of [...data.by_model].sort((a,b)=>b.counts.total-a.counts.total)) {
-      const line=el("div",undefined,"model"), model=el("strong",row.model);
-      model.append(el("small",row.source));
-      line.append(model);
-      const values=[row.effort??"Unknown",fmt(row.counts.input),fmt(row.counts.output),fmt(row.counts.total)];
-      values.forEach((value,i)=>{
-        const cell=el("span",value);
-        cell.dataset.label=labels[i+1];
-        line.append(cell);
-      });
-      $("groups").append(line);
-    }
+    text("runs",recordCount(data.runs)+" · "+fmt(data.known.total)+" tokens");
+    renderUsage();
   }
   function clearReport() {
     report=null;
@@ -372,6 +727,10 @@
     clearLimits();
     $("metrics").replaceChildren();
     $("groups").replaceChildren();
+    $("usageBy").querySelector('[value="model"]').checked=true;
+    $("usageFilter").value="";
+    $("applyBudget").disabled=true;
+    for (const id of ["runs","usageStatus","balance","balanceNote","spent","saved","free"]) text(id,"");
     text("origin","No summary loaded");
     show("usageBody",false);
     text("fileNote","");
@@ -542,6 +901,7 @@
       const mode=head.headers.get("X-OpenPool-Discovery");
       if (!head.ok || !["fixture","limited","unconfigured"].includes(mode)) throw Error();
       originMode=mode;
+      $("mode").dataset.mode=mode;
       const sample=mode==="fixture";
       text("mode",sample?"Sample data":"Public projects");
       if (report) { calculate(); limitsChanged(); }

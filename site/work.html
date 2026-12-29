@@ -5,16 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Choose work · OpenPool</title>
 <link rel="stylesheet" href="/work.css">
+<link rel="stylesheet" href="/shell.css">
+<script defer src="/shell.js"></script>
 <script defer src="/work.js"></script>
 </head>
 <body>
-<header><div class="wrap bar">
-  <a class="brand" href="/">OpenPool</a>
-  <nav aria-label="Studio"><a href="/">Cards</a><a id="workNav" href="#work" aria-current="page">Work</a><a id="usageNav" href="#usage">Usage</a><a id="limitsNav" href="#limits">Limits</a></nav>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+  <a class="brand" href="/" aria-label="OpenPool home">
+    <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        <path d="M3 16a13.5 13.5 0 0 0 27 0"/>
+        <path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+      </g>
+      <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+    </svg>OpenPool
+  </a>
+  <nav aria-label="Studio">
+    <a href="/">Explore</a>
+    <a id="workNav" href="#work" aria-current="page">Work</a>
+    <a id="usageNav" href="#usage">Usage</a>
+    <a id="limitsNav" href="#limits">Limits</a>
+  </nav>
   <span id="mode" role="status">Connecting</span>
+  <button type="button" id="how" aria-haspopup="dialog" aria-controls="guide">Guide</button>
 </div></header>
 <noscript>Enable JavaScript to prepare a shortlist or view a local summary.</noscript>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <section id="planPane" aria-labelledby="planTitle">
   <div class="intro"><h1 id="planTitle">Choose work</h1>
     <p>Review the issues you trust. Decide who picks one.</p></div>
@@ -26,14 +43,32 @@
   </form>
   <div class="split">
     <section class="issues" aria-labelledby="reviewTitle">
+      <section id="queue" aria-labelledby="queueTitle" hidden>
+        <div class="topline"><h2 id="queueTitle">Queue</h2><span id="queueCount"></span>
+          <button id="clearQueue" type="button">Clear all</button></div>
+        <p id="queueGuide">Most trusted first. Open a project to edit. Up to 5 projects and 20 reviews.</p>
+        <ol id="projects" aria-label="Projects in trust order"></ol>
+      </section>
       <div class="topline"><h2 id="reviewTitle">Candidate issues</h2><span id="tally"></span></div>
-      <p id="reviewHelp">Load a project already checked in Cards.</p>
+      <p id="reviewHelp">Load a project already checked in Explore.</p>
+      <label id="unknownWrap" hidden class="inline"><input type="checkbox" id="unknown"> Include issues with unknown claim status for review</label>
+      <div id="queueActions">
+        <button id="addProject" class="secondary" type="button" disabled>Add to queue</button>
+        <button id="discardDraft" type="button" hidden>Discard edits</button>
+        <button id="sampleProject" type="button" hidden>Load example/tools</button>
+      </div>
+      <p id="queueNotice" role="status"></p>
       <button type="button" id="jump">Jump to selection ↓</button>
       <ul id="rows" aria-label="Eligible issue numbers"></ul>
-      <label id="unknownWrap" hidden class="inline"><input type="checkbox" id="unknown"> Include issues with unknown claim status for review</label>
     </section>
     <aside id="controls" aria-labelledby="decisionTitle">
       <div class="topline"><h2 id="decisionTitle">Selection</h2><a href="#usage">View usage</a></div>
+      <fieldset id="selectionSet">
+        <legend>Include reviews from</legend>
+        <label><input type="radio" name="reviewSet" id="currentOnly" checked><span>Current project</span></label>
+        <label><input type="radio" name="reviewSet" id="useQueue"><span id="queueLabel">Queue (0)</span></label>
+      </fieldset>
+      <p id="included" aria-live="polite"></p>
       <label for="remaining">Available after reserve</label>
       <div class="field"><input type="number" id="remaining" min="0" max="10000000" step="1" inputmode="numeric" placeholder="Enter amount"><span>tokens</span></div>
       <label for="picker">Who chooses?</label>
@@ -82,9 +117,21 @@
     <div class="limitLink"><a href="#limits">Plan around a reset →</a> <span>Set a separate weekly or session limit for your agent.</span></div>
     <dl id="metrics"></dl>
     <section class="models" aria-labelledby="modelsTitle">
-      <div class="topline"><h2 id="modelsTitle">Model and effort</h2><span id="runs"></span></div>
+      <div class="topline"><h2 id="modelsTitle">Usage breakdown</h2><span id="runs"></span></div>
+      <div id="usageTools">
+        <div role="radiogroup" aria-label="Group usage by" id="usageBy">
+          <label><input type="radio" name="usageBy" value="model" checked>Model</label>
+          <label><input type="radio" name="usageBy" value="source">Source</label>
+          <label><input type="radio" name="usageBy" value="effort">Effort</label>
+        </div>
+        <div id="usageFind">
+          <input type="search" id="usageFilter" aria-label="Filter models" autocomplete="off" spellcheck="false" maxlength="96">
+          <button type="button" id="usageClear" hidden>Clear</button>
+        </div>
+      </div>
+      <p id="usageStatus" role="status"></p>
       <div id="groups"></div>
-      <p>Effort is the configured setting. Cache reads are part of input. Reported reasoning tokens are part of output. The total counts each token once.</p>
+      <p id="usageHint">Share uses all tokens in this report. Open a row for sources and configured effort. Cache reads are included in input and reasoning in output.</p>
     </section>
   </div>
   <details><summary>How to open your own usage</summary>

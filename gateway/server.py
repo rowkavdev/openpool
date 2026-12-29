@@ -21,6 +21,7 @@ from xml.etree import ElementTree
 
 HOST = "127.0.0.1"
 ASSETS = {"/index.html": "text/html", "/styles.css": "text/css", "/app.js": "text/javascript",
+          "/shell.css": "text/css", "/shell.js": "text/javascript",
           "/work.html": "text/html", "/work.css": "text/css", "/work.js": "text/javascript",
           "/work-sample.json": "application/json"}
 PREVIEW = "/studio/preview"

@@ -101,8 +101,8 @@
     mode=value;
     $("mode").dataset.mode=mode;
     const fake=mode==="fixture", off=mode==="unconfigured";
-    text("mode",fake?"Local samples":off?"Discovery off":"Public index");
-    text("coverage",fake?"Local examples only. No signup or GitHub calls.":off?
+    text("mode",fake?"Sample data":"Public projects");
+    text("coverage",fake?"Fictional projects. No GitHub requests.":off?
       "Automatic discovery is off. Check a public link directly.":
       "Public GitHub data. Automatic discovery is partial.");
     setupHint();
@@ -193,7 +193,12 @@
         show("profile-help",!!term.handle);
         note(term.handle?"No listed contributors match this handle.":term.candidate?"Not in the index. Check the default branch now.":term.q?
           "No matches. Try another name or paste a public GitHub URL.":"No listings yet. Paste a public repository URL to check it.");
-        blank("Choose a repository or contributor to preview a card.");
+        const first = mode!=="fixture" && !term.q;
+        if (first) note("");
+        blank(first ? "Paste a public GitHub URL, then choose Check to verify the project’s opt-in file."
+          : "Choose a repository or contributor to preview a card.");
+        if (first) text("name","Check a public project");
+        show("try-public",first);
         return;
       }
       if (data.more) note("More matches available. Narrow the search to see them.");
@@ -336,6 +341,10 @@
       "Candidates are open, unassigned issues with matching labels, excluding pull requests and known holds. Claimed counts known holds. Other holds may exist. Listing grants no permission to work. Merged PRs are verified OpenPool contributions. Contributors are their distinct authors.":
       "Merged PRs are verified OpenPool contributions. Projects counts distinct opted-in public repositories with those contributions.")+
       " Unknown means unverified or incomplete.");
+    if (item.kind==="repo" && item.available>0) {
+      $("review-project").href="/work.html#repo/"+item.slug.toLowerCase();
+      show("review-project",true);
+    }
     show("facts",true);
   }
   function hideToast() { clearTimeout(toastTimer); show("toast",false) }
@@ -348,6 +357,9 @@
     cancel("art"); cancel("file"); resetKit();
     revision++; codeVersion++;
     preview=null; hideToast();
+    show("try-public",false);
+    show("review-project",false);
+    $("review-project").removeAttribute("href");
     $("large").close(); $("large-frame").replaceChildren();
     $("frame").replaceChildren();
     text("hint",message); text("size","");
@@ -562,30 +574,126 @@
   $("more").onclick=()=>{expanded=!expanded; list()};
   $("check").onclick=checkRepo;
   $("help").onclick=pasteLink;
+  $("try-public").onclick=()=>{
+    if (mode==="fixture" || !mode || $("try-public").hidden) return;
+    query.value="https://github.com/rowkavdev/openpool";
+    search();
+    query.focus();
+  };
   $("jump").onclick=()=>{
     pasteLink();
     if ($("profile").checked) query.placeholder="PR project (owner/repo)";
   };
   document.addEventListener("keydown",e=>{
-    if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !$("large").open && document.activeElement!==query) {
+    if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector("dialog[open]") && document.activeElement!==query) {
       e.preventDefault(); query.focus(); query.select();
     } else if(e.key==="Escape" && document.activeElement===query && query.value) $("clear").click();
   });
   function setupHint() {
-    const profile=$("profile").checked, handle=parse()?.handle;
-    const where=profile?(handle?handle+"/"+handle:"login/login")+" repo":"project";
-    const hint=profile && !handle?" Replace login with your GitHub username.":"";
-    text("add-intro","Unzip at the root of your public "+where+"."+hint+" Commit on the default branch.");
-    $("jump").querySelector("span").textContent=(profile?"Recheck":"Check")+(mode==="fixture"?" sample project":" project");
+    const role=checked("setup"), handle=parse()?.handle || "login";
+    const intro={
+      project:"Open, unlocked issues with any selected label count as candidates if unassigned. Ask before starting work.",
+      profile:"Use your own public "+handle+"/"+handle+" repository. "+(handle==="login"?"Replace login with your username. ":"")+"This file only opts you into credit.",
+      disabled:"Stop listing a project. For a personal profile, delete the profile file instead and recheck contributing projects."
+    };
+    text("add-intro",intro[role]);
+    $("jump").querySelector("span").textContent=(role==="project"?"Check":"Recheck")+(mode==="fixture"?" sample project":" project");
   }
-  function setup() {
-    const role=checked("setup"), profile=role==="profile";
-    if (profile) $("minimum").replaceChildren('{"openpool":1,',document.createElement("wbr"),'"profile":true}');
-    else text("minimum",'{"openpool":1}');
-    show("credit",profile); show("labels",!profile);
+
+  // Simple policy only. Keep the project draft intact while viewing another file.
+  const defaults=["good first issue","help wanted"];
+  const draft=$("label-input"), examples=$("label-examples").querySelectorAll("button");
+  let labels=defaults.slice();
+  function labelError(value) {
+    if (!value) return "Enter a label name.";
+    if (/[^ -~]/.test(value)) return "Use printable ASCII only. Check for accents, emoji, tabs or line breaks.";
+    if (value!==value.trim()) return "Remove leading or trailing spaces.";
+    if (value.length>50) return "Shorten this label to 50 characters or fewer.";
+    if (labels.some(s=>s.toLowerCase()===value.toLowerCase())) return "This label is already selected.";
+    if (labels.length>=8) return "Remove a label first. The limit is eight.";
+    return "";
+  }
+  function updateFile() {
+    const role=checked("setup"), project=role==="project";
+    const value=draft.value;
+    const error=value?labelError(value):labels.length?"":"Add at least one label.";
+    draft.setAttribute("aria-invalid",String(!!error));
+    text("label-error",error);
+    $("label-add").disabled=!value || !!error;
+    for (const btn of examples) btn.disabled=!!value || !!labelError(btn.textContent);
+    const pending=project && (!!value || !!error);
+    const config={openpool:1};
+    if (role==="profile") config.profile=true;
+    else if (role==="disabled") config.enabled=false;
+    else if (labels.length!==defaults.length || labels.some((s,i)=>s!==defaults[i])) config.labels=labels;
+    if (project) text("file-guide",(!pending && !config.labels?"Default labels are built in. ":"")+
+      "Already have a simple file? Edit only the labels. Keep advanced policies intact.");
+    text("minimum",pending?"":JSON.stringify(config));
+    show("minimum",!pending);
+    show("label-pending",pending);
+    text("label-pending",!value?"Choose a label to create the file.":error?
+      "Fix or clear the label to export.":"Press Enter or Add to include this label.");
+    for (const id of ["copy-config","save-zip","save-config"]) $(id).disabled=pending;
     text("setup-note","");
+  }
+  function showLabels(message) {
+    const chips=$("label-chips");
+    chips.replaceChildren();
+    labels.forEach((value,i)=>{
+      const li=document.createElement("li"), remove=document.createElement("button");
+      remove.type="button";
+      remove.setAttribute("aria-label","Remove "+value);
+      remove.append(value,glyph("close"));
+      remove.onclick=()=>{
+        labels.splice(i,1);
+        showLabels("Removed "+value+".");
+        (chips.children[i]?.firstChild || draft).focus();
+      };
+      li.append(remove);
+      chips.append(li);
+    });
+    text("label-count",labels.length+" / 8");
+    text("label-status",message);
+    show("label-credit",labels.some(s=>s.toLowerCase()==="openpool:accepted"));
+    updateFile();
+  }
+  function addLabel(value) {
+    if (labelError(value)) return;
+    labels.push(value);
+    draft.value="";
+    showLabels("Added "+value+".");
+    draft.focus();
+  }
+  draft.oninput=updateFile;
+  draft.onkeydown=e=>{
+    e.stopPropagation(); // A slash in a label must not focus directory search.
+    if (e.isComposing) return;
+    if (e.key==="Enter") { e.preventDefault(); addLabel(draft.value) }
+    if (e.key==="Escape") { draft.value=""; updateFile() }
+  };
+  $("label-add").onclick=()=>addLabel(draft.value);
+  for (const btn of examples) {
+    btn.prepend(glyph("plus"));
+    btn.setAttribute("aria-label","Add "+btn.textContent);
+    btn.onclick=()=>addLabel(btn.textContent);
+  }
+  $("label-reset").onclick=()=>{
+    labels=defaults.slice();
+    draft.value="";
+    showLabels("Default labels restored.");
+    draft.focus();
+  };
+  function setup() {
+    const role=checked("setup"), project=role==="project";
+    show("credit",role==="profile"); show("labels",project);
+    if (project) showLabels("");
+    else {
+      text("file-guide",role==="disabled"?'In your existing project file, set "enabled" to false. Keep all other rules.':
+        "Keep any existing project policy. A profile needs its own file.");
+      updateFile();
+    }
     for (const [id,label] of [
-      ["save-zip","Download "+role+" ZIP with .github/openpool.json"],
+      ["save-zip","Download ZIP with .github/openpool.json · "+role],
       ["save-config","Raw JSON · Download "+role+" openpool.json"],
       ["copy-config","Copy "+role+" config"]
     ]) {
@@ -603,7 +711,7 @@
   };
   setup();
 
-  // One stored ASCII path, fixed DOS epoch. No manifest, directories or user data.
+  // One stored ASCII path, fixed DOS epoch. No manifest or extra entries.
   function configZip(config) {
     const utf8=new TextEncoder(), path=utf8.encode(".github/openpool.json"), data=utf8.encode(config);
     let crc=-1;
@@ -626,13 +734,12 @@
   }
   $("save-zip").onclick=()=>{
     saveFile(configZip($("minimum").textContent),"openpool-"+checked("setup")+".zip");
-    toast("Unzip at the repository root. Check existing files before committing.");
+    text("setup-note","Extract the ZIP into a new folder. Review changes before committing.");
   };
-  $("copy-config").onclick=()=>copy("minimum",checked("setup")==="profile"?"Profile config copied":"Project config copied");
-  $("copy-extended").onclick=()=>copy("extended","Config with labels copied");
+  $("copy-config").onclick=()=>copy("minimum","Config copied");
   $("save-config").onclick=()=>{
     saveFile(new Blob([$("minimum").textContent],{type:"application/json"}),"openpool.json");
-    toast("Place openpool.json in .github/ on the default branch.");
+    text("setup-note","Review openpool.json before adding it to .github/.");
   };
   for(const id of ["format","layout","theme"]) $(id).onchange=render;
   for(const id of ["snippet","target"]) $(id).onchange=snippet;

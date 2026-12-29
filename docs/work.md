@@ -10,17 +10,25 @@ Start with [the studio quick start](../README.md#try-the-studio). Open **Work** 
 4. Review issue 8. Choose a kind, size and an estimate of 400 tokens. Verify the example and save the review. Select **My agent** again and preview the shortlist. Only issue 8 fits.
 5. Save a sample policy. The `fixture` flag and frozen clock keep it separate from public records.
 
+## Compare projects
+
+With the four default reviews on `example/core`, select **Add to queue**. Select **Load example/tools**, then **Add to queue**. The second project has one sample review. In **Selection**, change **Current project** to **Queue (2)**. Adding a project alone leaves the selection unchanged.
+
+You now have five reviews. Preview **My agent** to inspect both projects together. **I choose** uses the full repository and issue number. **Automatic ranking** can give priority to the first trusted project. Use the arrows beside each project to change the order.
+
+Open a project in the queue to edit its reviews. Update the queue or discard the edits before switching. The queue lives only in this tab and is lost on reload. Downloaded files remain on disk. To build a programmatic preview, see the [request and response rules](queue.md).
+
 ## Review a public listing
 
-Use `python -B start.py --public`. In **Cards**, check the project's full GitHub URL. Open the candidate count and choose **Review these issues**, or enter the existing `owner/repository` in **Work**.
+Use `python -B start.py --public`. In **Explore**, check the project's full GitHub URL. Choose **Review issues**, or enter the existing `owner/repository` in **Work**.
 
 - Each review starts with the issue on GitHub. Check the work, maintainer intent and other contributors. Only include issues you want considered. Task size describes the work. Reasoning effort describes a model setting.
-- This editor covers one repository and up to 20 reviews. The [Python selector](choosing.md) also supports multiple repositories in trust order. The need and impact ratings are yours. Leave them blank when unknown. A rule that depends on a missing rating skips that issue.
-- If claim status is unknown, the default blocks a selection. You can explicitly include unconfirmed issues for review. Check their actual availability before proceeding.
+- Add up to five projects with at most 20 reviews in total. The request must fit within 16 KiB. Each included project needs at least one review. The need and impact ratings are yours. Leave them blank when unknown. A rule that depends on a missing rating skips that issue.
+- If claim status is unknown, the default blocks a selection. You can explicitly include unconfirmed issues for review. Check their actual availability before proceeding. This setting applies to the whole saved policy. Keep unknown claims in a separate queue and opt in for each affected project. Mixing known and unknown coverage blocks export.
 - Enter a balance **after** subtracting reported usage and a reserve. This previews what fits. A checked choice cannot start work or charge an account.
 - Save `approvals.json` in a private folder outside all checkouts and sync services. Keep it outside the model's reach. The download includes **all reviewed issues**, including those too costly at the current balance. The host independently reads the current allowance. The file contains no receipts, provider keys or token balance. A public policy lasts one hour. Revoke it sooner by removing the file or the relevant rows.
 
-The local preview and download re-read the studio's candidate data. A change to the visible numbers, timestamp or claim count blocks export. The preview expires within two minutes. The server does not re-fetch GitHub on each preview. Changes on GitHub may not yet be visible, including edits to an issue or a transfer. Recheck projects in Cards. A downloaded policy is never proof of identity or permission.
+The local preview and download re-read the studio's candidate data. A change to the visible numbers, timestamp or claim count blocks export. The preview expires within two minutes. The server does not re-fetch GitHub on each preview. Changes on GitHub may not yet be visible, including edits to an issue or a transfer. Recheck projects in Explore. A downloaded policy is never proof of identity or permission.
 
 ## Inspect a private usage report
 
@@ -33,6 +41,8 @@ python -B -m agentkit.usage summary --ledger "$ledger" --by-model --budget 4000 
 In Windows PowerShell 5.1, use `| Set-Content -LiteralPath $report -Encoding UTF8` instead of redirecting with `>`.
 
 Open **Usage → Open summary** and select that JSON file. The browser checks the totals, per-model sums and counter coverage. The view accepts UTF-8 summaries up to 128 KiB with up to 250 groups. A partial reasoning count shows how many records reported it. Extra fields and conflicting totals are refused.
+
+Group the records by **Model**, **Source** or **Effort**. Filter the displayed groups or open a row for the underlying counts. Shares and remaining tokens still use the full report. Filtering the display differs from exporting part of a ledger.
 
 The report is parsed in the browser. The studio does not upload the file, persist it in web storage or look for provider logs. Changing the budget or reserve clears any previously applied balance. Filtered summaries are view-only. Even a whole-ledger summary is only as complete as the imported receipts. Check for other usage before applying its balance. These files are not authenticated.
 

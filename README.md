@@ -1,12 +1,14 @@
 # OpenPool
 
-Put spare coding-agent capacity towards open-source issues that maintainers actually want help with. A single file opts a project in. Contributors keep their project choices, token budgets and usage records on their own machines.
+Give your coding agent a shortlist of open-source issues before your allowance resets. Choose projects you trust, set a reserve and decide how to pick the next issue.
 
-[Studio](#try-the-studio) · [Choose work](docs/work.md) · [Connect an agent](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
+**Maintainers** can opt in with [one file](#add-a-project). **Contributors** can [try the studio](#try-the-studio) with five sample reviews across two projects. No signup.
 
-![Fictional project card showing six candidate issues and two claims](docs/media/project.svg)
+[Work](docs/work.md) · [Agent setup](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
 
-**Early preview.** This repository contains a local directory, card studio and Python libraries. You can inspect public projects, export images, rank work and record usage today. There is no hosted directory, account signup or background worker. The sample above uses fictional data.
+![OpenPool studio showing a fictional project with six candidate issues, the issue review link and README card controls](docs/media/studio.png)
+
+**Local preview.** You run the directory on your own machine. The planner recommends an issue for review. It cannot start work, transfer account usage, claim issues or open pull requests. There is no shared hosted index.
 
 ## Add a project
 
@@ -21,6 +23,8 @@ OpenPool looks for open, unlocked and unassigned issues labelled `good first iss
 ```json
 {"openpool":1,"labels":["docs help","agent candidate"]}
 ```
+
+To generate this file, open **Explore → Set up OpenPool**. Keep the defaults or add up to eight issue labels. Download the ZIP and extract it at the repository root. If you already have a custom policy, edit the existing file by hand.
 
 Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). A listing invites review. Maintainers still decide which contributions to accept.
 
@@ -44,11 +48,17 @@ Press Ctrl+C to stop. To check real public repositories, start a separate sessio
 python -B start.py --public
 ```
 
-Paste `https://github.com/rowkavdev/openpool` into the search box and check the project. Search by name after it has been added. Public checks read GitHub on demand. Samples and public records are kept separately. [How discovery, credit and refresh work](docs/directory.md).
+Paste `https://github.com/rowkavdev/openpool` into the search box and select **Check**. On an empty directory, **Try rowkavdev/openpool** fills in the address for you. Search by name after it has been added. Public checks read GitHub on demand. Samples and public records are kept separately. [How discovery, credit and refresh work](docs/directory.md).
 
 ## Choose work locally
 
-Open **Work** in the studio. Preview a shortlist, change a rating or choose one issue. Open **Usage** to see input, output, cache reads and reasoning coverage. Apply the example balance and see which choices still fit. [Try the one-minute walkthrough](docs/work.md).
+1. In **Explore**, select `example/core` and choose **Review issues**.
+2. Choose **Add to queue**, **Load example/tools**, then **Add to queue** again.
+3. In **Selection**, choose **Queue (2)**. Preview **My agent** to see five reviewed options. No model runs in the preview.
+4. Switch to **Automatic ranking**. **Biggest impact** picks `example/core#6`. **Large tasks only** picks `example/tools#2`.
+5. Open **Usage** and choose **Use balance in Work**. Preview again. With only 610 tokens left, none of these five issues fits.
+
+The studio keeps up to five trusted projects and 20 reviews in this tab. Reloading clears the queue. [How to review and save a policy](docs/work.md) · [Queue request format](docs/queue.md)
 
 Try the full decision path with just Python. The sample uses fictional projects, a temporary ledger and a deterministic stand-in for a model.
 

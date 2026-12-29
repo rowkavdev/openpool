@@ -1,0 +1,50 @@
+/* Shared navigation and help. The studio stays local, including this guide. */
+:root{--accent:#234ac9;--muted:#5e635e;--line:#dedfda}
+.wrap{max-width:1140px}
+.skip{position:fixed;top:10px;left:10px;z-index:5;color:white;background:#191a19;padding:10px;transform:translateY(-200%)}
+.skip:not(:focus){clip-path:inset(50%);width:1px;height:1px;padding:0;white-space:nowrap;overflow:hidden}
+.skip:focus{transform:none}
+header{border-bottom:1px solid var(--line)}
+.mast,.mast nav,.mast .brand{display:flex;align-items:center}
+.mast{gap:20px;min-height:73px}
+.mast .brand{gap:8px;margin-right:24px;color:inherit;font-size:1.58rem;line-height:1;letter-spacing:-.055em;font-weight:750}
+.mast svg{color:var(--accent);margin-top:-2px}
+.mast nav{gap:26px}
+.mast a{text-decoration:none}
+.mast nav a{display:flex;align-items:center;align-self:stretch;font-size:.98rem;font-weight:550;color:var(--muted);min-height:73px;position:relative}
+.mast nav a:hover,.mast nav [aria-current]{color:#191a19}
+.mast nav [aria-current]::after{content:"";position:absolute;background:var(--accent);bottom:-1px;left:0;right:0;height:3px}
+.mast #mode{font-weight:500;font-size:.89rem;margin-left:auto;color:var(--muted);line-height:1.25;text-align:right}
+.mast #how,.guide-close{font-size:.91rem;font-weight:600;border:1px solid #d2d4ce;background:#fff;border-radius:7px;padding:7px 14px;min-height:36px}
+.mast #how:hover,.guide-close:hover{background:#f1f2ef}
+#guide{box-sizing:border-box;width:min(92%,510px);max-width:92%;max-height:89dvh;margin:auto;padding:clamp(18px,4vw,32px);background:#fff;border:1px solid var(--line);border-radius:14px;color:inherit}
+#guide::backdrop{background:rgb(15 19 32/.42)}
+#guide .guide-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+#guide h2{font-size:1.55rem;font-weight:675;letter-spacing:-.04em}
+#guide p{font-size:.94rem;line-height:1.5}
+#guide a{display:block;padding:15px 0;border-top:1px solid var(--line);color:var(--accent);font-weight:610;text-decoration:none}
+#guide a:first-of-type{margin-top:22px}
+#guide a span{display:block;color:#454842;font-weight:400;margin-top:4px;font-size:.94rem}
+#guide a:hover strong{text-decoration:underline;text-underline-offset:3px}
+#guide strong{font-weight:610}
+#guide .guide-foot{font-size:.85rem;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:850px){
+  .mast{gap:13px}.mast .brand{margin-right:4px}.mast nav{gap:17px}
+}
+@media(max-width:765px){
+  .mast{gap:3px 12px;flex-wrap:wrap;min-height:0;padding-top:13px}
+  .mast .brand{font-size:1.4rem;margin-right:0;gap:6px}
+  .mast .brand svg{width:28px;height:28px}
+  .mast nav{order:3;flex-basis:100%;gap:clamp(10px,5vw,28px)}
+  .mast nav a{min-height:44px;font-size:.96rem}
+  .mast #mode{max-width:12em;font-size:.83rem}
+  .mast #how{min-height:38px;padding-inline:12px}
+}
+@media(max-width:385px){
+  .mast{column-gap:8px}.mast .brand{font-size:1.25rem}
+  .mast #mode{max-width:6.5em}.mast #how{padding-inline:9px}
+  .mast nav{justify-content:space-between}
+}
+@media(forced-colors:active){
+  .mast nav [aria-current]{text-decoration:underline;text-underline-offset:6px}
+}
