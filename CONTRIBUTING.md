@@ -18,9 +18,9 @@ For [the offline picker](examples/try/README.md), regenerate the decision table 
 
 ### Optional browser checks
 
-With the Python `playwright` package and Google Chrome installed, run `python -B gateway/check_work.py` from the repository root. This starts a temporary sample server on loopback, intercepts the clipboard and blocks off-site requests. It tests a local chat reply, stale and malformed replies, policy download and restoring only one confirmed rating. No model or account is required.
+With the Python `playwright` package and Google Chrome installed, run `python -B gateway/check_work.py` from the repository root. This starts a temporary sample server on loopback, intercepts the clipboard and blocks off-site requests. It tests local budget combinations, the separate check for a picked issue, a local chat reply, stale and malformed replies, policy download and restoring only one confirmed rating. No model or account is required.
 
-After installing the renderer, run `python -B gateway/check_explore.py` with Chrome and a Playwright version that includes clock controls. It uses a simulated GitHub service and a temporary local directory. It checks owner lookup, separate listing approval, a clickable README ZIP and recovery after a one-hour jump. Neither browser check uses a GitHub account.
+After installing the renderer, run `python -B gateway/check_explore.py` with Chrome and a Playwright version that includes clock controls. It uses a simulated GitHub service and a temporary local directory. It checks owner lookup, separate listing approval, a clickable README ZIP, recovery after a one-hour jump and project setup after a missing file. Neither browser check uses a GitHub account.
 
 The `engine/registry` package checks listings and stores directory snapshots. `engine/agentkit` handles local choices and counters. `gateway` serves the studio, `site` contains the browser UI and `renderer` produces images.
 

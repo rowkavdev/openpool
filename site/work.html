@@ -106,6 +106,20 @@
       <p class="foot">Previewing sends your ratings and balance to this local studio. No model call, claim or command. Keep the policy private.</p>
     </aside>
   </div>
+  <dialog id="fits" aria-labelledby="fitTitle" aria-describedby="fitScope fitClaims fitHelp">
+    <div class="fitHead">
+      <h2 id="fitTitle">What fits together?</h2>
+      <button id="closeFits" type="button" autofocus>Close</button>
+    </div>
+    <p id="fitScope"></p>
+    <p id="fitClaims" class="warn"></p>
+    <div id="fitOptions" role="group" aria-label="Compare estimates"></div>
+    <div id="fitTotals" role="status" aria-atomic="true"></div>
+    <p id="fitHelp">Tick issues to try a mix. Pick one for a separate check. No work starts.</p>
+    <ul id="fitRows" aria-label="Shortlist for local estimates"></ul>
+    <p class="fitNote">Your mix stays here. A policy download still covers all reviewed issues.</p>
+    <p class="fitNote">Missing ratings (–) leave a total unknown. Rankings use issues rated for that goal. One large finds the cheapest large task. Ties favour lower cost, then shortlist order.</p>
+  </dialog>
   <dialog id="chat" aria-labelledby="chatTitle" aria-describedby="chatHelp">
     <div class="topline"><h2 id="chatTitle">Choose with a chat</h2>
       <span id="chatTime" role="timer" aria-label="Time left"></span></div>

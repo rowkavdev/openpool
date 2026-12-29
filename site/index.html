@@ -106,6 +106,7 @@
     <div id="results" aria-label="Directory matches" role="group"></div>
     <button id="more" hidden class="text"></button>
     <p id="message" role="status"></p>
+    <button id="new-project" class="text" type="button" hidden>Set up this project <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     <button id="check" hidden class="btn tint"><span>Check repository</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     <button id="profile-help" class="text" hidden>Set up a contributor profile</button>
     <button id="help" class="text" hidden>Check by URL or owner/name <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -303,7 +304,20 @@
         <button class="btn" id="save-config" disabled>Raw JSON</button>
       </div>
       <p role="status" id="setup-note"></p>
-      <p id="place-file">Commit the file on the default branch of an active public repository that isn’t a fork.</p>
+      <p id="place-file">The file belongs on the default branch of an active public repository that isn’t a fork.</p>
+      <details id="github-setup" hidden>
+        <summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>How to add this file on GitHub</summary>
+        <a id="project-root" class="text" hidden target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"></a>
+        <p>You need write access on GitHub. Confirm the owner, repository and default branch. If the file exists, stop and review it.</p>
+        <ol>
+          <li>At the repository root, choose <strong>Add file → Create new file</strong>.</li>
+          <li>Enter <code id="project-path" tabindex="0">.github/openpool.json</code>. Check that <code>.github</code> is a folder. Type the slash if needed.</li>
+          <li>Paste the JSON above. Review and commit or propose the change on GitHub. Check again once it reaches the default branch.</li>
+        </ol>
+        <div><button type="button" class="btn" id="copy-path">Copy path</button>
+          <button type="button" class="btn ink" id="copy-project">Copy JSON</button></div>
+        <p id="project-note" role="status"></p>
+      </details>
       <button class="text" id="jump"><span>Check project</span> <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
       <details><summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg> Credit, limits &amp; opt-out</summary>
         <p>Label merged PRs <code>openpool:accepted</code> for project credit. Remove the label to withdraw credit.</p>

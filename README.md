@@ -35,6 +35,8 @@ To generate this file, open the offline editor or choose **Explore → Set up Op
 
 Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). If the directory shows zero candidates, open [List an issue](docs/directory.md#list-an-issue) to see which labels qualify. A listing invites review. Maintainers still decide which contributions to accept.
 
+Missing the file? **Set up this project** opens a [step-by-step guide](docs/directory.md#add-the-file-on-github). Copy the path and JSON, review the change on GitHub and return to check it.
+
 To withdraw, remove the file or set `"enabled":false`. Directories must observe that change or expire their snapshots. Previously exported images stay on disk.
 
 ## Try the studio
@@ -65,6 +67,8 @@ Paste `https://github.com/rowkavdev/openpool` into the search box and select **C
 4. Choose **Compare rules**. At 4,000 tokens each rule picks a different issue. **Biggest impact** leaves 1,000 tokens. **Large tasks only** uses the whole estimate. Select **Use this rule**, then **Check choice** to preview it again.
 5. Select **My agent → Preview shortlist → Choose with a chat**. Inspect what you would share. To try it, copy the request to a trusted chat with tools disabled. Paste its one-time reply into the studio to see the [rechecked estimate](docs/work.md#try-a-coding-chat). You can also cancel without sending anything.
 6. Open **Usage** and choose **Use balance in Work**. Preview again. With only 610 tokens left, none of these five issues fits.
+
+Want to take on more than one issue? Open [Compare combinations](docs/work.md#compare-combinations) after a shortlist preview. See how many fit, maximise your impact or need ratings, or try a mix of your own. Check one choice at a time.
 
 Reviewing similar issues? **Reuse estimate** fills in kind, size and estimated tokens from your last new review in the same project. Check and approve each issue separately.
 
@@ -112,3 +116,7 @@ A host that already receives a complete Codex account reading can use the [optio
 ## Develop
 
 See the [test instructions](CONTRIBUTING.md), [directory API](api/openpool.v1.openapi.json) and [third-party notices](NOTICES.md). Keep real usage and approval files outside source control.
+
+## License
+
+OpenPool uses the [MIT License](LICENSE). See the [component notices](NOTICES.md) for the renderer and fonts.

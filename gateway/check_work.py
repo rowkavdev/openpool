@@ -40,6 +40,49 @@ def exercise(page, origin, posts):
         field("reviewChat").click()
 
     page.goto(origin + "/work.html")
+    # Explore combinations without another server request, permission or job.
+    field("preview").click()
+    field("showFits").click()
+    expect(field("closeFits")).to_be_focused()
+    assert len(posts) == 1
+
+    def chosen_rows():
+        return field("fitRows").locator("li:has(input:checked) strong").all_text_contents()
+
+    def ids(*numbers):
+        return [f"example/core#{n}" for n in numbers]
+
+    options = field("fitOptions").locator("button")
+    assert chosen_rows() == ids(3, 5)
+    expect(field("fitRows").locator("li").first).to_contain_text("Documentation")
+    expect(options.filter(has_text="One large")).to_be_disabled()
+    expect(field("fitTotals")).to_contain_text("1,000 left")
+    options.filter(has_text="Top need").click()
+    assert chosen_rows() == ids(3, 4)
+    options.filter(has_text="Top impact").click()
+    assert chosen_rows() == ids(5, 6)
+    field("fitRows").locator("input:not(:checked)").first.check()
+    expect(field("fitTotals")).to_contain_text("over")
+    expect(field("fitRows").locator("button:enabled")).to_have_count(0)
+    options.filter(has_text="Most issues").click()
+    field("fitRows").get_by_role("button", name="Pick example/core#5 for a fresh check").click()
+    expect(field("fits")).to_be_hidden()
+    expect(field("preview")).to_be_focused()
+    expect(field("manual")).to_have_value("5")
+    assert len(posts) == 1
+    field("preview").click()
+    expect(field("result")).to_contain_text("example/core#5")
+    assert len(posts) == 2 and posts[-1]["mode"] == "manual"
+    field("picker").select_option("agent")
+    field("preview").click()
+    field("showFits").click()
+    page.evaluate("hide(true); hide(false)")
+    expect(field("fits")).to_be_hidden()
+    expect(field("fitRows").locator("li")).to_have_count(0)
+    expect(field("showFits")).to_have_count(0)
+    assert len(posts) == 3
+    posts.clear()
+
     field("addProject").click()
     field("sampleProject").click()
     expect(field("slug")).to_have_value("example/tools")
@@ -150,7 +193,7 @@ def main():
             assert not errors, errors
             context.close()
             browser.close()
-    print("Passed chat handoff, replay, duplicate keys and selective review import.")
+    print("Passed combination estimates, separate check, chat handoff, replay, duplicate keys and selective review import.")
 
 
 if __name__ == "__main__":

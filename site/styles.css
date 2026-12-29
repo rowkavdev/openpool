@@ -132,6 +132,15 @@ kbd{border:1px solid var(--line);padding:0 6px;border-radius:4px}
 #add #setup-actions{margin:10px 0;gap:8px;flex-wrap:wrap}
 #add #setup-actions .btn{flex:auto;min-height:42px;padding:7px 9px}
 #add #setup-note{margin:8px 0}
+#new-project,#add #github-setup summary,#project-root{min-height:42px}
+#add #github-setup summary{color:var(--accent)}
+#add #github-setup[open]{padding:0 12px 12px;border:1px solid var(--line);border-radius:8px}
+#project-root{display:flex;justify-content:flex-start;overflow-wrap:anywhere}
+#github-setup ol{margin:0 0 12px;padding-left:19px;font-size:.88rem}
+#github-setup li+li{margin-top:7px}
+#github-setup>div{display:flex;flex-wrap:wrap;gap:7px}
+#github-setup button{min-height:42px;flex:auto}
+#add #project-note{color:var(--accent);padding:6px 0 0}
 #add #open-config,#add #return-config{min-height:40px}
 #add #config-dialog{width:470px;max-height:90dvh;padding:20px;overflow-wrap:anywhere}
 #add #config-dialog p{margin:10px 0}

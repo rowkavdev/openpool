@@ -20,6 +20,17 @@ With discovery enabled, the panel reports the most recent successful search in b
 
 The studio reads `GET /studio/discovery` to show aggregate progress. The status request does not search GitHub, enqueue work or expose repository names, query text, credentials or exact times. It is a local studio route, outside the public API.
 
+### Add the file on GitHub
+
+If **Check** reports a missing file, choose **Set up this project**. Review the suggested labels and JSON. The guide links to the repository you just checked. Changing the search clears that link.
+
+1. Follow the project link. Confirm the owner, repository and default branch. If a file already exists, review it with the maintainer before making changes.
+2. From the repository root, choose **Add file → Create new file**. Select **Copy path** in OpenPool and enter `.github/openpool.json`. Confirm you see the folder `.github` and file `openpool.json`. Type the slash yourself if needed.
+3. Use **Copy JSON** and paste the contents into GitHub’s editor. Check the diff. Use your project’s normal branch and pull request process.
+4. After the change reaches the default branch, choose **Back to Check**. This focuses the original button. Select **Check** to request another read.
+
+The offline project editor also has **How to add this file on GitHub**. Open the repository yourself when using that page. OpenPool never receives your sign-in or writes to GitHub. See [GitHub’s guide to creating files](https://docs.github.com/en/repositories/working-with-files/managing-files/creating-new-files) for permissions and branch details.
+
 ### Look under one owner
 
 If you know the repository, check its link directly to save GitHub reads. To find a project by account, use **Explore → Find by owner** in the public studio. This works even with automatic discovery off.

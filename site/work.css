@@ -328,6 +328,66 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f2ee;padding:13px}
  #usagePane #projectTotal{flex-basis:100%}
 }
 
+/* Local estimates from the current agent shortlist */
+#result #showFits{display:block;font-weight:610;padding:2px 0;text-align:left}
+#showFits:hover,#closeFits:hover{text-decoration:underline;text-underline-offset:3px}
+#fits{--pad:clamp(14px,4vw,28px);max-width:min(690px,95vw);max-height:94dvh;padding:12px var(--pad) 0;border:0;font-variant-numeric:tabular-nums;background:white;scroll-padding-block:166px 12px}
+#fits .fitHead{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:0;background:white;z-index:1;min-height:42px}
+#fits button:focus-visible{outline-offset:0}
+#fitTitle{font-size:1.5rem;letter-spacing:-.04em}
+#closeFits,#fitRows button{min-height:42px;min-width:46px;color:var(--accent);font-size:.91rem}
+#fitScope,#fitHelp,#fitClaims,#fits .fitNote{font-size:.9rem}
+#fitClaims{margin-top:4px;font-weight:560}
+#fitOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px}
+#fitOptions button{border:1px solid var(--line);border-radius:8px;font-size:.95rem;line-height:1.38;text-align:left;padding:10px 11px;overflow-wrap:anywhere}
+#fitOptions button span{display:block;font-weight:450;font-size:.84rem;margin-top:2px;color:var(--muted)}
+#fitOptions button[aria-pressed=true]{border-color:var(--accent);background:var(--pale);color:var(--accent);box-shadow:inset 0 0 0 1px}
+#fitOptions button[aria-pressed=true] span{color:inherit}
+#fitOptions button:disabled{opacity:1;color:var(--muted);background:#f7f7f6;border-color:transparent}
+#fitOptions button:enabled:hover,#fitRows button:enabled:hover{border-color:var(--accent)}
+#fitTotals{position:sticky;top:42px;background:white;padding:16px 0 9px;border-bottom:1px solid var(--line)}
+#fitTotals>div{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+#fitTotals strong{font-size:1.55rem;font-weight:620;letter-spacing:-.04em}
+#fitTotals span{color:var(--muted);font-size:.92rem}
+#fitTotals>div>div:last-child strong{color:var(--accent)}
+#fitTotals p{font-size:.86rem}
+#fitTotals progress{display:block;width:100%;height:6px;overflow:hidden;appearance:none;border:0;background:#e5e9f0;border-radius:6px;margin:7px 0 9px;accent-color:var(--accent)}
+#fitTotals progress::-webkit-progress-bar{background:#e5e9f0}
+#fitTotals progress::-webkit-progress-value{background:var(--accent)}
+#fitTotals progress::-moz-progress-bar{background:var(--accent)}
+#fitTotals.over{--accent:#954207}
+#fitHelp{padding:11px 0 7px}
+#fitRows{list-style:none}
+#fitRows li,#fitRows label{display:flex;align-items:center;gap:12px}
+#fitRows li{border-bottom:1px solid var(--line)}
+#fitRows label{flex:1;margin:0;min-width:0;overflow-wrap:anywhere;padding:12px 0;cursor:pointer}
+#fitRows strong{font-size:1rem;font-weight:610}
+#fitRows input{margin:0}
+#fitRows small{display:block;font-weight:430;font-size:.88rem;color:var(--muted)}
+#fitRows small span::before{content:" · "}
+#fitRows button{border:1px solid #cad5f5;border-radius:7px;min-width:60px}
+#fitRows button:disabled{visibility:hidden}
+#fits .fitNote{padding-top:12px}
+#fits .fitNote:last-child{padding:6px 0 20px;color:var(--muted)}
+@media(max-width:650px){
+ #fits{padding-top:5px}
+ #fitOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+ #fitOptions button{padding:7px 9px;font-size:.89rem}
+ #fitTitle{font-size:1.27rem}
+ #fitTotals{padding:10px 0 7px}
+ #fitTotals strong{font-size:1.26rem}
+ #fitTotals span{display:block;margin:0;font-size:.84rem}
+ #fitTotals>div>div:last-child{text-align:right}
+ #fitRows label,#fitRows li{gap:8px}
+ #fitRows label{padding:8px 0;line-height:1.37}
+ #fitRows small span{display:block}
+ #fitRows small span::before{content:none}
+ #fitRows small,#fitHelp,#fits .fitNote,#fitScope,#fitClaims,#fitTotals p{font-size:.84rem}
+ #fitRows button{min-width:46px}
+}
+@media(max-height:460px){#fits .fitHead,#fitTotals{position:static}#fits{scroll-padding-top:8px}}
+@media(forced-colors:active){#fitOptions button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-4px}}
+
 /* Selection · compare automatic rules */
 .rulePrompt,.ruleHead,.ruleCost>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rulePrompt{flex-wrap:wrap;margin:7px 0 1px}

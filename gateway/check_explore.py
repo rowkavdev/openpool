@@ -16,6 +16,11 @@ def exercise(page, base, app, upstream):
     def find(name):
         return page.locator("#" + name)
 
+    page.add_init_script("""
+        Object.defineProperty(navigator, "clipboard", {value: {
+            writeText: async text => { window.copied = text; }
+        }});
+    """)
     slug = "example/project8"
     path = "/v1/repos/" + slug
     page.clock.install(time=datetime.fromtimestamp(upstream.now, timezone.utc))
@@ -67,6 +72,27 @@ def exercise(page, base, app, upstream):
     expect(find("download")).to_be_enabled()
     assert app.registry.request("GET", path)[0] == 200 and len(upstream.calls) > reads
 
+    # A missing file opens an editor, never a GitHub write or another check.
+    project = "example/project1"
+    find("query").fill(project)
+    find("check").click()
+    find("new-project").click()
+    reads = len(upstream.calls)
+    expect(find("project-root")).to_have_attribute("href", "https://github.com/" + project)
+    find("copy-path").click()
+    assert page.evaluate("window.copied") == ".github/openpool.json"
+    find("copy-project").click()
+    assert page.evaluate("JSON.parse(window.copied)") == {"openpool": 1}
+    expect(find("jump")).to_have_text("Back to Check")
+    find("jump").click()
+    expect(find("check")).to_be_focused()
+    expect(find("query")).to_have_value(project)
+    assert len(upstream.calls) == reads
+    find("query").fill(slug)
+    expect(find("new-project")).to_be_hidden()
+    assert find("project-root").get_attribute("href") is None
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
 
 def main():
     upstream = Portfolio(40, (2, 8, 9, 31))
@@ -97,7 +123,7 @@ def main():
                 assert not errors, errors
             finally:
                 browser.close()
-    print("Passed owner lookup, separate check, linked README, expiry and explicit renewal.")
+    print("Passed owner lookup, separate check, linked README, expiry, explicit renewal and project setup.")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,9 @@
   });
   function invalidate(away=false) {
     const paused = renderGuard();
+    const fitting = $("fits").open;
+    if (fitting) $("fits").close();
+    clearFits();
     chat.reset(away===true && !paused);
     ++previewId;
     if ($("comparison").open) $("comparison").close();
@@ -86,6 +89,8 @@
     $("compare").disabled = Boolean(paused || blocked || balance===null);
     $("preview").disabled = Boolean($("compare").disabled ||
       ($("picker").value==="manual" && !$("manual").value));
+    if (fitting && !document.hidden && !$("planPane").hidden)
+      $(paused ? "checkLink" : "preview").focus();
   }
 
   function fillChoices() {
@@ -1028,6 +1033,144 @@
     return data;
   }
 
+  // At most ten verified choices. A missing rating makes that total unknown.
+  function fitTotals(rows) {
+    const sum = field => rows.reduce((n,row)=>n+row[field],0);
+    const points = field => rows.length && rows.every(r=>r[field]!==null) ? sum(field) : null;
+    return {rows,cost:sum("cost"),count:rows.length,impact:points("impact"),need:points("need")};
+  }
+
+  function fitPlans(rows,budget) {
+    const best = {count:null,impact:null,need:null,large:null};
+    function visit(i,chosen,cost) {
+      if (cost>budget) return;
+      if (i<rows.length) {
+        // Include earlier issues first. Equal scores and costs keep trust order.
+        visit(i+1,chosen.concat(rows[i]),cost+rows[i].cost);
+        visit(i+1,chosen,cost);
+        return;
+      }
+      if (!chosen.length) return;
+      const plan = fitTotals(chosen);
+      for (const key of ["count","impact","need"]) {
+        const prev = best[key];
+        if (plan[key]!==null && (!prev || plan[key]>prev[key] ||
+            (plan[key]===prev[key] && cost<prev.cost))) best[key]=plan;
+      }
+      if (chosen.length===1 && chosen[0].effort==="large" &&
+          (!best.large || cost<best.large.cost)) best.large=plan;
+    }
+    if (rows.length<=10) visit(0,[],0);
+    return best;
+  }
+
+  function clearFits() {
+    for (const id of ["fitOptions","fitTotals","fitRows","fitScope","fitClaims"]) $(id).replaceChildren();
+  }
+  $("fits").onclose = () => { if (!$("fits").open) clearFits(); };
+  $("closeFits").onclick = () => $("fits").close();
+
+  function offerFits(data,list,budget,fresh) {
+    const local = new Map(list.flatMap(g=>g.reviewed.map(r=>[g.source.slug+"#"+r.number,r])));
+    const rows = data.shortlist.map(({id})=>({...local.get(id),id}));
+    const dialog = $("fits"), open = el("button","Compare combinations →");
+    open.id="showFits";
+    open.type="button";
+    open.setAttribute("aria-haspopup","dialog");
+    open.setAttribute("aria-controls","fits");
+    $("result").append(open);
+    const unknown = data.shortlist.some(r=>r.holdCoverage==="unknown");
+    const goals = {count:"Most issues",impact:"Top impact",need:"Top need",large:"One large"};
+
+    // Every interaction rechecks the original snapshot, even with throttled timers.
+    function valid() {
+      if (!open.isConnected) return false;
+      if (!document.hidden && !$("planPane").hidden && fresh() && !pauseWork()) return true;
+      if (open.isConnected) {
+        invalidate();
+        text("result","Shortlist changed or expired. Preview again.");
+      }
+      return false;
+    }
+    open.onclick = () => {
+      if (!valid()) return;
+      const best = fitPlans(rows,budget);
+      text("fitScope",fmt(budget)+" tokens · "+(data.more ?
+        "Only the first 10 of "+(count(list)-(data.excluded.low_budget||0))+" eligible issues" :
+        rows.length+" shortlisted issues"));
+      text("fitClaims",unknown ? "Claims unknown. Confirm availability separately." : "");
+      const controls = new Map(), entries = [];
+      function paint(key) {
+        const plan = key ? best[key] : fitTotals(entries.filter(e=>e.box.checked).map(e=>e.row));
+        const left = budget-plan.cost;
+        for (const [goal,button] of controls) button.setAttribute("aria-pressed",String(goal===key));
+        for (const {row,box,pick} of entries) {
+          box.checked = plan.rows.includes(row);
+          pick.disabled = !box.checked || left<0;
+        }
+        // Bring a preset into view, but never move a checkbox during manual edits.
+        if (key) {
+          const ordered = entries.slice().sort((a,b)=>Number(b.box.checked)-Number(a.box.checked));
+          $("fitRows").replaceChildren(...ordered.map(e=>e.li));
+        }
+        const stats = el("div"), meter = el("progress");
+        for (const [n,label] of [[plan.count,plan.count===1?"issue":"issues"],[plan.cost,"estimated"],
+                                  [Math.abs(left),left<0?"over":"left"]]) {
+          const cell = el("div");
+          cell.append(el("strong",fmt(n))," ",el("span",label));
+          stats.append(cell);
+        }
+        meter.max = budget;
+        meter.value = Math.min(budget,plan.cost);
+        meter.setAttribute("aria-hidden","true");
+        $("fitTotals").classList.toggle("over",left<0);
+        $("fitTotals").replaceChildren(stats,meter,el("p",
+          (key ? goals[key] : "Your mix")+" · Impact "+(plan.impact??"unknown")+" · Need "+(plan.need??"unknown")));
+      }
+      $("fitOptions").replaceChildren();
+      for (const [key,label] of Object.entries(goals)) {
+        const plan = best[key], button = el("button",label);
+        button.type="button";
+        button.disabled=!plan;
+        const value = !plan ? (key==="large" ? "None shown" : "No ratings") :
+          (key==="large" ? "" : plan[key]+(key==="count" ? "" : " pts")+" · ")+fmt(budget-plan.cost)+" left";
+        button.append(" ",el("span",value));
+        button.onclick=()=>{ if (valid()) paint(key); };
+        controls.set(key,button);
+        $("fitOptions").append(button);
+      }
+      for (const row of rows) {
+        const li = el("li"), label = el("label"), box = el("input"), info = el("span");
+        box.type="checkbox";
+        box.autocomplete="off";
+        box.onchange=()=>{ if (valid()) paint(); };
+        const detail = el("small",names[row.scope]+" · "+row.effort+" · "+fmt(row.cost)+" tokens");
+        detail.append(el("span","Impact "+(row.impact??"–")+" · Need "+(row.need??"–")));
+        info.append(el("strong",row.id),detail);
+        label.append(box,info);
+        const pick = el("button","Pick");
+        pick.type="button";
+        pick.setAttribute("aria-label","Pick "+row.id+" for a fresh check");
+        pick.onclick = () => {
+          if (!dialog.open || !valid() || pick.disabled) return;
+          // Stage one choice only. The user must still press Check choice.
+          const value = queued() ? row.id : String(row.number);
+          $("manual").value=value;
+          if ($("manual").value!==value) return invalidate();
+          $("picker").value="manual";
+          $("picker").onchange();
+          text("result",row.id+" · Use Check choice for a fresh preview."+(unknown ? " Claims unknown." : ""));
+          $("preview").focus();
+        };
+        entries.push({row,box,pick,li});
+        li.append(label,pick);
+      }
+      paint("count");
+      dialog.showModal();
+      dialog.scrollTop=0;
+    };
+  }
+
   async function preview(action="preview",ticket=null,id=null) {
     const comparing = action==="compare", saving = action==="save", replying = action==="reply";
     const before = policy;
@@ -1138,6 +1281,9 @@
       $("result").replaceChildren(el("strong",title));
       if (selected) describeChoice(data,payload.remaining);
       else {
+        if (mode==="agent" && data.shortlist.length>1)
+          offerFits(data,list,payload.remaining,()=>revision===previewId && current()===body &&
+            Date.now()>=clock.wall && age(clock)<data.validFor*1000);
         const options = el("ol");
         for (const row of data.shortlist) options.append(el("li",row.id+" · "+row.scope+" · "+row.effort));
         $("result").append(options);

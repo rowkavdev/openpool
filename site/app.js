@@ -58,6 +58,9 @@
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
+      if (data?.error==="no_config" && (path!=="/v1/check" || res.status!==404 ||
+          res.headers.get("X-OpenPool-Discovery")!==expectedMode || Object.keys(data).length!==1))
+        throw Error("malformed");
       if (!body && res.status === 404) throw Error("missing");
       throw Error(typeof data?.error === "string" && Object.hasOwn(errors,data.error)
         ? data.error : res.status === 429 ? "rate_limited" : "unavailable");
@@ -151,6 +154,7 @@
     });
   }
   function prepareCheck(slug) {
+    clearProject();
     closeOwner(); panel.open=true; direct.value=slug;
     directHint("Check verifies "+slug+" again and lists it locally if eligible. Up to 55 more GitHub reads.");
     $("direct-check").disabled=false;
@@ -273,7 +277,7 @@
     panel.open=true;
     direct.focus(); direct.setSelectionRange(0,0);
   };
-  direct.oninput=()=>directHint();
+  direct.oninput=()=>{ clearProject(); directHint() };
   $("direct").onsubmit=event=>{
     event.preventDefault();
     const slug=parse(direct)?.candidate;
@@ -330,6 +334,7 @@
   }
   let requested=null;
   function search(delay=0,keep=null,reveal=false) {
+    clearProject();
     closeOwner(); show("owner-toggle",false);
     requested=keep;
     clearTimeout(debounce); cancel("directory");
@@ -401,6 +406,8 @@
     const term=parse();
     const value=term?.candidate || (term?.q==="" && mode==="fixture"?"example/docs":null);
     if (!value || $("check").disabled) return;
+    clearProject();
+    const version=projectVersion;
     closeOwner();
     clearTimeout(debounce); cancel("directory"); selected=requested=null;
     blank("Checking the default branch…",true);
@@ -414,7 +421,7 @@
         if (!["fixture","limited","unconfigured"].includes(index?.discovery)) throw Error("malformed");
         discovery(index.discovery);
       }
-      const item=metric(await json("/v1/check",signal,{url:"https://github.com/"+value}));
+      const item=metric(await json("/v1/check",signal,{url:"https://github.com/"+value},mode));
       if (!active()) return;
       if (item.kind!=="repo"||item.slug.toLowerCase()!==value.toLowerCase()) throw Error("malformed");
       $("check").disabled=false;
@@ -426,6 +433,12 @@
       const unsupported=mode==="fixture" && !/^example\/(core|tools|web|docs|missing|disabled|broken)$/i.test(value);
       note(unsupported?"This is a local sample. Try example/docs or choose a listed example.":errors[err]||errors.unavailable,true);
       blank("No card available for this repository.");
+      if (err==="no_config" && version===projectVersion && canFind() && value===parse()?.candidate &&
+          !value.split("/")[0].includes("--") && !value.toLowerCase().endsWith(".git") &&
+          !imported && checked("setup")==="project") {
+        missingProject=value;
+        show("new-project",true);
+      }
     });
   }
 
@@ -955,13 +968,14 @@
       enable(); text("feedback",errors[err]||"Download failed. Please retry.");
     });
   }
-  async function copy(id,msg) {
+  async function copy(id,msg,status=id==="code"?"feedback":"setup-note") {
     const version=codeVersion, el=$(id), content=el.textContent;
-    const status=id==="code"?"feedback":"setup-note";
     text(status,"");
     try {
       await navigator.clipboard.writeText(content);
-      if (id!=="code" || version===codeVersion) toast(msg);
+      if (status==="project-note") {
+        if (content===el.textContent && $("github-setup").open) text(status,msg);
+      } else if (id!=="code" || version===codeVersion) toast(msg);
     } catch {
       if (id==="code" ? version!==codeVersion : content!==el.textContent || !el.getClientRects().length) return;
       el.focus();
@@ -996,6 +1010,10 @@
     query.focus();
   };
   $("jump").onclick=()=>{
+    if (missingProject && missingProject===parse()?.candidate) {
+      $("check").focus();
+      return;
+    }
     pasteLink();
     if ($("profile").checked) query.placeholder="PR project (owner/repo)";
   };
@@ -1013,7 +1031,9 @@
       disabled:"Stop listing a project. For a personal profile, delete the profile file instead and recheck contributing projects."
     };
     text("add-intro",intro[role]);
-    $("jump").querySelector("span").textContent=(role==="project"?"Check":"Recheck")+(mode==="fixture"?" sample project":" project");
+    $("jump").querySelector("span").textContent=missingProject?"Back to Check":
+      (role==="project"?"Check":"Recheck")+(mode==="fixture"?" sample project":" project");
+    show("github-setup",!imported && role==="project" && (fileMode || canFind()));
   }
 
   // Simple policy only. Keep the project draft intact while viewing another file.
@@ -1071,6 +1091,35 @@
   }
 
   let imported=null, candidate=null, readId=0;
+  // Bound only to this page's last explicit missing-file check. The response
+  // says nothing about write access or whether the branch has since changed.
+  let missingProject="", projectVersion=0;
+  function clearProject() {
+    projectVersion++;
+    if (!missingProject) return;
+    missingProject="";
+    show("new-project",false);
+    $("github-setup").open=false;
+    $("project-root").removeAttribute("href");
+    text("project-root",""); show("project-root",false);
+    text("project-note",""); setupHint();
+  }
+  window.addEventListener("pagehide",clearProject);
+  $("copy-path").onclick=()=>copy("project-path","Path copied","project-note");
+  $("copy-project").onclick=()=>copy("minimum","JSON copied","project-note");
+  if (!fileMode) $("new-project").onclick=()=>{
+    if (!missingProject || missingProject!==parse()?.candidate || !canFind() ||
+        imported || checked("setup")!=="project") return clearProject();
+    const root=$("project-root");
+    root.href="https://github.com/"+missingProject;
+    root.textContent="Open "+missingProject+" on GitHub ↗";
+    show("project-root",true);
+    $("github-setup").open=true;
+    setupHint();
+    if ($("copy-config").disabled) return $("label-input").focus();
+    $("github-setup").querySelector("summary").focus({preventScroll:true});
+    $("minimum").scrollIntoView({block:"start"});
+  };
   const dialog=$("config-dialog"), paste=$("config-paste"), picker=$("config-picker");
   function editConfig() {
     const {raw,data,spans}=imported;
@@ -1226,7 +1275,8 @@
     show("label-pending",pending);
     text("label-pending",oversize?"Above 64 KiB. Reduce the edit or shorten whitespace in the original first.":!value?"Choose a label to create the file.":error?
       "Fix or clear the label to export.":"Press Enter or Add to include this label.");
-    for (const id of ["copy-config","save-zip","save-config"]) $(id).disabled=pending;
+    for (const id of ["copy-config","save-zip","save-config","copy-project"]) $(id).disabled=pending;
+    text("project-note","");
     text("setup-note","");
   }
   function showLabels(message) {
@@ -1278,6 +1328,10 @@
   };
   function setup() {
     const role=checked("setup"), project=role==="project";
+    if (!project || imported) {
+      clearProject();
+      $("github-setup").open=false;
+    }
     show("credit",role==="profile"); show("labels",project);
     if (project) showLabels("");
     else {
@@ -1563,6 +1617,7 @@
     closeOwner();
     const hash=location.hash;
     if (hash==="#add" && !initial) return;
+    clearProject();
     query.value=""; query.placeholder=placeholder;
     if (!hash || hash==="#add") return search();
     const parts=hash.length<=190?hash.split("/"):[];

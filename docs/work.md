@@ -10,6 +10,23 @@ Start with [the studio quick start](../README.md#try-the-studio). Open **Work** 
 4. Review issue 8. Choose a kind, size and an estimate of 400 tokens. Verify the example and save the review. Select **My agent** again and preview the shortlist. Only issue 8 fits.
 5. Save a sample policy. The `fixture` flag and frozen clock keep it separate from public records.
 
+## Compare combinations
+
+Select **My agent → Preview shortlist**. With at least two choices, open **Compare combinations**. The studio checks every mix of the issues shown, up to ten. The available balance already accounts for any reserve applied in Usage.
+
+| Goal | How it chooses | `example/core` at 4,000 tokens |
+| --- | --- | --- |
+| Most issues | Fit the largest number | #3 and #5, leaving 1,000 |
+| Top impact | Highest sum of impact ratings | #5 and #6, six points |
+| Top need | Highest sum of need ratings | #3 and #4, seven points |
+| One large | Cheapest issue marked large | None here. Add `example/tools` to the queue for #2 |
+
+For equal scores, lower cost wins, then earlier shortlist order. Each rating-based goal considers only issues with that rating. Tick the boxes to try a mix yourself. Missing ratings leave the corresponding total unknown. Going over budget disables **Pick**.
+
+**Pick** moves a single issue to **I choose**. Select **Check choice** to request a fresh review. Confirm availability and maintainer permission before starting, especially when claims are unknown. Update your balance after spending tokens. Estimates cannot enforce a provider limit.
+
+The mix stays in the dialog. Closing it discards your selections. A separate policy download still includes **all reviews** in the preview, including ones outside the mix.
+
 ## Try a coding chat
 
 Choose **My agent → Preview shortlist → Choose with a chat**. Review the shared rows and open **View exact request** to inspect the JSON. Copy it into a trusted chat with tools off. Your chat service can retain what you paste and may charge for a message. Only a fixed instruction, protocol version, random one-time reference and up to ten issue IDs with kind and size are copied. The local studio never contacts the chat.
