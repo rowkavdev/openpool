@@ -18,6 +18,7 @@ h1{font-size:clamp(2.1rem,4.6vw,3.6rem);line-height:1.1;letter-spacing:-.055em;f
 h2{font-size:1.15rem;line-height:1.25;letter-spacing:-.025em;font-weight:670}
 main{padding:clamp(1.45rem,3.5vw,3rem) 0 4rem;overflow-wrap:anywhere}
 .lead{font-size:1.1rem;color:var(--muted);margin-top:.7rem;text-wrap:pretty}
+#small{display:inline-block;font-weight:600;padding-block:.4rem}
 .layout{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,58fr);column-gap:clamp(2rem,6vw,5.5rem);grid-template-areas:"project preview" "settings preview" "settings output";grid-template-rows:auto 1fr auto;align-items:start;margin-top:2.3rem}
 .layout>*{min-width:0}
 .project{grid-area:project}

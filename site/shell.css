@@ -13,6 +13,9 @@ header{border-bottom:1px solid var(--line)}
 .mast a{text-decoration:none}
 .mast nav a{display:flex;align-items:center;align-self:stretch;font-size:.98rem;font-weight:550;color:var(--muted);min-height:73px;position:relative}
 .mast nav a:hover,.mast nav [aria-current]{color:#191a19}
+.mast nav .reset-nav{align-self:center;min-height:42px;white-space:nowrap;color:var(--accent);background:#eef3ff;border-radius:7px;padding:7px 12px;font-weight:620}
+.mast nav .reset-nav:hover{color:#122e84;background:#e0e9ff}
+.mast nav .reset-nav:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .mast nav [aria-current]::after{content:"";position:absolute;background:var(--accent);bottom:-1px;left:0;right:0;height:3px}
 .mast #mode{font-weight:500;font-size:.89rem;margin-left:auto;color:var(--muted);line-height:1.25;text-align:right}
 .mast #how,.guide-close{font-size:.91rem;font-weight:600;border:1px solid #d2d4ce;background:#fff;border-radius:7px;padding:7px 14px;min-height:36px}
@@ -30,6 +33,14 @@ header{border-bottom:1px solid var(--line)}
 #guide .guide-foot{font-size:.85rem;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:850px){
   .mast{gap:13px}.mast .brand{margin-right:4px}.mast nav{gap:17px}
+}
+@media(max-width:950px){
+  .mast:has(.reset-nav){flex-wrap:wrap;row-gap:4px;padding-top:12px}
+  .mast:has(.reset-nav) nav{order:3;flex-basis:100%;gap:0 clamp(10px,4vw,24px);flex-wrap:wrap}
+  .mast:has(.reset-nav) nav a{min-height:44px}
+}
+@media(max-width:490px){
+  .mast nav .reset-nav{flex-basis:100%;justify-content:center;margin-top:4px}
 }
 @media(max-width:765px){
   .mast{gap:3px 12px;flex-wrap:wrap;min-height:0;padding-top:13px}

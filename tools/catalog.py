@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,7 +102,7 @@ def collect(public, *, search=None, repos=(), clock=time.time):
     return [start, safe], reads, stopped
 
 
-def export(out, snapshot):
+def export(out, snapshot, *, clock=time.time):
     """Write a fresh find/ directory, never read or merge an existing export."""
     index = (SOURCE / "index.html").read_text(encoding="utf-8")
     index = index.replace("../../site/index.html", "../setup/index.html")
@@ -112,10 +113,17 @@ def export(out, snapshot):
               and all(map(project, names)) and sorted(set(names)) == names)
         payload = html.escape(json.dumps(snapshot, separators=(",", ":")))
         index = index.replace(MARKER, MARKER.replace("null", payload))
-    out.mkdir()
-    for file in ("find.css", "find.js"):
-        (out / file).write_bytes((SOURCE / file).read_bytes())
-    (out / "index.html").write_bytes(index.encode("utf-8"))
+    # Match the full-site builder's final freshness check, even after slow I/O.
+    with TemporaryDirectory(dir=out.parent) as temporary:
+        stage = Path(temporary) / "find"
+        stage.mkdir()
+        for file in ("find.css", "find.js"):
+            (stage / file).write_bytes((SOURCE / file).read_bytes())
+        (stage / "index.html").write_bytes(index.encode("utf-8"))
+        check(not os.path.lexists(out))
+        if snapshot is not None:
+            check(start <= clock() < start + TTL)
+        stage.rename(out)
 
 
 def main(argv=None, *, get=None, search_get=None, clock=time.time):
@@ -143,7 +151,11 @@ def main(argv=None, *, get=None, search_get=None, clock=time.time):
             search = search_get if search_get is not None else CodeSearchREST(
                 lambda: os.environ.get("OPENPOOL_SEARCH_AUTHORIZATION", ""))
         snapshot, reads, stopped = collect(public, search=search, repos=names, clock=clock)
-    export(args.out, snapshot)
+    try:
+        export(args.out, snapshot, clock=clock)
+    except Refusal:
+        print("Find data, time or destination changed. No directory written.", file=sys.stderr)
+        return 1
     print(f"Projects: {len(snapshot[1]) if snapshot else 0}. Repository reads: {reads}. "
           f"Search attempted: {'yes' if args.discover else 'no'}. Coverage is partial.")
     if stopped:

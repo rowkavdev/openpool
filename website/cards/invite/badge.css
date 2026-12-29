@@ -1,0 +1,42 @@
+main {margin-top: clamp(24px, 6vh, 56px)}
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  margin: 24px 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  gap: 12px;
+}
+fieldset label {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px 8px 14px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid #b9c2d4;
+  cursor: pointer;
+}
+fieldset label:last-child {background: #101217;color: white}
+fieldset label:has(:checked) {box-shadow: 0 0 0 2px var(--blue)}
+fieldset label:has(:focus-visible) {outline: 3px solid #b84902;outline-offset: 4px}
+fieldset span,.tools {display: flex;gap: 8px;align-items: center}
+fieldset input {accent-color: var(--blue);width: 1rem;height: 1rem;min-height: 0;padding: 0;margin: 0}
+form {margin: 22px 0 8px}
+#starter,#reminder {font-size: .9rem;color: var(--muted)}
+#result {margin-top: 18px}
+#offer {margin-top: 20px}
+.tools {margin: 12px 0;gap: 8px 20px;flex-wrap: wrap}
+#save {background: transparent;color: var(--blue);min-width: 0;padding-inline: 0}
+#save:hover {text-decoration: underline}
+#cards {min-height: 44px;display: inline-flex;align-items: center}
+#feedback {font-weight: 600}
+#snippet {width: 100%;padding: 10px;font-size: 1rem;overflow-wrap: anywhere;margin: 8px 0}
+@media (max-width: 460px) {
+  fieldset {grid-template-columns: 1fr;gap: 8px}
+  fieldset label {display: flex;flex-wrap: wrap;align-items: center;justify-content: space-between;padding: 16px}
+}
+@media (forced-colors: active) {
+  fieldset label:has(:checked) {border-color: Highlight}
+}

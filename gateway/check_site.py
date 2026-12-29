@@ -56,16 +56,26 @@ def fits_viewport(page):
 
 def reserve(page, home):
     get = page.locator
-    for key, keep, matches, count, cost in [
-        ("ArrowRight", 1250, 3, 1, 1000),
-        ("Home", 0, 5, 2, 3000),
-        ("End", 4000, 0, 0, 0),
-    ]:
+    for key, offered in [("ArrowRight", 15), ("Home", 0), ("End", 19)]:
         page.goto(home)
         page.get_by_role("slider").press(key)
-        fits_viewport(page)
-        expect(get("#fit")).to_contain_text(f"{matches} of 5")
+        expect(get("#offer")).to_have_text(f"{offered}%")
+        expect(get("#kept")).to_have_text(f"{19 - offered}%")
+        expect(get("#try-plan")).to_have_attribute("href", f"./codex/index.html#sample={offered}")
         get("#try-plan").press("Enter")
+        expect(get("#example-note")).to_be_visible()
+        expect(get("#week-offer")).to_have_value(str(offered))
+        fits_viewport(page)
+        get("#lock-plan").press("Enter")
+        if offered:
+            expect(get("#issue-panel")).to_be_visible()
+        else:
+            expect(get("#lock-error")).not_to_be_empty()
+            expect(get("#issue-panel")).to_be_hidden()
+    # The old token planner remains a separate advanced option.
+    for keep, count, cost in [(1250,1,1000), (0,2,3000), (4000,0,0)]:
+        page.goto(home)
+        page.goto(urljoin(home, "plan/index.html#sample=" + str(keep)))
         expect(get("#demo")).to_be_visible()
         expect(get("#total")).to_have_value("4000")
         expect(get("#reserve")).to_have_value(str(keep))
@@ -112,6 +122,7 @@ def invitation(page):
 def journey(page, home, pending):
     get = page.locator
     page.goto(home)
+    page.get_by_text("Advanced planning tools", exact=True).press("Enter")
     get("main a[href$='/try/index.html']").press("Enter")
     expect(get("#answer")).not_to_be_empty()
     fits_viewport(page)
@@ -164,11 +175,62 @@ def journey(page, home, pending):
     invitation(page)
 
 
+def badge(page, base, pending):
+    get = page.locator
+    page.goto(base + "cards/invite/index.html#example/demo")
+    expect(get("#url")).to_have_value(REPO)
+    expect(get("#offer")).to_be_hidden()
+    pending.extend(public_check())
+    get("#url").press("Enter")
+    expect(get("#offer")).to_be_visible()
+    assert not pending
+    fits_viewport(page)
+    get("#copy").press("Enter")
+    expect(get("#feedback")).to_contain_text("copied")
+    assert page.evaluate("window.copied") == f"[Explore example/demo on GitHub]({REPO})"
+    for tone in ("light", "dark"):
+        get(f'input[value="{tone}"]').press("Space")
+        with page.expect_download() as download:
+            get("#save").press("Enter")
+        assert download.value.path().read_bytes() == (ROOT / f"website/cards/invite/{tone}.svg").read_bytes()
+    get("#url").fill("example/other")
+    expect(get("#offer")).to_be_hidden()
+    expect(get("#save")).to_be_disabled()
+
+
+def decision(page, base):
+    get = page.locator
+    page.goto(base + "plan/index.html#sample=250")
+    get("#ask").press("Enter")
+    get("#agent").press("Enter")
+    get("#priority").select_option("impact")
+    get("#prepare").press("Enter")
+    expect(get("#exchange")).to_be_visible()
+    packet = json.loads(get("#request").input_value())
+    assert set(packet) == {"v", "offer", "instruction", "options"} and packet["v"] == 1
+    assert all(set(row) == {"id", "cost", "impact"} for row in packet["options"])
+    assert "example/" not in json.dumps(packet)
+    best = max(packet["options"], key=lambda row: row["impact"])
+    answer = dict(v=1, offer=packet["offer"], id=best["id"])
+    get("#reply").fill(json.dumps(answer))
+    get("#verify").press("Enter")
+    expect(get("#issue")).to_have_text("example/core#6")
+    fits_viewport(page)
+    get("#again").press("Enter")
+    get("#prepare").press("Enter")
+    get("#reply").fill(json.dumps(answer))
+    get("#verify").press("Enter")
+    expect(get("#warning")).to_contain_text("rejected")
+    get("#dismiss").press("Enter")
+
+
 def walk(browser, base, width):
     problems, pending = [], deque()
 
     def intercept(route):
         req = route.request
+        if req.method == "GET" and req.url == base + "openpool.svg":
+            return route.continue_()
         if req.method == "GET" and req.url.startswith(base) and req.resource_type in {
                 "document", "script", "stylesheet", "image", "font"}:
             return route.continue_()
@@ -184,6 +246,9 @@ def walk(browser, base, width):
 
     context = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=width < 600,
                                   has_touch=width < 600, service_workers="block")
+    context.add_init_script("""Object.defineProperty(navigator, 'clipboard', {value: {
+        writeText: async text => { window.copied = text; }
+    }});""")
     context.route("**/*", intercept)
     context.route_web_socket("**/*", lambda ws: (problems.append("Unexpected WebSocket"), ws.close()))
     context.on("response", lambda r: problems.append(r.url) if r.status >= 400 else None)
@@ -194,6 +259,8 @@ def walk(browser, base, width):
     try:
         reserve(page, base + "index.html")
         journey(page, base + "index.html", pending)
+        badge(page, base, pending)
+        decision(page, base)
         assert not page.evaluate("localStorage.length + sessionStorage.length")
     finally:
         context.close()
@@ -224,4 +291,4 @@ if __name__ == "__main__":
             finally:
                 server.shutdown()
                 browser.close()
-        print("Passed the seven-page site from disk and HTTP, on mobile and desktop. GitHub reads were simulated.")
+        print("Passed the eleven-page site from disk and HTTP, on mobile and desktop. GitHub reads were simulated.")

@@ -55,6 +55,32 @@ code {font-size: .92em}
 #next p {font-size: .95rem}
 #labels {gap: 6px;flex-wrap: wrap;padding: 0;margin-top: 12px;list-style: none;font-size: .9rem}
 #labels li {border-radius: 5px;padding: 5px 10px;white-space: pre-wrap;background: #eef3ff;color: #183d9c;max-width: 100%}
+.pickLine:not([hidden]) {display: flex;gap: 10px 18px;align-items: center;flex-wrap: wrap;margin-top: 16px}
+.pickLine button {min-height: 44px;padding: 8px 16px;font-size: .95rem}
+.pickLine a {display: inline-flex;align-items: center;min-height: 44px}
+#guide {padding: 8px 15px;border-radius: 8px;background: #eef3ff}
+#guide:hover {background: #e2ebff}
+#guideNote {flex: 1 1 260px;font-size: .9rem;color: var(--muted);text-wrap: pretty}
+#next #scope {margin: 0;flex: 1 1 220px;font-size: .9rem}
+#matches {margin-top: 20px;border-left: 2px solid var(--blue);padding-left: 16px}
+#count {font-size: 1.26rem;scroll-margin: 28px}
+#count:focus-visible {outline: none;color: var(--blue);text-decoration: underline;text-underline-offset: 4px}
+#matches #claims {color: var(--ink);font-weight: 550}
+#matches ul {display: flex;flex-wrap: wrap;list-style: none;gap: 6px;margin-top: 12px;padding: 0}
+#matches ul:empty {display: none}
+#matches li a {display: grid;place-items: center;min-width: 52px;min-height: 44px;padding: 0 12px;border-radius: 7px;border: 1px solid #bfcae3;font-variant-numeric: tabular-nums}
+#matches li a:hover {background: #eef3ff}
+#more {border: 0;padding: 0}
+#more summary {padding: 12px 0;color: var(--blue)}
+#others {margin-top: 0}
+#manual {width: 100%;margin-top: 12px;font: inherit;border: 1px solid #a6adbc;border-radius: 7px;padding: 8px;resize: vertical}
+#copy[aria-disabled] {cursor: wait;background: var(--muted)}
+#next #copied:empty {margin-top: 0}
+@media(max-width: 420px) {
+  #matches {padding-left: 10px}
+  #transfer .pickLine {gap: 6px 14px}
+  #copy {padding-inline: 10px}
+}
 #actions {margin-top: 16px;flex-wrap: wrap;gap: 0 22px}
 aside a,#actions a {display: inline-flex;gap: 6px;align-items: center;font-size: .94rem;min-height: 44px}
 #stamp {font-size: .82rem}

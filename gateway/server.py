@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import socketserver
+import stat
 import struct
 import subprocess
 import sys
@@ -27,6 +28,17 @@ ASSETS = {"/index.html": "text/html", "/styles.css": "text/css", "/app.js": "tex
           "/work.html": "text/html", "/work.css": "text/css", "/work.js": "text/javascript",
           "/choice.js": "text/javascript",
           "/work-sample.json": "application/json"}
+CODEX_ASSETS = {
+    "/openpool.svg": "image/svg+xml",
+    "/codex/index.html": "text/html",
+    "/codex/budget.js": "text/javascript",
+    "/codex/choice.js": "text/javascript",
+    "/codex/receipt.js": "text/javascript",
+    "/codex/reset.js": "text/javascript",
+    "/codex/choice.css": "text/css",
+    "/codex/receipt.css": "text/css",
+    "/codex/reset.css": "text/css",
+}
 PREVIEW = "/studio/preview"
 FIND = "/studio/find"
 POST_ONLY = ("/v1/check", PREVIEW, FIND)
@@ -491,6 +503,55 @@ def listing_file(directory, slug):
         return dict(data, blob=row[0], available=None if numbers is None else len(numbers))
 
 
+def codex_assets(site, studio):
+    """Mount exactly one complete optional reset planner. Never open a request path."""
+    root = site.parent / "website"
+    nav = b'<nav aria-label="Studio">'
+    link = b'<a class="reset-nav" href="/codex/index.html">Codex reset</a>'
+    screens = ("/index.html", "/work.html")
+    if site.name != "site" or any(studio[name][1].count(nav) != 1 for name in screens):
+        return {}
+
+    def linked(info):
+        return getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+
+    assets = {}
+    try:
+        for folder in (root, root / "codex"):
+            info = folder.lstat()
+            if not stat.S_ISDIR(info.st_mode) or linked(info):
+                return {}
+        for path, mime in CODEX_ASSETS.items():
+            file = root / path[1:]
+            info = file.lstat()
+            if (not stat.S_ISREG(info.st_mode) or linked(info) or info.st_nlink != 1
+                    or not 0 < info.st_size <= 2**20):
+                return {}
+            with file.open("rb") as stream:
+                if not os.path.samestat(info, os.fstat(stream.fileno())):
+                    return {}
+                data = stream.read(2**20 + 1)
+            if len(data) != info.st_size:
+                return {}
+            if path == "/codex/index.html":
+                home = b'href="../index.html"'
+                if data.count(home) != 1 or data.count(b"<head>") != 1:
+                    return {}
+                data = data.replace(home, b'href="/index.html"')
+                # Complement the common response policy even for a reset template
+                # that doesn't supply its own connection restriction yet.
+                if b"connect-src 'none'" not in data.partition(b"</head>")[0]:
+                    data = data.replace(b"<head>", b"""<head>
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'">""")
+            assets[path] = (mime + "; charset=utf-8", data)
+    except OSError:
+        return {}
+    for name in screens:
+        mime, data = studio[name]
+        assets[name] = (mime, data.replace(nav, nav + b"\n    " + link))
+    return assets
+
+
 class Gateway:
     def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None, batch=None,
                  allow_find=False):
@@ -514,6 +575,7 @@ class Gateway:
             if not data or len(data) > 2**20:
                 raise ValueError("Invalid asset length")
             self.assets[path] = (mime + "; charset=utf-8", data)
+        self.assets.update(codex_assets(site, self.assets))
 
     def find_owner(self, kind, owner):
         # Under busy. Limit all tabs and all owners together, counting failed reads too.

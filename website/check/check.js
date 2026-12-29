@@ -8,6 +8,9 @@
   const maxFile = 65536;
   const kib = 1024;
   const $ = id => document.getElementById(id);
+  // The invitation page shares the verifier but owns its own Copy button.
+  const picks = $("matches");
+  const guide = $("guide");
   const object = v => v !== null && typeof v === "object" && !Array.isArray(v);
   const positive = n => Number.isSafeInteger(n) && n > 0;
   const ascii = s => typeof s === "string" && !/[^ -~]/.test(s);
@@ -25,7 +28,7 @@
 
   // Count decoded object keys against the original separators. JSON.parse alone
   // silently discards duplicate keys, including ones spelled with escapes.
-  function decode(bytes) {
+  function decode(bytes, page = false) {
     const raw = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(bytes);
     let keys = 0;
     const data = JSON.parse(raw, (key, value) => {
@@ -33,7 +36,8 @@
       return value;
     });
     const syntax = raw.replace(/"(?:[^"\\]|\\.)*"/g, " ");
-    requireThat(object(data) && !/\d[.eE]/.test(syntax) && (syntax.match(/:/g) || []).length === keys);
+    requireThat((page ? Array.isArray(data) : object(data)) &&
+      !/\d[.eE]/.test(syntax) && (syntax.match(/:/g) || []).length === keys);
     return data;
   }
 
@@ -80,10 +84,10 @@
     return {id, owner:owner.id, type:owner.type, branch, issues};
   }
 
-  function transport(slug, signal) {
-    let remaining = 2048 * kib, requests = 8, quota = Infinity;
+  function transport(slug, signal, issuePage = false) {
+    let remaining = (issuePage ? 4608 : 2048) * kib, requests = issuePage ? 4 : 8, quota = Infinity;
     const start = performance.now();
-    return async (suffix, limit) => {
+    return async (suffix, limit, page = false) => {
       signal.throwIfAborted();
       requireThat(performance.now() - start < 20000, "timeout");
       requireThat(requests-- > 0);
@@ -125,7 +129,7 @@
         bytes.set(chunk,offset);
         offset += chunk.byteLength;
       }
-      return decode(bytes);
+      return decode(bytes, page);
     };
   }
 
@@ -160,6 +164,10 @@
     if (!file) return {kind:"missing"};
     requireThat(file.type === "blob" && file.mode === "100644", "layout");
     requireThat(positive(file.size) && file.size <= maxFile, "size");
+    return {...await readBlob(get,file,personal), file:{sha:file.sha,size:file.size}};
+  }
+
+  async function readBlob(get, file, personal) {
     const blob = await get("/git/blobs/" + file.sha, 128 * kib);
     requireThat(blob.sha === file.sha && blob.size === file.size && blob.encoding === "base64" &&
       typeof blob.content === "string" && blob.content.length <= 100000);
@@ -177,25 +185,75 @@
     return policy(bytes,personal);
   }
 
+  async function head(get, branch) {
+    const ref = await get("/git/ref/heads/" + branch,8*kib);
+    requireThat(ref.ref === "refs/heads/" + branch && ref.object?.type === "commit");
+    return sha(ref.object.sha);
+  }
+
+  async function verify(get, slug, meta, pin) {
+    requireThat(await head(get,meta.branch) === pin &&
+      JSON.stringify(metadata(await get("",128*kib),slug)) === JSON.stringify(meta),"changed");
+  }
+
   async function inspect(slug, signal) {
     requireThat(globalThis.crypto?.subtle, "browser");
     const get = transport(slug,signal);
-    const identify = async () => metadata(await get("",128*kib),slug);
-    const meta = await identify();
-    const head = async () => {
-      const ref = await get("/git/ref/heads/" + meta.branch,8*kib);
-      requireThat(ref.ref === "refs/heads/" + meta.branch && ref.object?.type === "commit");
-      return sha(ref.object.sha);
-    };
-    const pin = await head();
+    const meta = metadata(await get("",128*kib),slug);
+    const pin = await head(get,meta.branch);
     const [owner,repo] = slug.split("/");
     const result = await readFile(get,pin,owner === repo && meta.type === "User");
-    requireThat(await head() === pin && JSON.stringify(await identify()) === JSON.stringify(meta),"changed");
-    return {...result, branch:meta.branch, issues:meta.issues, pin};
+    await verify(get,slug,meta,pin);
+    return {...result, slug, meta, branch:meta.branch, issues:meta.issues, pin};
+  }
+
+  // Match the studio's simple label policy. These case folds can produce ASCII.
+  const folds = {"ß":"ss","ſ":"s","ﬀ":"ff","ﬁ":"fi","ﬂ":"fl","ﬃ":"ffi","ﬄ":"ffl","ﬅ":"st","ﬆ":"st"};
+  function candidates(rows, slug, labels) {
+    requireThat(rows.length <= 100);
+    const wanted = new Set(labels.map(s => s.toLowerCase()));
+    const seen = new Set(), ids = new Set(), numbers = [];
+    let pulls = 0, locked = 0, assigned = 0, unlabelled = 0;
+    const same = (value,expected) => ascii(value) && value.toLowerCase() === expected;
+    for (const row of rows) {
+      requireThat(object(row) && same(row.repository_url,api+slug) &&
+        positive(row.number) && !seen.has(row.number) && row.state === "open" &&
+        typeof row.locked === "boolean" && Array.isArray(row.assignees) && Array.isArray(row.labels) &&
+        (!("id" in row) || (positive(row.id) && !ids.has(row.id))) &&
+        (!("updated_at" in row) || typeof row.updated_at === "string") &&
+        (!("url" in row) || same(row.url,api+slug+"/issues/"+row.number)));
+      seen.add(row.number);
+      if ("id" in row) ids.add(row.id);
+      const names = row.labels.map(l => l?.name);
+      requireThat(names.every(n => typeof n === "string" && n) && names.length === new Set(names).size);
+      // Classify each exclusion once, even if a pull request also has an assignee.
+      if ("pull_request" in row) { pulls++; continue; }
+      if (row.locked) { locked++; continue; }
+      if (row.assignee != null || row.assignees.length) { assigned++; continue; }
+      requireThat(!("html_url" in row) || same(row.html_url,git+slug+"/issues/"+row.number));
+      if (names.some(n => wanted.has(n.toLowerCase().replace(/[ßſﬀ-ﬆ]/g,c => folds[c])))) {
+        requireThat(row.number < 1e10); // Plan accepts at most ten digits.
+        numbers.push(row.number);
+      } else unlabelled++;
+    }
+    return {numbers, total:rows.length, pulls, locked, assigned, unlabelled};
+  }
+
+  async function lookup({slug,meta,pin,file,labels}, signal) {
+    const get = transport(slug,signal,true);
+    const result = candidates(await get("/issues?state=open&sort=created&direction=desc&per_page=100",
+      4096*kib,true),slug,labels);
+    // The unchanged commit pins both trees. Verify the blob and policy again,
+    // then require the same head, branch, owner, project and Issues setting.
+    const fresh = await readBlob(get,file,false);
+    requireThat(fresh.kind === "active" && JSON.stringify(fresh.labels) === JSON.stringify(labels),"changed");
+    await verify(get,slug,meta,pin);
+    return result;
   }
 
   const messages = {
-    active:["Valid project opt-in", "The public file is active. This check does not register the project or verify claims, availability or permission."],
+    active:["Valid project opt-in", "The file is active. This check does not register the project or grant permission."],
+    failed:["Issue check stopped", "Couldn’t verify the issue page and project together. Check the file again before looking for issues."],
     missing:["File missing", "The default branch has no "+path+". If you maintain this project, add the file on GitHub, then check again."],
     disabled:["Project opted out", "The file sets enabled to false. Respect the maintainer’s choice."],
     profile:["Profile file only", "This personal profile file requests credit. It does not opt the project in or confirm any credited work."],
@@ -227,6 +285,27 @@
     $("actions").append(link);
   }
 
+  function hideGuide() {
+    if (!guide) return;
+    $("guided").hidden = true;
+    guide.removeAttribute("href");
+  }
+
+  function showGuide({kind,slug,labels,issues,pin}) {
+    // Run and Join accept a public slug only. Neither receives a previous decision.
+    if (!guide || !pin || /(?:^|\/)(?:sk-|gh[pousr]_|github_pat_|xoxb-)/.test(slug)) return;
+    const missing = kind === "missing";
+    if (!missing && !(kind === "active" && issues &&
+        labels.length === 1 && labels[0] === "openpool: readme")) return;
+    guide.href = (missing ? "../join/index.html#" : "../run/index.html#") + slug;
+    guide.textContent = missing ? "Invite a README fix →" : "Check README links →";
+    $("guideNote").textContent = missing ?
+      "Maintainers can prepare the file and label for review. " +
+        (issues ? "Nothing is posted." : "GitHub Issues is currently off.") :
+      "Choose “Find a fix” to recheck the branch and rule, then look for an open, unlocked, unassigned issue with this label.";
+    $("guided").hidden = false;
+  }
+
   function display(slug, result) {
     const {kind,pin,branch,labels,issues} = result;
     const [title,reason] = messages[kind];
@@ -237,6 +316,7 @@
     $("stamp").textContent = pin ? "Checked "+path+" on "+branch+" · Commit "+pin.slice(0,12) : "";
     if (kind === "active") {
       if (issues) {
+        if (picks) consent = result;
         $("next").hidden = false;
         for (const label of labels) {
           const item = document.createElement("li");
@@ -258,6 +338,7 @@
     } else if (location.protocol === "file:" && (kind === "network" || kind === "browser")) {
       $("reason").textContent += " Local files may be blocked. Use the HTTPS site or inspect "+path+" on GitHub.";
     }
+    showGuide(result);
     $("result").hidden = false;
     if (document.activeElement === $("url") || document.activeElement === $("submit")) {
       $("verdict").focus();
@@ -267,19 +348,69 @@
     }
   }
 
-  let task, expiry, checkedAt;
+  function showMatches(slug, {numbers,total,pulls,locked,assigned,unlabelled}) {
+    const count = numbers.length, issues = total - pulls;
+    const plural = (n, word) => n+" "+word+(n === 1 ? "" : "s");
+    const skipped = [];
+    if (pulls) skipped.push(plural(pulls,"pull request"));
+    if (locked) skipped.push(plural(locked,"locked issue"));
+    if (assigned) skipped.push(plural(assigned,"assigned issue"));
+    if (unlabelled) skipped.push(plural(unlabelled,"issue")+" without a matching label");
+    $("count").textContent = count ? plural(count,"matching issue") :
+      issues ? "No matches on this page" : "No open issues on this page";
+    const detail = !issues && pulls ?
+      "GitHub returned "+plural(pulls,"pull request")+" and no issues." :
+      !total ? "GitHub returned no open issues or pull requests." :
+      "Checked "+total+" open "+(total === 1 ? "item" : "items")+", newest first."+
+        (skipped.length ? " Skipped "+skipped.join(", ")+"." : "");
+    $("coverage").textContent = detail+(total === 100 ? " Older issues may be missing." : "");
+    $("claims").textContent = count ? "Claims unknown. Check with the maintainer before starting." :
+      "Maintainers can invite help by adding one of the labels above to an open, unlocked and unassigned issue.";
+    copyLinks = numbers.slice(0,10).map(n => git+slug+"/issues/"+n);
+    for (const [index,n] of numbers.entries()) {
+      const item = document.createElement("li"), link = document.createElement("a");
+      link.href = git+slug+"/issues/"+n;
+      link.textContent = "#"+n;
+      link.setAttribute("aria-label","View issue "+n+" on GitHub");
+      link.rel = "noreferrer noopener";
+      item.append(link);
+      (index < 10 ? $("first") : $("others")).append(item);
+    }
+    $("more").hidden = count <= 10;
+    $("rest").textContent = count > 10 ? "Show "+(count-10)+" more" : "";
+    $("copy").textContent = count > 10 ? "Copy first 10 links" : "Copy issue links";
+    $("transfer").hidden = !count;
+    picks.hidden = false;
+    $("find").parentElement.hidden = true;
+    $("count").focus();
+  }
+
+  let task, expiry, checkedAt, consent, copyLinks = [];
   function stop() {
     task?.abort();
     task = null;
+    if (picks) $("find").textContent = "Find issues";
     $("submit").textContent = "Check file";
     $("status").className = "";
     $("status").textContent = "";
   }
+  function clearMatches() {
+    consent = null;
+    picks.hidden = $("more").hidden = $("transfer").hidden = $("manual").hidden = true;
+    copyLinks = [];
+    $("copy").removeAttribute("aria-disabled");
+    $("more").open = $("find").parentElement.hidden = false;
+    $("manual").value = "";
+    for (const id of ["first","others","count","coverage","rest","copied"]) $(id).replaceChildren();
+  }
   function clear() {
     stop();
+    hideGuide();
+    if (picks) clearMatches();
     checkedAt = null;
     clearTimeout(expiry);
     $("result").hidden = $("next").hidden = true;
+    delete $("result").dataset.state;
     $("starter").hidden = false;
     $("url").removeAttribute("aria-invalid");
     for (const id of ["labels","actions","slug","verdict","reason","stamp","error"]) $(id).replaceChildren();
@@ -302,12 +433,105 @@
     $("url").value = slug && hint.toLowerCase() === slug ? git+slug : "";
   }
   $("url").addEventListener("input",clear);
+  function trusted(event) {
+    return event.isTrusted && !document.hidden && (!navigator.userActivation || navigator.userActivation.isActive);
+  }
+  function current(snapshot) {
+    expire();
+    if (!snapshot || consent !== snapshot) return false;
+    if (document.hidden || repository($("url").value) !== snapshot.slug) {
+      clear();
+      return false;
+    }
+    return true;
+  }
+
+  if (picks) {
+    // After sleep, a link activation can run before the overdue expiry timer.
+    for (const name of ["click","auxclick","contextmenu","dragstart"]) {
+      guide?.addEventListener(name,event => {
+        expire();
+        if (!checkedAt || task || !event.isTrusted) event.preventDefault();
+        if (checkedAt && (document.hidden || repository($("url").value) !== $("slug").textContent)) {
+          event.preventDefault();
+          clear();
+        }
+      });
+      picks.addEventListener(name,event => {
+        if (!current(consent)) event.preventDefault();
+      },true);
+    }
+
+    $("find").addEventListener("click",async event => {
+      const snapshot = consent;
+      if (!trusted(event) || !current(snapshot) || !picks.hidden) return;
+      if (task) {
+        clear();
+        $("status").textContent = "Issue check cancelled. Check the file again to start over.";
+        $("submit").focus();
+        return;
+      }
+      const run = task = new AbortController();
+      const timer = setTimeout(()=>run.abort(),20000);
+      const start = performance.now(), wall = Date.now();
+      hideGuide();
+      $("find").textContent = "Cancel";
+      $("status").textContent = "Reading one issue page and rechecking the project…";
+      let result, reason;
+      try {
+        result = await lookup(snapshot,run.signal);
+      } catch (e) {
+        reason = e instanceof Stop && ["changed","limited","large","timeout"].includes(e.message) ?
+          e.message : "failed";
+      } finally {
+        clearTimeout(timer);
+      }
+      if (task !== run || !current(snapshot)) return;
+      if (run.signal.aborted || performance.now()-start >= 20000 ||
+          Date.now()-wall >= 20000 || Date.now()<wall) reason = "timeout";
+      stop();
+      if (reason) {
+        clear();
+        $("starter").hidden = true;
+        $("submit").focus({preventScroll:true});
+        display(snapshot.slug,{kind:reason});
+        return;
+      }
+      showGuide(snapshot);
+      showMatches(snapshot.slug,result);
+    });
+
+    $("copy").addEventListener("click",async event => {
+      const snapshot = consent;
+      if (!trusted(event) || !current(snapshot) || !copyLinks.length || $("copy").hasAttribute("aria-disabled")) return;
+      const links = copyLinks;
+      $("copy").setAttribute("aria-disabled","true");
+      $("manual").hidden = true;
+      $("copied").textContent = "";
+      try {
+        await navigator.clipboard.writeText(links.join("\n"));
+        if (current(snapshot)) $("copied").textContent =
+          (links.length === 1 ? "Link copied." : links.length+" links copied.")+" Paste into Issue links in Plan.";
+      } catch {
+        if (!current(snapshot)) return;
+        $("copied").textContent = "Select and copy these links, then paste them into Plan.";
+        $("manual").value = links.join("\n");
+        $("manual").hidden = false;
+        $("manual").focus();
+        $("manual").select();
+        $("manual").scrollTop = 0;
+      } finally {
+        if (consent === snapshot) $("copy").removeAttribute("aria-disabled");
+      }
+    });
+  }
+
   // Native Enter activates the submit button. Disallow script-only submissions.
   $("form").addEventListener("submit",event => event.preventDefault());
   $("submit").addEventListener("click",async event => {
     event.preventDefault();
-    if (!event.isTrusted || document.hidden || (navigator.userActivation && !navigator.userActivation.isActive)) return;
-    if (task) {
+    if (!trusted(event)) return;
+    if (task && !consent) {
       clear();
       $("status").textContent = "Check cancelled.";
       return;
@@ -350,7 +574,7 @@
   window.addEventListener("hashchange",prefill);
   window.addEventListener("pagehide",clear);
   document.addEventListener("visibilitychange",() => {
-    if (document.hidden && task) clear();
+    if (document.hidden && (picks || task)) clear();
     else expire();
   });
   prefill();

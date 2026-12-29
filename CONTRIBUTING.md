@@ -5,6 +5,8 @@ Use Python 3.11 or later and install the card renderer as described in the [quic
 ```sh
 python -B -m unittest discover -s tests
 python -B tools/test_build_site.py
+python -B tools/test_build_vercel.py
+node --test tests/*.test.cjs
 python -B examples/try/test_try.py
 python -I -B -S examples/host/test_calls.py
 python -B start.py --check
@@ -22,7 +24,13 @@ The repository-level tests use synthetic GitHub responses and inert archives. Th
 
 ### Optional browser checks
 
-With a recent Playwright Python release supporting WebSocket routing and Google Chrome, run `python -B gateway/check_site.py`. It builds a temporary static export, walks the seven-page experience on disk and under a nested HTTP path, simulates the GitHub responses and checks invitation and policy ZIPs. Run `python -B gateway/check_impact.py` for additional label comparison cases.
+With a recent Playwright Python release supporting WebSocket routing and Google Chrome, run `python -B gateway/check_site.py`. It builds a temporary static export, walks all eleven pages on disk and under a nested HTTP path, simulates the GitHub responses and checks invitation and policy ZIPs. Run `python -B gateway/check_impact.py` for additional label comparison cases.
+
+Use these focused checks from the repository root. They use simulated GitHub reads.
+
+- `python -B gateway/check_run.py` checks the guided README review and download.
+- `python -B gateway/check_rule_scope.py` compares discovery and repair rules, including explicit opt-outs.
+- `python -B gateway/check_picks.py` checks issue selection.
 
 With the Python `playwright` package and Google Chrome installed, run `python -B gateway/check_work.py` from the repository root. This starts a temporary sample server on loopback, intercepts the clipboard and blocks off-site requests. It tests local budget combinations, the separate check for a picked issue, a local chat reply, stale and malformed replies, policy download and restoring only one confirmed rating. No model or account is required.
 

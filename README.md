@@ -1,28 +1,47 @@
 # OpenPool
 
-Turn spare coding allowance into an open-source contribution. Keep a reserve, compare issues from projects you trust and choose one yourself or ask your coding agent to pick.
+**Before your weekly Codex reset, decide how much allowance to keep and find a contribution you can review.** With 19% left, you could offer 14 percentage points to open source and keep 5 for yourself. The planner uses the percentages you enter. It never converts them to tokens or money.
 
-**[Download the ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** · [Add your project](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
+**[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** · [Invite a fix](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
 
-Extract the ZIP and open `website/index.html` in a browser. **No install or signup.** Drag the divider to keep 1,250 of the 4,000 example tokens. Choose **Compare combinations with this reserve** to take the same five issues into the planner.
+Extract the whole ZIP and open **`website/index.html`** in your browser. Choose **Try a fix** to see two broken README links repaired in a fictional project. Review the diff and save an example patch. It works offline without an account, terminal or install.
 
-![OpenPool with a 1,000-token reserve and four of five sample issues within budget](docs/media/home.png)
+![OpenPool home with a weekly allowance example and a link to try a README fix](docs/media/home.png)
 
-| I want to… | Start here |
+## Make a contribution
+
+| From the home page | What happens |
 | --- | --- |
-| Plan real work | Choose **Plan a contribution**. Paste up to ten public GitHub issue links, one per line. Add an estimate after each link. The planner works locally without fetching the issues. |
-| Join as a maintainer | Choose **Set up a project** and compare labels. Commit one [small file](#add-a-project) on your default branch. |
-| Find a project | Enter `owner/repo` under **Find a project**. Select **Check file** to verify its public opt-in on GitHub. Try `rowkavdev/openpool`. |
-| Invite contributors | Use **README cards** to download a light and dark invitation with Markdown. For issue counts, contributor cards or different sizes, use the [studio](#try-the-studio). |
-| Connect a coding agent | [Try a reply offline](examples/try/README.md), [choose in a chat](docs/work.md#try-a-coding-chat) or use the optional [MCP integration](integrations/planner_mcp/README.md). |
+| **Enter a project** | Enter `owner/repo` and choose **Find a fix**. OpenPool checks the public rule and an eligible issue, then shows a proposed change to `README.md`. |
+| **Enter a project → Pick for me** | List two or three projects you trust. Rank by project order, changed lines, links fixed or issue age. Choose **Check and review** to verify the winner again. |
+| **Plan with my limits** | Enter your weekly reading and reset time, plus your five-hour limit if present. Choose how much to offer from each window. Review issue links and record actual tokens after a separate Codex turn. |
+| **Find a project** | Check a public repository’s general OpenPool listing. A listing alone cannot enable README repairs. |
+| **README cards** | Download light and dark invitations with Markdown. The [studio](#try-the-studio) adds issue counts, contributor cards and more sizes. |
 
-OpenPool suggests work for review. It cannot spend or transfer your allowance, run repository commands, claim an issue or submit a pull request. Estimates can be wrong. Recheck the issue and follow the maintainer’s contribution rules.
+The README rule runs in your browser and uses **zero model tokens**. A real project check uses up to ten anonymous GitHub reads. A three-project comparison plus final review uses up to 40. GitHub limits apply separately from Codex. You decide whether to save a patch and submit a pull request. The browser cannot claim an issue, spend your allowance or stop a running turn.
 
-[Work](docs/work.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
+[Walk through a contribution](docs/contribute.md) · [Plan around a reset](#set-aside-capacity-before-a-reset) · [Understand the safety model](SECURITY.md)
 
 ## Add a project
 
-Commit [.github/openpool.json](.github/openpool.json) on the default branch of a public GitHub repository.
+Choose **Invite a fix** on the home page or open `website/join/index.html`.
+
+1. Enter `owner/repo`. Choose **Review file on GitHub**. Check any existing rules before saving `.github/openpool.json` on the default branch.
+2. Create the label `openpool: readme` and apply it to one open, unlocked, unassigned issue inviting README link repairs.
+3. Choose **Open contributor view → Find a fix** to check the result. A valid invitation can have no links to fix.
+
+Use this exact rule for the guided path.
+
+```json
+{"openpool":1,"labels":["openpool: readme"]}
+```
+
+Keep the eligibility label under maintainer control. The [optional visitor form](docs/contribute.md#invite-reports) uses `openpool: request` for triage. Remove the eligibility label from an issue to withdraw it. Remove the file or set `"enabled":false` to pause the project. Existing downloads remain with their owners.
+
+<details>
+<summary>List a project in the general directory or choose other issue labels</summary>
+
+For broader planning, a project can use the [general configuration](.github/openpool.json) instead. This enables the directory’s default labels. The guided README rule requires the dedicated configuration above.
 
 ```json
 {"openpool":1}
@@ -36,15 +55,17 @@ OpenPool looks for open, unlocked and unassigned issues labelled `good first iss
 
 Open **Which issues would qualify? → Try a sample** in the editor. Changing to the dedicated `agent candidate` label adds issue 43 and drops 41 and 42 in that example. You can [test your own labels](docs/directory.md#preview-issue-labels) against one saved page of public issues.
 
-To generate this file, open the offline editor or choose **Explore → Set up OpenPool** in the studio. Keep the defaults or choose up to eight issue labels. Extract the downloaded ZIP into a fresh folder. Review the file before copying it into your repository. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
+To generate this file, choose **Advanced planning tools → Edit project labels** on the home page or choose **Explore → Set up OpenPool** in the studio. Keep the defaults or choose up to eight issue labels. Extract the downloaded ZIP into a fresh folder. Review the file before copying it into your repository. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
 
-Use **Find a project** on the website to check your public file. A file check does not verify issues. Browsers can block GitHub requests from local files. In that case, use an HTTPS copy of the site or [run the studio](#try-the-studio) in public mode.
+Use **Find a project** on the website to check your public file. The file check and optional issue lookup are separate steps. Browsers can block GitHub requests from local files. In that case, use an HTTPS copy of the site or [run the studio](#try-the-studio) in public mode.
 
 For a searchable local directory, paste the repository URL into a public-mode studio. An operator can also enable [limited automatic discovery](docs/directory.md). If the directory shows zero candidates, open [List an issue](docs/directory.md#list-an-issue) to see which labels qualify. A listing invites review. Maintainers still decide which contributions to accept.
 
 Missing the file? **Set up this project** opens a [step-by-step guide](docs/directory.md#add-the-file-on-github). Copy the path and JSON, review the change on GitHub and return to check it.
 
-To withdraw, remove the file or set `"enabled":false`. Directories must observe that change or expire their snapshots. Previously exported images stay on disk.
+A directory must see a withdrawal or let its snapshot expire. Previously exported images remain on disk.
+
+</details>
 
 ## Try the studio
 
@@ -131,9 +152,15 @@ For a Python integration, [record a finished call](docs/receipts.md) from the fi
 
 ## Set aside capacity before a reset
 
-Open **Limits** in the studio. In the example, 61% used with a 65% ceiling leaves four percentage points for contributions. Change usage to 65% to see the pause. To pause the shortlist too, turn on **Check limits in Work**. This tab uses the readings you enter for up to two minutes or until the first reset. Work starts in tokens-only mode.
+On the home page, choose **Plan with my limits**. Enter the current percentage and local reset time for each limit Codex shows. If you have 19% of the week left and offer 14 points, your stop line is 95% used. Recheck Codex before each new turn. A turn can exceed your target. Stop if the reading is incomplete or Codex asks for paid credits.
+
+Use **Choose an issue** to compare up to ten public issue links across five projects without fetching them. The planner can prepare a request for a separate coding chat. You control any sharing and execution. After work, **Tokens used** records final usage you provide. [See the full workflow](docs/contribute.md#plan-a-codex-turn).
+
+For a token budget alongside a percentage limit, open **Limits** in the studio. In the example, 61% used with a 65% ceiling leaves four percentage points for contributions. Change usage to 65% to see the pause. To pause the shortlist too, turn on **Check limits in Work**. This tab uses the readings you enter for up to two minutes or until the first reset. Work starts in tokens-only mode.
 
 The [optional account check](docs/work.md#plan-around-a-reset) works alongside your token budget. A trusted host must supply the actual meter readings. The MCP adapter stops suggesting issues when either limit is reached or a reading is missing. It cannot halt a running task, enforce a provider limit or predict resets.
+
+The studio’s **Codex reset** link opens the percentage planner when its static assets are present. It does not connect your account.
 
 A host that already receives a complete Codex account reading can use the [optional conversion helper](integrations/codex_meter/README.md). It handles a narrow range of plans and windows. It never contacts your account.
 

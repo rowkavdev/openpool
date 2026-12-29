@@ -17,6 +17,12 @@ python -B -m agentkit.selection < ../examples/selection/public-review.json
 python -B -m unittest discover -s tests -p test_agent_selection.py
 ```
 
+In PowerShell, pipe each fixture to Python. Replace `manual` with `auto`, `agent`, `agent-choice` or `public-review` to try the other examples.
+
+```powershell
+Get-Content -Raw -LiteralPath ../examples/selection/manual.json | python -B -m agentkit.selection
+```
+
 [Manual](../examples/selection/manual.json) requests exactly `example/core#4`. [Auto](../examples/selection/auto.json) ranks it first by need. [Agent](../examples/selection/agent.json) returns a shortlist. The [second step](../examples/selection/agent-choice.json) checks the single returned ID `example/core#6` against a fresh observation ten seconds later. [Public review](../examples/selection/public-review.json) demonstrates an unconfirmed suggestion. All examples are standalone test inputs. Do not reuse their timestamps or approvals.
 
 ## Keep three sources separate

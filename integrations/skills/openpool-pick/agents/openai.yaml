@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenPool Pick"
+  short_description: "Choose one issue from a pasted OpenPool offer"
+  default_prompt: "Use $openpool-pick to review this OpenPool offer for discussion only."

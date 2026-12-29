@@ -188,6 +188,22 @@ class CatalogTests(unittest.TestCase):
                 self.assertNotIn("help wanted",page)
                 self.core["raw"]=None
 
+    def test_cli_withholds_snapshot_if_clock_moves_during_export(self):
+        original = Path.write_bytes
+        for delta in (-1, catalog.TTL):
+            with self.subTest(delta=delta), tempfile.TemporaryDirectory() as root:
+                target = Path(root) / "find"
+                def delay(path, data):
+                    result = original(path, data)
+                    if path.name == "find.js":
+                        self.origin.now += delta
+                    return result
+                with patch.object(Path, "write_bytes", delay), redirect_stderr(io.StringIO()):
+                    status = catalog.main(["--public", "--repo", self.slug, "--out", str(target)],
+                                          get=self.origin, clock=self.origin.clock)
+                self.assertEqual(status, 1)
+                self.assertFalse(target.exists())
+
     def test_renderer_refuses_injection(self):
         with tempfile.TemporaryDirectory() as root,self.assertRaises(catalog.Refusal):
             catalog.export(Path(root)/"bad",[self.origin.now,["example/</template>"]])

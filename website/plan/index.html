@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+  <link rel="icon" type="image/svg+xml" href="../openpool.svg">
   <title>Issue planner · OpenPool</title>
   <link rel="stylesheet" href="plan.css">
+  <script defer src="decision.js"></script>
   <script defer src="plan.js"></script>
 </head>
 <body>
@@ -105,28 +107,76 @@
           </div>
           <ol id="chosen" aria-label="Selected issues"></ol>
           <p id="why" class="hint"></p>
-          <button id="ask" type="button" class="outline" aria-haspopup="dialog" hidden>Choose with a chat</button>
+          <button id="ask" type="button" class="primary" aria-controls="chat" aria-haspopup="dialog" hidden>Choose one issue →</button>
           <p id="expired" role="status" class="hint"></p>
         </div>
         <p class="note">Estimates only. This page cannot check availability, approve work or enforce limits. <a href="../index.html#studio">Use the studio</a> to check projects and review consent before starting.</p>
       </aside>
     </div>
   </main>
-  <dialog id="chat" aria-labelledby="chatTitle" aria-describedby="notice">
+  <dialog id="chat" aria-labelledby="chatTitle">
     <div class="line">
-      <h2 id="chatTitle">Ask a chat to choose one</h2>
-      <button id="dismiss" type="button" aria-label="Close chat request">×</button>
+      <h2 id="chatTitle" tabindex="-1">Choose one issue</h2>
+      <button id="dismiss" type="button" aria-label="Cancel and close">×</button>
     </div>
-    <p id="notice">Use a trusted coding chat with tools off. Describe the issues that fit individually. Only letters, kinds and sizes go into the request.</p>
-    <div id="options"></div>
-    <label for="request">Exact text to copy</label>
-    <textarea id="request" readonly rows="6" spellcheck="false" autocomplete="off"></textarea>
-    <p class="hint">Match the returned letter here within two minutes. Ignore previous replies. Closing clears this list, but cannot erase a copy already shared. A chat cannot verify or approve work.</p>
-    <p role="status" id="feedback"></p>
-    <div class="actions">
-      <button class="primary" type="button" id="copy">Copy request</button>
-      <button type="button" id="close">Close</button>
-    </div>
+    <p id="warning" role="alert"></p>
+    <section id="choose">
+      <div class="modes" role="group" aria-label="Who chooses?">
+        <button type="button" id="human" aria-pressed="true">I’ll choose</button>
+        <button type="button" id="agent" aria-pressed="false">Ask my agent</button>
+      </div>
+      <p id="scope"></p>
+      <div id="preferences" hidden>
+        <label for="priority">Choose for</label>
+        <select id="priority" autocomplete="off">
+          <option value="balance">Balance impact and cost</option>
+          <option value="impact">Highest impact</option>
+          <option value="small">Smallest change</option>
+          <option value="cost">Lowest token estimate</option>
+        </select>
+        <p id="rule" class="hint"></p>
+        <label class="check"><input id="all" type="checkbox" autocomplete="off"> Include all reviewed options</label>
+      </div>
+      <div id="options"></div>
+      <div id="prepareBox" hidden>
+        <p id="disclosure" class="hint"></p>
+        <button id="prepare" type="button" class="primary">Review request</button>
+      </div>
+    </section>
+    <section id="exchange" hidden>
+      <div class="line brief"><strong id="shared"></strong><span id="timer"></span></div>
+      <p>Use a trusted chat with tools off. Only the text below is copied. Project names, links and your balance stay here.</p>
+      <label for="request">1. Copy this request</label>
+      <textarea id="request" readonly rows="7" spellcheck="false" autocomplete="off"></textarea>
+      <div class="actions">
+        <button class="primary" type="button" id="copy">Copy request</button>
+        <span role="status" id="feedback"></span>
+      </div>
+      <label for="reply">2. Paste the JSON reply</label>
+      <textarea id="reply" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="once" placeholder="Paste the single object here"></textarea>
+      <p class="hint" id="once">One attempt, even if the reply is invalid. This page checks your list only. It cannot verify who replied or restrict an agent’s tools.</p>
+      <div class="actions">
+        <button type="button" id="back">Edit choices</button>
+        <button type="button" id="verify" class="primary" disabled>Preview choice</button>
+      </div>
+    </section>
+    <section id="decision" hidden>
+      <div class="line"><span id="outcome"></span><span id="until"></span></div>
+      <strong id="issue"></strong>
+      <p id="match"></p>
+      <p id="estimate"></p>
+      <div id="source" hidden>
+        <label for="original">Your issue link</label>
+        <textarea id="original" rows="2" readonly spellcheck="false" autocomplete="off"></textarea>
+        <div class="actions">
+          <button type="button" id="copyLink" class="outline">Copy issue link</button>
+          <a id="project" target="_blank" rel="noopener noreferrer">Check project ↗</a>
+        </div>
+        <p id="linkStatus" role="status"></p>
+      </div>
+      <p class="hint">Review the original issue, availability and maintainer permission before doing anything. No work is approved or assigned. Your plan hasn’t changed.</p>
+      <button type="button" id="again" class="outline">Back to choices</button>
+    </section>
   </dialog>
   <dialog id="confirm" aria-labelledby="clearTitle">
     <h2 id="clearTitle">Clear this plan?</h2>

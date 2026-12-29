@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <link rel="icon" type="image/svg+xml" href="../openpool.svg">
+  <title>Review a contribution · OpenPool</title>
+  <link rel="stylesheet" href="run.css">
+  <script defer src="read.js"></script>
+  <script defer src="repair.js"></script>
+  <script defer src="diff.js"></script>
+  <script defer src="log.js"></script>
+  <script defer src="choose.js"></script>
+  <script defer src="attempts.js"></script>
+  <script defer src="submit.js"></script>
+  <script defer src="run.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to project</a>
+  <header>
+    <a href="../index.html" class="brand"><img width="34" height="34" src="../openpool.svg" alt="">OpenPool</a>
+    <nav><a href="../codex/index.html">Codex limits</a><a href="../join/index.html">For maintainers <span aria-hidden="true">→</span></a></nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript>Enable JavaScript to check projects and prepare a change.</noscript>
+    <section id="intro">
+      <h1>Fix a <em>README.</em></h1>
+      <p class="lead">Give OpenPool a project. It will find a labelled issue and fix broken links to local documentation.</p>
+      <div id="modes" role="group" aria-label="Project selection">
+        <button type="button" id="single" aria-pressed="true">One project</button>
+        <button type="button" id="multi" aria-pressed="false">Pick for me</button>
+      </div>
+      <form id="start" autocomplete="off">
+        <label for="repo">Public GitHub repository</label>
+        <div class="row">
+          <input id="repo" placeholder="owner/repo or GitHub URL" autocapitalize="none" spellcheck="false" autocomplete="off" aria-describedby="why invalid">
+          <button id="run" type="submit" disabled>Find a fix <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="invalid" role="alert"></p>
+        <p id="why">Up to 10 anonymous reads on GitHub. No login, commands or repository writes.</p>
+      </form>
+      <button id="sample" class="ghost" type="button">Try an example offline <span aria-hidden="true">→</span></button>
+      <section id="shortlist" aria-label="Choose a trusted project" hidden>
+        <fieldset id="entries">
+          <label for="projects">Projects you trust</label>
+          <textarea id="projects" rows="3" placeholder="owner/repo&#10;another/project" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="560" aria-describedby="list-error count-note"></textarea>
+          <p id="list-error" role="alert"></p>
+          <p class="muted" id="count-note">Enter two or three public GitHub projects, one per line. Only these projects are checked.</p>
+          <div class="sort-row">
+            <label for="order">What to try first</label>
+            <select id="order" autocomplete="off">
+              <option value="trusted-first">My list order</option>
+              <option value="smallest-first">Fewest lines changed</option>
+              <option value="biggest-first">Most lines changed</option>
+              <option value="biggest-impact">Most links fixed</option>
+              <option value="oldest-first">Oldest eligible issue</option>
+            </select>
+          </div>
+          <details id="previous">
+            <summary>Skip fixes I’ve already exported</summary>
+            <p class="muted">Patches saved in this tab are skipped automatically. To skip older issues, add up to ten real activity records. They stay in this tab and can only exclude issues.</p>
+            <div class="between">
+              <input type="file" id="history" aria-label="Add OpenPool activity records" multiple accept=".json,application/json">
+              <button type="button" class="ghost" id="forget">Clear imports</button>
+            </div>
+            <p class="muted" id="import-result" role="status"></p>
+          </details>
+          <div class="list-actions">
+            <button id="choose" type="button">Pick for me →</button>
+            <button id="short-example" type="button" class="ghost">Try three examples offline →</button>
+          </div>
+          <p class="muted">Up to 10 anonymous GitHub reads per project. No sign-in, model calls or repository writes.</p>
+        </fieldset>
+        <div id="lineup" hidden>
+          <div class="between">
+            <h2 id="chosen" tabindex="-1" aria-live="polite"></h2>
+            <button id="cancel-list" type="button" class="ghost">Cancel</button>
+          </div>
+          <p id="why-chosen"></p>
+          <ol id="choices"></ol>
+          <p id="list-record" class="muted" role="status"></p>
+          <div class="list-actions">
+            <button type="button" id="review-pick">Check and review →</button>
+            <button type="button" id="save-list" class="ghost">Save checks ↓</button>
+          </div>
+          <p id="recheck" class="muted"></p>
+        </div>
+      </section>
+      <div class="facts">
+        <div><h2>One rule</h2><p>Only projects that opt in to <code>openpool: readme</code> and apply the same label to an eligible issue qualify here.</p></div>
+        <div><h2>One file</h2><p>OpenPool checks the spelling of local links in <code>README.md</code> against files at one commit. You decide whether to save the patch.</p></div>
+      </div>
+      <p class="cost">This rule runs in your browser and uses no Codex allowance. You can also <a href="../codex/index.html">plan a Codex contribution</a>.</p>
+    </section>
+    <section id="review" aria-labelledby="result" hidden>
+      <div class="between before"><span id="kind"></span><button id="back" type="button" class="ghost">Change project</button></div>
+      <h1 id="result" tabindex="-1">Checking project</h1>
+      <p id="summary" class="lead" aria-live="polite"></p>
+      <div id="progress" hidden>
+        <progress id="reads" value="0" max="10" aria-label="Public checks"></progress>
+        <button id="cancel" type="button" class="ghost">Cancel</button>
+      </div>
+      <div id="issue" hidden>
+        <div class="between issue-line">
+          <strong id="project"></strong><span class="label">openpool: readme</span>
+        </div>
+        <p id="head"></p>
+        <div class="compare">
+          <div class="between change-file"><strong>README.md</strong><span id="n-edits"></span></div>
+          <div id="edits"></div>
+        </div>
+        <div class="between actions">
+          <button id="patch" type="button">Save patch <span aria-hidden="true">↓</span></button>
+          <a id="on-github" rel="noreferrer noopener" target="_blank" hidden>Check issue on GitHub ↗</a>
+        </div>
+        <p class="muted" id="validity"></p>
+        <p id="notice" role="status"></p>
+        <details id="handoff" hidden>
+          <summary>Prepare a pull request</summary>
+          <p><a id="checked-readme" target="_blank" rel="noopener noreferrer">View checked README ↗</a>
+            and confirm the default branch still points to this commit. Recheck the project rule and make sure the issue is still open, unlocked, labelled and unassigned.</p>
+          <p>Apply the patch on a new branch or fork. Review the diff before submitting it on GitHub.</p>
+          <div class="pr-row">
+            <p id="pr-title"></p>
+            <button id="copy-title" type="button" class="ghost" aria-describedby="pr-title">Copy title</button>
+          </div>
+          <div class="pr-row">
+            <p id="pr-body"></p>
+            <button id="copy-body" type="button" class="ghost" aria-describedby="pr-body">Copy description</button>
+          </div>
+          <p id="copy-status" class="muted" role="status"></p>
+        </details>
+      </div>
+      <aside id="help" hidden>
+        <a href="../join/index.html" id="join">Set up this project →</a>
+        <button type="button" class="ghost" id="again">Back to project</button>
+      </aside>
+      <section class="activity" aria-labelledby="activity-title">
+        <div class="between"><h2 id="activity-title">Activity</h2><button id="download" type="button" class="ghost">Save record ↓</button></div>
+        <dl>
+          <div><dt id="read-label">GitHub reads</dt><dd id="read-count">0</dd></div>
+          <div><dt>Commands</dt><dd>0</dd></div>
+          <div><dt>Repo writes</dt><dd>0</dd></div>
+          <div><dt>Model tokens</dt><dd>0</dd></div>
+        </dl>
+        <details id="trace">
+          <summary>See what happened</summary>
+          <ol id="events"></ol>
+          <p class="muted">The record includes verified public identifiers and check results. It omits issue text, file contents and account data. It is a local record you can inspect or edit.</p>
+        </details>
+        <p id="saved" role="status"></p>
+      </section>
+    </section>
+    <footer><a href="../index.html">OpenPool home</a><a href="../find/index.html">Find a project</a><a href="../codex/index.html">Plan with Codex</a></footer>
+  </main>
+</body>
+</html>

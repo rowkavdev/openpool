@@ -16,10 +16,17 @@ __pycache__/
 build/
 dist/
 coverage/
+.vercel/
+/export/
+/preview/
+*.tgz
 # Private host state. Keep these outside all checkouts.
 allowance.json
 approvals.json
 reading.json
+openpool-turns.json
+openpool-checks.json
+openpool-activity.json
 !examples/selection/approvals.json
 *.ledger
 *.jsonl

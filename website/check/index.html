@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
+  <link rel="icon" type="image/svg+xml" href="../openpool.svg">
   <title>Check a repository · OpenPool</title>
   <link rel="stylesheet" href="check.css">
   <script src="check.js" defer></script>
@@ -46,10 +47,35 @@
     <p id="slug"></p>
     <h2 id="verdict" tabindex="-1" aria-describedby="reason"></h2>
     <p id="reason"></p>
+    <div id="guided" class="pickLine" hidden>
+      <a id="guide" aria-describedby="guideNote"></a>
+      <p id="guideNote"></p>
+    </div>
     <div id="next" hidden>
-      <h3>Find a candidate issue</h3>
-      <p>Look for an open, unlocked issue with no assignee. A maintainer can apply any one of these labels.</p>
+      <h3>Find issues with any of these labels</h3>
       <ul id="labels" aria-label="Matching issue labels"></ul>
+      <div class="pickLine">
+        <button id="find" type="button" aria-describedby="scope">Find issues</button>
+        <p id="scope">Check one page of up to 100 recent open issues and pull requests on GitHub.</p>
+      </div>
+      <section id="matches" hidden aria-labelledby="count">
+        <h3 id="count" tabindex="-1" aria-describedby="coverage claims"></h3>
+        <p id="coverage"></p>
+        <p id="claims">Claims unknown. Check with the maintainer before starting.</p>
+        <ul id="first" aria-label="Matching issues on GitHub"></ul>
+        <details id="more" hidden>
+          <summary id="rest"></summary>
+          <ul id="others" aria-label="More matching issues on GitHub"></ul>
+        </details>
+        <div id="transfer" hidden>
+          <div class="pickLine">
+            <button type="button" id="copy">Copy issue links</button>
+            <a href="../plan/index.html">Open Plan →</a>
+          </div>
+          <p role="status" id="copied"></p>
+          <textarea id="manual" rows="4" aria-label="Issue links to copy manually" readonly hidden></textarea>
+        </div>
+      </section>
     </div>
     <div id="actions"></div>
     <p id="stamp"></p>
@@ -63,7 +89,8 @@
     <summary>What does this check verify?</summary>
     <p>Check file makes up to eight anonymous GitHub API requests to verify the repository, default branch and exact file at one commit. GitHub receives your connection details. This page saves no history.</p>
     <p>Only active, public repositories that are neither forks nor mirrors qualify. The checker understands simple project and profile files up to 64 KiB. It leaves advanced policies unverified.</p>
-    <p>This is a snapshot. It never registers a project, checks individual issues or claims, or grants permission. Recheck after changes.</p>
+    <p>Find issues makes up to four more reads. It checks one page of up to 4 MiB, then rechecks the file, branch and project. Only issue numbers appear. Copy sends up to ten links to your clipboard.</p>
+    <p>Results expire after two minutes or when you leave the tab. This snapshot never registers a project, checks claims or grants permission.</p>
   </details>
 </main>
 </body>

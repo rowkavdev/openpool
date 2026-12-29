@@ -51,17 +51,6 @@ function pick(rows, budget, goal) {
   return best;
 }
 
-const kinds = ["docs","tests","code","maintenance","design"];
-const sizes = ["small","medium","large"];
-function requestFor(options) {
-  if (options.length<2 || options.length>10 ||
-      options.some(o=>!kinds.includes(o.kind) || !sizes.includes(o.size))) return "";
-  return JSON.stringify({
-    instruction:"Choose one letter for discussion based on kind and size. Keep tools off. Do not open links, start work or claim anything. Reply with the letter only.",
-    options: options.map((o,i)=>({letter:String.fromCharCode(65+i),kind:o.kind,size:o.size}))
-  },null,2);
-}
-
 if (typeof document !== "undefined") {
   const $ = id=>document.getElementById(id);
   const fmt = n=>n.toLocaleString("en-US");
@@ -79,19 +68,9 @@ if (typeof document !== "undefined") {
     ["example/tools#2",4000,4,"tests","large"]
   ];
   const normalHint = $("budgetNote").textContent;
-  const goal = $("goal"), links = $("links"), chat = $("chat");
-  let items=[], demo=false, ticket=null, clock=null;
-
-  function invalidate(message="") {
-    if (!ticket) return;
-    ticket=null;
-    clearInterval(clock);
-    chat.close();
-    $("request").value="";
-    $("options").replaceChildren();
-    $("feedback").textContent="";
-    $("expired").textContent=message;
-  }
+  const goal = $("goal"), links = $("links");
+  let items=[], demo=false;
+  const invalidate = createDecision(() => ({...read(), goal:goal.value, demo}));
 
   function reset(useSample=false) {
     invalidate();
@@ -153,7 +132,8 @@ if (typeof document !== "undefined") {
     const remove=make("button","×","remove");
     remove.type="button";
     remove.setAttribute("aria-label","Remove "+id);
-    const item={id,input,rating,kind,size};
+    const alias=[..."ABCDEFGHIJ"].find(letter=>!items.some(r=>r.alias===letter));
+    const item={id,input,rating,kind,size,alias};
     remove.onclick=()=>{
       const i=items.indexOf(item);
       items.splice(i,1);
@@ -177,8 +157,8 @@ if (typeof document !== "undefined") {
   function read() {
     const total=tokenCount($("total").value);
     const reserve=tokenCount($("reserve").value);
-    const rows=items.map(({id,input,rating,kind,size})=>({
-      id,cost:tokenCount(input.value,1),impact:rating.value?Number(rating.value):null,kind,size
+    const rows=items.map(({id,input,rating,kind,size,alias})=>({
+      id,alias,cost:tokenCount(input.value,1),impact:rating.value?Number(rating.value):null,kind,size
     }));
     const invalid=rows.some(r=>r.cost===null);
     const error=total===null || reserve===null ||
@@ -245,7 +225,7 @@ if (typeof document !== "undefined") {
     $("held").setAttribute("x",width);
     $("held").setAttribute("width",total?1000*reserve/total:0);
     const fits=rows.filter(r=>r.cost<=budget);
-    $("ask").hidden=fits.length<2;
+    $("ask").hidden=!fits.length;
     const exact=key.includes("#");
     const rated=key==="impact";
     $("amount").textContent=best ? best.chosen.length+(best.chosen.length===1?" issue":" issues") :
@@ -325,75 +305,6 @@ if (typeof document !== "undefined") {
     }
   });
 
-  function fresh() {
-    if (!ticket) return false;
-    const age=Date.now()-ticket.wall, elapsed=performance.now()-ticket.mono;
-    if (age<0 || elapsed<0 || Math.max(age,elapsed)>=120000 || ticket.snapshot!==JSON.stringify([read(),goal.value])) {
-      invalidate("The chat key expired or the plan changed. Open a fresh request.");
-      return false;
-    }
-    return true;
-  }
-
-  function preview() {
-    if (!fresh()) return;
-    const data=ticket.fields.map(([kind,size])=>({kind:kind.value,size:size.value}));
-    const request=requestFor(data);
-    $("request").value=request;
-    $("request").placeholder="Choose a kind and size for each option.";
-    $("copy").disabled=!request;
-    $("feedback").textContent="";
-  }
-
-  $("ask").onclick=()=>{
-    const view=read();
-    if (view.error) return refresh();
-    const fits=view.rows.filter(r=>r.cost<=view.total-view.reserve);
-    if (fits.length<2) return refresh();
-    ticket={wall:Date.now(),mono:performance.now(),snapshot:JSON.stringify([view,goal.value]),fields:[]};
-    fits.forEach((r,i)=>{
-      const row=make("div","","candidate");
-      row.append(make("strong",String.fromCharCode(65+i)+" · "+r.id));
-      const fields=[];
-      for (const [name,choices,value] of [["Kind",kinds,r.kind],["Size",sizes,r.size]]) {
-        const select=make("select"), label=make("label",name);
-        select.setAttribute("aria-label",name+" for "+r.id);
-        select.add(new Option("Choose",""));
-        choices.forEach(c=>select.add(new Option(c,c)));
-        select.value=value || "";
-        select.oninput=preview;
-        label.append(select);
-        row.append(label);
-        fields.push(select);
-      }
-      ticket.fields.push(fields);
-      $("options").append(row);
-    });
-    $("expired").textContent="";
-    preview();
-    chat.showModal();
-    chat.scrollTop=0;
-    clock=setInterval(fresh,1000);
-  };
-  $("dismiss").onclick=$("close").onclick=()=>invalidate();
-  chat.oncancel=e=>{e.preventDefault();invalidate();};
-  $("copy").onclick=async()=>{
-    if (!fresh() || document.hidden) return;
-    preview();
-    const current=ticket, request=$("request").value;
-    if (!request) return;
-    try {
-      await navigator.clipboard.writeText(request);
-      if (current===ticket && fresh() && request===$("request").value)
-        $("feedback").textContent="Copied. Check tools are off before pasting.";
-    } catch {
-      if (current===ticket && fresh() && request===$("request").value) {
-        $("request").select();
-        $("feedback").textContent="Select and copy the request manually.";
-      }
-    }
-  };
-  document.addEventListener("visibilitychange",()=>{if (!document.hidden) fresh();});
   window.addEventListener("pagehide",()=>{reset();$("confirm").close();});
   window.addEventListener("pageshow",e=>{if (e.persisted) reset();});
   // Only the slider position in the fictional example can cross this link.

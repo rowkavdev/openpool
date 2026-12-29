@@ -52,3 +52,17 @@ code{font-size:.93em;color:var(--ink)}
   .bar{margin-top:28px}
 }
 @media(forced-colors:active){.field:focus-within,.primary{outline:2px solid Highlight}}
+
+#example{margin-top:32px}
+#example p{color:var(--muted);font-size:.95rem;margin-top:5px}
+.project{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:17px 19px;border-radius:12px;margin-top:15px}
+.project img{flex:none}
+.project>span:first-of-type{font-weight:400;letter-spacing:-.02em;color:var(--muted);overflow-wrap:anywhere}
+.project strong{font-weight:660;color:var(--ink)}
+.project>span:last-child{margin-left:auto;white-space:nowrap;font-size:.93rem}
+.project:hover{border-color:var(--blue);text-decoration:none}
+@media(max-width:27rem){
+  .project{gap:8px;padding:14px 11px;font-size:.94rem}
+  .project img{width:24px;height:24px}
+}
+@media(max-width:22rem){.project img{display:none}}

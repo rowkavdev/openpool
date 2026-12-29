@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" type="image/svg+xml" href="../openpool.svg">
   <title>Invitation cards · OpenPool</title>
   <link rel="stylesheet" href="cards.css">
   <script defer src="invitation.js"></script>
@@ -27,7 +28,8 @@
   </header>
   <main id="main" class="wrap">
     <h1>Invite contributors</h1>
-    <p class="lead">Make an OpenPool button for your GitHub README. No tracking or live stats.</p>
+    <p class="lead">Make an OpenPool button for your GitHub README. No tracking or live stats.
+      <a href="invite/index.html" id="small">Make a small badge <span aria-hidden="true">→</span></a></p>
     <p id="load">Open this page with JavaScript enabled and its companion files in the same folder.</p>
     <div id="designer" hidden>
       <div class="layout">
@@ -86,7 +88,7 @@
             <div id="address" hidden>
               <label for="base">Published OpenPool site</label>
               <input type="text" id="base" placeholder="https://owner.github.io/openpool/" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="siteHint siteError">
-              <p class="hint" id="siteHint">Use the published home folder on GitHub Pages or Cloudflare Pages, including any subfolder. Confirm you trust it and the checker is live.</p>
+              <p class="hint" id="siteHint">Use a trusted GitHub Pages or Cloudflare Pages folder, or the permanent address configured by the publisher. Check that the page is live before sharing.</p>
               <p class="error" aria-live="polite" id="siteError"></p>
             </div>
             <p id="target" class="hint"></p>

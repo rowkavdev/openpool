@@ -20,6 +20,7 @@
     result.textContent = "";
     current = null;
     const name = Invitation.repository(repo.value);
+    get("small").href = "invite/index.html" + (name ? "#" + name : "");
     const home = hosted.checked ? Invitation.site(base.value) : "";
     const ready = !!name && (!hosted.checked || !!home);
     const theme = selected("theme");

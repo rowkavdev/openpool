@@ -1,0 +1,48 @@
+#receipt {
+  max-width: 720px;
+  color: #11151c;
+  font: 1rem/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#receipt * { box-sizing: border-box; min-width: 0 }
+#receipt [hidden] { display: none }
+#receipt p { margin: 0; color: #545962 }
+#receipt .rc-help, #receipt #rc-scope, #receipt #rc-math { font-size: .89em; color: #545962 }
+#receipt #rc-note { margin-bottom: 1.1rem }
+#receipt #rc-issue { font-size: 1.15em; margin-right: .35em }
+#receipt .rc-line, #receipt .rc-buttons {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem;
+}
+#receipt .rc-line { justify-content: space-between }
+#receipt .rc-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem; margin: 1rem 0 .55rem;
+}
+#receipt label, #receipt summary { display: block; font-weight: 600; font-size: .95em }
+#receipt input, #receipt select, #receipt button {
+  border: 1px solid #bbc3d1; border-radius: .5rem; color: inherit;
+  font: inherit; background: white; padding: .6em .75em; min-height: 44px;
+}
+#receipt input, #receipt select { display: block; width: 100%; margin: .32rem 0 0; font-size: 1rem; font-weight: 450 }
+#receipt #rc-guide { margin-top: 1.2rem; color: #11151c }
+#receipt details { border-bottom: 1px solid #dfe3ea }
+#receipt details[open] { padding-bottom: .9rem }
+#receipt summary { cursor: pointer; display: list-item; color: #1749df; padding: .75rem 0; min-height: 44px }
+#receipt #rc-whole, #receipt #rc-repeat { margin: 1rem 0; font-weight: 450; cursor: pointer }
+#receipt input[type=checkbox] { display: inline-block; width: 1.15em; height: 1.15em; min-height: 0; accent-color: #1749df; vertical-align: text-bottom }
+#receipt button { cursor: pointer; font-weight: 600; color: #1749df }
+#receipt button:hover { border-color: #1749df }
+#receipt #rc-save { padding-inline: 1.25rem; border-color: #1749df; color: white; background: #1749df }
+#receipt #rc-save:hover { background: #123dbb }
+#receipt :focus-visible { outline: 3px solid #1749df; outline-offset: 3px }
+#receipt .rc-action { margin-top: 1.25rem }
+#receipt #rc-preview { display: block; font-size: 1.55em; letter-spacing: -.03em }
+#receipt #rc-status:not(:empty) { margin-top: .75rem; color: #1749df }
+#receipt #rc-status.rc-error, #receipt #rc-clear { color: #9f2c1c }
+#receipt [aria-invalid=true] { border-color: #9f2c1c }
+#receipt #rc-history { margin-top: 1.75rem; border-top: 2px solid #11151c; padding-top: 1rem }
+#receipt #rc-sum { color: #1749df; font-size: 1.25em }
+#receipt #rc-history p { margin-top: .7rem; font-size: .9em }
+#receipt .rc-buttons { margin-top: 1rem }
+#receipt #rc-groups { margin-top: .5rem }

@@ -1,4 +1,8 @@
-# A Codex account reading for adapter 2
+# Codex subscription windows
+
+To see the percentages used and upcoming resets in a trusted local tab, use the [optional private paste adapter](PASTE.md). It needs an existing client reading. The result is for human review only.
+
+## A Codex account reading for adapter 2
 
 Optional Python 3.11+ helper for the [percentage guard](../planner_mcp/README.md#optional-percentage-guard). It only transforms bytes in memory. It cannot collect a reading, identify the active account, touch a file or authorize work.
 

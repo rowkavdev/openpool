@@ -1,6 +1,6 @@
 # Security model
 
-OpenPool helps you decide what to review. It cannot authorise a job. Treat every public repository, issue, label, image and model reply as untrusted data.
+OpenPool can prepare a local patch for review or help choose work. A suggestion, activity record or downloaded patch grants no authority to run code or change a repository. Treat every public repository, issue, label, image and model reply as untrusted data.
 
 ## What runs
 
@@ -8,7 +8,23 @@ The Python selector reads structured values and returns a suggestion or a hold. 
 
 When opened as local files, the [issue picker](examples/try/README.md) and [config editor](site/index.html) need no network. Use a trusted source archive. Check downloaded changes against your originals before committing them. Never paste secrets or private usage data into the editor.
 
-The [standalone site](docs/hosting.md) is a separate set of public files. A repository name from a link or directory only fills a form. An explicit file check sends public repository requests to GitHub from the browser. An external link opens its destination. Issue links, saved issue JSON and estimates for a plan are handled in the tab. Review every clipboard or downloaded file before sharing it. An invitation image is a static link and cannot verify opt-in. Keep private data off the public site.
+The [standalone site](docs/hosting.md) runs in the browser. Only three pages can call the public GitHub API after a visitor asks. The checker verifies the general file and can look up issue numbers. The invitation page verifies a listing. The [guided contributor page](docs/contribute.md) checks the narrower README rule. Repository links can prefill these forms. A fictional example uses simulated reads. The default static build never needs a GitHub credential.
+
+Activity records can identify projects, issues and times. Codex receipts can also contain usage figures. Keep exported files outside repositories and sync folders. The default real export names are ignored by Git as a precaution. Renaming or copying a file can remove that protection.
+
+The [maintainer page](website/join/index.html) prepares GitHub links locally. Following one sends its destination and any prefilled fields to GitHub. Review the file, branch, issue and labels there before saving. Keep `openpool: readme` off automatic rules and public issue forms. Anyone can file a report with `openpool: request`. Only a trusted maintainer should promote a reviewed report. OpenPool cannot establish who attached a label.
+
+The reset planner uses the readings and issue links you supply in the tab. It cannot sign in to Codex, reserve allowance or stop an ongoing turn. No built-in model runs a selected issue. A separate chat or host can have its own tools, access and costs. Inspect any optional request before sharing. Treat `openpool-turns.json` as private because it can contain issue IDs, times, model details and usage counters.
+
+## Guided README checks
+
+- Each public check uses anonymous GET requests to `api.github.com`. GitHub receives the requested public names and ordinary connection details. The reader omits credentials and refuses redirects. It limits time, response bytes and calls. Comparing three projects and reviewing one selection can use up to 40 reads.
+- The browser receives GitHub responses that can include issue bodies and user metadata. The rule uses structured issue fields only. It reads one filtered page, verifies the opt-in file and README at one commit, then rechecks the selected issue, default branch and repository identity. These checks cannot prevent concurrent changes.
+- The repair only proposes local link edits in the root README. It runs no shell, SSH, repository scripts or model, and never submits a change. A Git object ID identifies content without proving authorship. Review the diff, current permissions, commit, issue status and other contributions before applying anything. A downloaded patch can include surrounding README text.
+- The two-minute review window limits when the page can offer a real patch. A download stays on disk after expiry or withdrawal. The optional pull request controls copy a suggested title or description only when asked. Opening the pinned README or issue navigates to GitHub.
+- Activity exports can identify public repositories, commits and issues. They are editable, unsigned and omit file contents and issue prose. Earlier export records can exclude already attempted issues in **Pick for me**. They cannot grant trust or opt in a project. Inspect exports before sharing them.
+
+## Local studio and integrations
 
 The optional [quick launcher](docs/quick.md) downloads two locked packages from the npm registry on first use. It checks their integrity before reading package contents. Node loads native code. Start with a trusted, unmodified checkout and keep its renderer cache private. See the offline instructions before using a machine with restricted network access.
 

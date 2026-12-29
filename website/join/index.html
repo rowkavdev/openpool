@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Invite a README fix · OpenPool</title>
+  <link rel="icon" href="../openpool.svg">
+  <link rel="stylesheet" href="join.css">
+  <script defer src="form.js"></script>
+  <script defer src="kit.js"></script>
+  <script defer src="share.js"></script>
+  <script defer src="join.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../index.html" aria-label="OpenPool home">
+      <img src="../openpool.svg" width="39" height="39" alt="">OpenPool
+    </a>
+    <a href="../run/index.html#example">Try a sample →</a>
+  </header>
+  <main>
+    <h1>Invite a README fix</h1>
+    <p class="intro">Add one file to your project and label an issue <code id="label">openpool: readme</code>. Contributors can prepare fixes for broken documentation links in <code>README.md</code>.</p>
+
+    <label for="repo">Public GitHub repository</label>
+    <div class="entry">
+      <input id="repo" placeholder="owner/repo" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="hint">
+      <a id="draft" class="primary" target="_blank" rel="noopener noreferrer" aria-disabled="true">Review file on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="note" id="hint" role="status">Enter owner/repo or its GitHub URL. No lookup.</p>
+    <div id="kit-box" hidden>
+      <button id="kit" type="button">Download setup ZIP ↓</button>
+      <span class="note">Config, optional issue form and instructions</span>
+    </div>
+    <p class="note" id="kit-status" role="status"></p>
+    <noscript>Enable JavaScript to prepare links, or use the file and label below on GitHub.</noscript>
+
+    <section aria-labelledby="file">
+      <div class="line">
+        <h2 id="file">1. Add <code id="path">.github/<wbr>openpool.json</code></h2>
+        <button type="button" id="copy" aria-label="Copy JSON">Copy</button>
+      </div>
+      <code id="json" tabindex="-1">{"openpool":1,"labels":["openpool: readme"]}</code>
+      <p id="feedback" role="status"></p>
+      <p>Save on the default branch. If you already have this file, review your rules first. This check requires the single label shown above.</p>
+      <details class="note"><summary>How to add it by hand</summary>Open <a id="root" target="_blank" rel="noopener noreferrer">your repository</a> → Add file → Create new file. Use the path and JSON above.</details>
+    </section>
+
+    <section aria-labelledby="issueTitle">
+      <h2 id="issueTitle">2. Label one issue</h2>
+      <p>Create <code>openpool: readme</code> in <a id="labels" target="_blank" rel="noopener noreferrer">Labels</a> if needed. Add it to an open, unlocked, unassigned issue or <a id="issue" target="_blank" rel="noopener noreferrer">draft a new issue</a>. Check the label before submitting.</p>
+      <p class="note">Remove the label to stop new checks. Existing downloads stay with their owners. OpenPool ignores the issue text, runs no commands and uses <strong>0 model tokens.</strong></p>
+      <a id="run" hidden>Open contributor view →</a>
+      <div id="share-box" hidden>
+        <div class="line"><h2>Invite contributors</h2><button type="button" id="share">Copy Markdown</button></div>
+        <p class="note" id="share-help"></p>
+        <code tabindex="-1" id="invite"></code>
+        <p class="note" id="shared" role="status"></p>
+      </div>
+      <details class="note" id="public-form">
+        <summary>Optional issue form for visitors</summary>
+        <p>Create <code>openpool: request</code> for incoming reports. Save this file on your default branch as <code>.github/ISSUE_TEMPLATE/openpool-readme.yml</code>.</p>
+        <p>Review the request before adding <code>openpool: readme</code>. Keep that label off public forms and automatic rules. OpenPool can see the label, but can’t tell who added it.</p>
+        <button id="form-file" type="button">Download issue form ↓</button>
+        <p id="form-message" role="status"></p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

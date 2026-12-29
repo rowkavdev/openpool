@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <link rel="icon" type="image/svg+xml" href="../../openpool.svg">
+  <title>README badge · OpenPool</title>
+  <link rel="stylesheet" href="../../check/check.css">
+  <link rel="stylesheet" href="badge.css">
+  <script defer src="../invitation.js"></script>
+  <script defer src="../../check/check.js"></script>
+  <script defer src="badge.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to badge</a>
+  <header>
+    <a class="brand" href="../../index.html" aria-label="OpenPool home">
+      <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <path d="M3 16a13.5 13.5 0 0 0 27 0"/><path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+        </g>
+        <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+      </svg>OpenPool
+    </a>
+    <a id="cards" href="../index.html">Larger cards</a>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>A badge for your README</h1>
+    <p class="intro">Invite people to explore a project you maintain. Check its public opt-in first. The badge stays the same if the project changes.</p>
+    <fieldset>
+      <legend class="sr">Choose a badge</legend>
+      <label>
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="20" viewBox="0 0 136 20" role="img" aria-label="OpenPool · Explore">
+  <title>OpenPool · Explore</title>
+  <path fill="#242a35" d="M3 0h79v20H3q-3 0-3-3V3q0-3 3-3Z"/>
+  <path fill="#1749df" d="M82 0h51q3 0 3 3v14q0 3-3 3H82Z"/>
+  <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+    <path d="M5 10a7 7 0 0 0 14 0M9 10a3 3 0 0 0 6 0"/>
+  </g>
+  <circle cx="12" cy="5.5" r="2.5" fill="#fff"/>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11">
+    <text x="50" y="14" fill="#fff">OpenPool</text>
+    <text x="109" y="14" fill="#fff">Explore</text>
+  </g>
+</svg>
+        <span><input type="radio" name="tone" value="light" checked>Light</span></label>
+      <label>
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="20" viewBox="0 0 136 20" role="img" aria-label="OpenPool · Explore">
+  <title>OpenPool · Explore</title>
+  <path fill="#343e51" d="M3 0h79v20H3q-3 0-3-3V3q0-3 3-3Z"/>
+  <path fill="#adc5ff" d="M82 0h51q3 0 3 3v14q0 3-3 3H82Z"/>
+  <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+    <path d="M5 10a7 7 0 0 0 14 0M9 10a3 3 0 0 0 6 0"/>
+  </g>
+  <circle cx="12" cy="5.5" r="2.5" fill="#fff"/>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11">
+    <text x="50" y="14" fill="#fff">OpenPool</text>
+    <text x="109" y="14" fill="#142040">Explore</text>
+  </g>
+</svg>
+        <span><input type="radio" name="tone" value="dark">Dark</span></label>
+    </fieldset>
+    <form id="form" autocomplete="off">
+      <label for="url">Public GitHub repository</label>
+      <div class="line">
+        <input id="url" placeholder="owner/name or GitHub URL" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="privacy error">
+        <button type="submit" id="submit" disabled>Check file</button>
+      </div>
+      <p id="error" role="alert"></p>
+      <p id="privacy">Check file sends the project path to GitHub in up to eight anonymous requests. No sign-in or uploads.</p>
+    </form>
+    <noscript>Enable JavaScript to check a project.</noscript>
+    <p id="starter">A prefilled name still needs a fresh check. Results last up to two minutes.</p>
+    <p id="status" role="status" aria-atomic="true"></p>
+    <section id="result" hidden aria-labelledby="verdict">
+      <p id="slug"></p>
+      <h2 id="verdict" tabindex="-1" aria-describedby="reason"></h2>
+      <p id="reason"></p>
+      <p id="stamp"></p>
+      <!-- Host the checker’s secondary controls outside the invitation flow. -->
+      <div hidden><div id="next"><ul id="labels"></ul></div><div id="actions"></div></div>
+      <div id="offer" hidden>
+        <p id="destination"></p>
+        <div class="tools">
+          <button type="button" id="copy">Copy Markdown</button>
+          <button id="save" type="button" disabled>Save SVG</button>
+        </div>
+        <p role="status" id="feedback"></p>
+        <textarea readonly id="snippet" hidden rows="4" aria-label="README Markdown"></textarea>
+        <p id="reminder">Paste into your README. Remove the invitation if you opt out.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

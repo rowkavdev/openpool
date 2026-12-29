@@ -19,7 +19,7 @@
   function snapshot() {
     try {
       const data = JSON.parse($("catalog").content.textContent);
-      if (data === null) return {reason:"There’s no project list here yet."};
+      if (data === null) return {directOnly:true};
       const [at, names] = data;
       if (!Array.isArray(data) || data.length !== 2 || !Number.isSafeInteger(at) || at <= 0 ||
           at * 1000 > loaded || !Array.isArray(names) || names.length > 5 ||
@@ -44,6 +44,8 @@
     else direct.removeAttribute("href");
     $("target").textContent = target ? "Check " + target : "";
     if (data.names && now() >= data.end) data = {reason:"This list has expired."};
+    $("directory").hidden = !!data.directOnly && (!query || !!target);
+    $("example").hidden = !!query || (data.names || []).includes("rowkavdev/openpool");
     let note = data.reason || "";
     if (data.names && !document.hidden) {
       const key = target || query.toLowerCase();
@@ -68,6 +70,10 @@
       timer = setTimeout(render, Math.max(0, data.end-now()));
     }
     if (list.hidden && !target) note += query ? " Try owner/name or a GitHub repository URL." : " Enter owner/name above or go straight to the checker.";
+    if (data.directOnly) {
+      $("heading").textContent = "Check a repository";
+      note = query && !target ? "Enter both parts of the repository name, such as rowkavdev/openpool." : "";
+    }
     $("status").textContent = note;
     $("fallback").hidden = !!target || !list.hidden;
     if (hadFocus && !document.hidden) input.focus({preventScroll:true});
