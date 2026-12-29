@@ -176,3 +176,95 @@ class QueueTests(unittest.TestCase):
         self.preview(409)
         self.clock.return_value = NOW - 1
         self.preview(409)
+
+    def compare(self, expected=200, **changes):
+        raw = json.dumps(dict(self.data, mode="compare", **changes)).encode()
+        status, body = workbench.preview(self, raw)
+        self.assertEqual(status, expected, body)
+        if status == 200:
+            self.assertIs(body["authorized"], False)
+            if body["status"] == "held":
+                self.assertEqual(set(body), {"status", "reason", "authorized"})
+            else:
+                self.assertEqual(set(body), {"status", "authorized", "validFor", "rules"})
+                self.assertEqual(body["status"], "comparison")
+                self.assertEqual([r["strategy"] for r in body["rules"]],
+                                 ["trusted-first", "greatest-need", "smallest-first",
+                                  "biggest-impact", "large-only"])
+        return body
+
+    def test_compare_uses_one_recheck_and_matches_five_previews(self):
+        self.data["projects"] = [project(str(i), 4) for i in range(5)]
+        self.data["projects"][0]["reviewed"][0].update(effort="medium", cost=410)
+        self.data["projects"][3]["reviewed"][0].update(impact=5, cost=499)
+        self.data["projects"][-1]["reviewed"][-1].update(need=5, effort="large", cost=500)
+        self.load()
+        self.replies["example/1"]["validFor"] = 19
+        report = self.compare()
+        self.assertEqual(len(self.reads), 9)
+        self.assertEqual(report["validFor"], 19)
+        for rule in report["rules"]:
+            normal = self.preview(mode="auto", strategy=rule["strategy"])
+            choice = normal["selected"]
+            cost = next(row["cost"] for row in normal["policy"]["issues"] if row["id"] == choice)
+            self.assertEqual(rule, dict(strategy=rule["strategy"], selected=choice, cost=cost,
+                                        left=500-cost, fits=20-sum(normal["excluded"].values()),
+                                        excluded=normal["excluded"]))
+        self.assertEqual(report["rules"][0]["fits"], 20)
+        self.assertEqual(report["rules"][-1]["left"], 0)
+        self.assertEqual(report["rules"][-1]["selected"], "example/4#4")
+
+    def test_compare_distinguishes_estimate_size_and_ratings(self):
+        self.data["projects"][0]["reviewed"][0].update(effort="medium", cost=1)
+        self.load()
+        trusted, need, small, impact, large = self.compare()["rules"]
+        self.assertEqual((trusted["selected"], small["selected"]), ("example/tools#1", "example/core#1"))
+        self.assertEqual(need["excluded"], {"missing_rating": 2})
+        self.assertEqual(large["excluded"], {"not_large": 2})
+        self.assertEqual(impact["fits"], 2)
+        for rule in (need, large):
+            self.assertEqual(rule["fits"], 0)
+            for field in ("selected", "cost", "left"):
+                self.assertIsNone(rule[field])
+        large = self.compare(remaining=1)["rules"][-1]
+        self.assertEqual(large["excluded"], {"low_budget": 1, "not_large": 1})
+
+    def test_compare_single_empty_balance_and_unknown_claims(self):
+        p = project("core", 3, unknown=True)
+        self.data["projects"] = [p]
+        self.load()
+        del self.data["projects"]
+        self.data.update(p)
+        self.assertEqual(self.compare()["reason"], "unknown_holds")
+        for row in self.compare(remaining=0, allowUnknownHolds=True)["rules"]:
+            self.assertEqual(row["excluded"], {"low_budget": 3})
+            self.assertIsNone(row["selected"])
+            self.assertEqual(row["fits"], 0)
+        self.assertEqual(self.compare(allowUnknownHolds=True)["rules"][0]["selected"], "example/core#1")
+
+    def test_compare_never_splits_consent_or_skips_the_last_recheck(self):
+        self.data["projects"][1] = project("core", unknown=True, consent=True)
+        self.load()
+        self.assertEqual(self.compare()["reason"], "mixed_coverage")
+        self.data["projects"][0] = project("tools", unknown=True)
+        self.load()
+        self.assertEqual(self.compare()["reason"], "unknown_holds")
+        self.data["projects"][0]["allowUnknownHolds"] = True
+        self.assertEqual(self.compare()["rules"][0]["fits"], 2)
+        original = self.request
+
+        def withdraw(method, path):
+            answer = original(method, path)
+            if "core" in path:
+                self.replies.pop("example/tools", None)
+            return answer
+
+        with patch.object(self, "request", side_effect=withdraw):
+            self.assertEqual(self.compare(409), {"error": "changed"})
+
+    def test_compare_rejects_invalid_inputs_before_any_read(self):
+        for bad in (dict(strategy="smallest-first"), dict(choice="example/tools#1"),
+                    dict(remaining=True), dict(remaining=-1), dict(remaining=10000001),
+                    dict(projects=[project("tools"), project("tools")]), dict(authorized=True)):
+            self.assertEqual(self.compare(400, **bad), {"error": "invalid_review"})
+        self.assertFalse(self.reads)

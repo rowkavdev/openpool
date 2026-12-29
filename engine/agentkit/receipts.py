@@ -66,6 +66,20 @@ def _counters(source, usage):
     raise ledger.UsageError("invalid_usage")
 
 
+def check_attempt(path, *, source, run_id, model, issue, effort=None):
+    """Reject an invalid binding or an already recorded ID before a new attempt.
+
+    This read is not a reservation. Serialize registration at the host. Redeliver
+    final counters using record_response directly with the original attempt ID.
+    """
+    if type(source) is not str or source not in ("openai-responses", "anthropic-messages", "codex-cli"):
+        raise ledger.UsageError("invalid_usage")
+    ledger._attempt_meta(dict(source=source, run_id=run_id, model=model, issue=issue, effort=effort))
+    with ledger._ledger(path, False) as db:
+        if db.execute("SELECT 1 FROM runs WHERE run_id=?", (run_id,)).fetchone():
+            raise ledger.UsageError("attempt_reused")
+
+
 def record_response(path, *, source, usage, run_id, ended_at, model, issue, effort=None):
     """Record one final usage observation in an existing ledger. Reuse the same metadata on delivery retries.
 

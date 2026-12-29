@@ -37,9 +37,15 @@ To choose manually, change the last three fields to `"mode":"manual","strategy":
 - Automatic mode requires one of `trusted-first`, `greatest-need`, `smallest-first`, `biggest-impact` or `large-only` and a null choice. Manual mode requires an exact reviewed `owner/repo#number`, even with one project. The original single form still accepts the three project fields at the top level instead of `projects` and uses an integer manual choice.
 - `claimed: null` means unknown coverage. Every such project requires explicit `allowUnknownHolds: true` or the queue is held with `unknown_holds`. Unknown coverage never establishes availability. A mix of known and unknown is held with `mixed_coverage` regardless of consent. Preview those groups separately. A schema 1 policy has one global flag, so an exception for one project could later extend to another. Known-only policies omit the flag.
 
+## Compare five rules
+
+Keep the same reviews and balance. Set `"mode":"compare","strategy":null,"choice":null`. One confirmed set of local listings feeds all five selectors. A successful comparison returns `status: "comparison"`, `authorized: false`, `validFor` in seconds and a `rules` array. Each row gives the `strategy`, issue ID in `selected`, estimated `cost`, balance `left`, count of reviews that fit in `fits` and a map of exclusion counts in `excluded`. When no issue fits that rule, the ID, cost and balance are null.
+
+Unknown holds without explicit consent or mixed coverage return only `status: "held"`, `reason` and `authorized: false`. Comparisons never return a policy or an agent offer. Make a new automatic preview with the chosen strategy to obtain a policy. See the [five sample choices](work.md#compare-projects).
+
 ## Results and handoff
 
-On HTTP 200 check `status` (`shortlist`, `suggested` or `held`), `reason`, `selected`, `shortlist`, `more`, `excluded`, `validFor` in seconds and `policy`. Every response of this shape has `authorized: false`. Up to ten options carry `id`, `scope`, `effort`, `need`, `impact` and `holdCoverage` (`known` or `unknown`). A hold has no options and a null policy. Invalid drafts return 400, oversized bodies 413 and changed, unavailable or stale listings 409. Discard prior exports on failure. Reload changed listings and review again.
+For manual, agent and automatic previews on HTTP 200, check `status` (`shortlist`, `suggested` or `held`), `reason`, `selected`, `shortlist`, `more`, `excluded`, `validFor` in seconds and `policy`. Every response of this shape has `authorized: false`. Up to ten options carry `id`, `scope`, `effort`, `need`, `impact` and `holdCoverage` (`known` or `unknown`). A hold has no options and a null policy. Invalid drafts return 400, oversized bodies 413 and changed, unavailable or stale listings 409. Discard prior exports on failure. Reload changed listings and review again.
 
 Re-preview before saving. Earlier listings are checked again after the last read, up to nine local reads. The shortest deadline wins, capped at 120 seconds. These checks cannot make independent reads atomic or detect upstream edits missing from the local directory.
 

@@ -12,7 +12,7 @@ import sys
 import threading
 import zlib
 from collections import OrderedDict, deque
-from datetime import datetime
+from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -282,12 +282,22 @@ class Cards:
             return image
 
 
-def readme_kit(cards, record, layout, selected, fmt, sample):
+def check_refresh(record, mode):
+    m = decode(record)
+    guard("--" not in m["slug"].split("/")[0] and any(m[k] is not None for k in COUNTS), 422, "not_eligible")
+    if mode != "fixture":
+        stamp = datetime.strptime(m["asOf"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        guard(0 <= (datetime.now(timezone.utc) - stamp).total_seconds() < 3600, 409, "changed")
+
+
+def readme_kit(cards, record, layout, selected, fmt, sample, *, refreshable=False):
     """Keep original images and add phone variants from the same validated record."""
     from html import escape
 
     m = decode(record)
-    tag = hashlib.sha256(record + encode([layout, selected, fmt, sample])).hexdigest()[:20]
+    # A reusable kit belongs to this subject and appearance, not a point in time.
+    seed = b"kit-v1:" + m["slug"].encode() if refreshable else record
+    tag = hashlib.sha256(seed + encode([layout, selected, fmt, sample])).hexdigest()[:20]
     folder = "openpool-" + m["kind"] + "-" + tag
     themes = dict.fromkeys(("light", "dark", selected))
     repo = m["kind"] == "repo"
@@ -298,7 +308,8 @@ def readme_kit(cards, record, layout, selected, fmt, sample):
         if (repo and m["available"] is None and m["merged"] is None
                 and (m["claimed"] is not None or m["contributors"] is not None)):
             small = "poster"
-    paths = {(size, t): f"{folder}/{size}-{t}.{fmt}"
+    # The phone renderer can change between compact and poster as counts change.
+    paths = {(size, t): f"{folder}/{'phone' if refreshable and size != layout else size}-{t}.{fmt}"
              for size in dict.fromkeys((layout, small)) for t in themes}
     sources = []
     if small != layout:
@@ -337,7 +348,18 @@ Unknown counts are unverified. A listing grants no permission to work.
 """
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as archive:
-        archive.writestr(zipfile.ZipInfo("OpenPool.md"), markdown.encode())
+        if refreshable:
+            spec = dict(openpoolKit=1, kind=m["kind"], slug=m["slug"], layout=layout,
+                        theme=selected, format=fmt, sample=sample, asOf=m["asOf"])
+            archive.writestr(zipfile.ZipInfo(folder + "/openpool-kit.json"), encode(spec))
+            markdown += """
+## Update this kit
+
+Select this listing in OpenPool. Under **Static file**, choose **Refresh a saved kit**.
+Open `openpool-kit.json` from the image folder. Review and download the replacement.
+Replace the whole folder and the README block together to update the dated alternative text.
+"""
+        archive.writestr(zipfile.ZipInfo(folder + ".md" if refreshable else "OpenPool.md"), markdown.encode())
         for (size, theme), path in paths.items():
             image = cards.get((record, size, theme, fmt))
             archive.writestr(zipfile.ZipInfo(path), image)
@@ -393,6 +415,12 @@ class Gateway:
         guard(len(path) + len(query) <= 511 and re.fullmatch(r"/[A-Za-z0-9._/-]*", path))
         guard(re.fullmatch(r"[!-~]*", query) and "#" not in query)
         method = env["REQUEST_METHOD"]
+        kit = env.get("HTTP_X_OPENPOOL_KIT")
+        if kit is not None:
+            guard(method == "GET" and path.startswith("/openpool/") and path.endswith(".zip"))
+            guard(env.get("HTTP_SEC_FETCH_SITE") == "same-origin", 403)
+            guard(re.fullmatch(r"[0-9a-f]{64}", env.get("HTTP_X_OPENPOOL_SNAPSHOT", "")))
+            guard(re.fullmatch(r"v1\.(refresh|snapshot)\.(fixture|unconfigured|limited)", kit))
         if path in ("/v1/check", PREVIEW):
             guard(method == "POST", 405)
             guard(not query)
@@ -443,9 +471,20 @@ class Gateway:
                     # UI pins the exact preview, even for changes within the same UTC second.
                     digest = env.get("HTTP_X_OPENPOOL_SNAPSHOT")
                     guard(digest is None or digest == hashlib.sha256(record).hexdigest(), 409, "changed")
-                    sample = getattr(getattr(self.registry, "directory", None), "mode", None) == "fixture"
-                    data = readme_kit(self.cards, record, layout, theme, card[3], sample)
+                    mode = getattr(getattr(self.registry, "directory", None), "mode", None)
+                    refreshable = kit is not None and kit.startswith("v1.refresh.")
+                    if kit:
+                        guard(kit.split(".")[-1] == mode, 409, "changed")
+                    if refreshable:
+                        check_refresh(record, mode)
+                    data = readme_kit(self.cards, record, layout, theme, card[3], mode == "fixture",
+                                      refreshable=refreshable)
                     guard(current() == record, 409, "changed")
+                    if kit:
+                        guard(self.registry.directory.mode == mode, 409, "changed")
+                        guard(0 < len(data) <= 7 * IMAGE_LIMIT, 503, "unavailable")
+                        if refreshable:
+                            check_refresh(record, mode)
                     return 200, "application/zip", data, viewed
                 data = self.cards.get((record, layout, theme, card[3]))
                 guard(current() == record, 503, "unavailable")
@@ -467,6 +506,13 @@ class Gateway:
             headers.append(("X-OpenPool-Discovery", mode))
         if mime == "application/zip":
             headers.append(("Content-Disposition", 'attachment; filename="OpenPool-kit.zip"'))
+            if "HTTP_X_OPENPOOL_KIT" in env:
+                # Bind the response to the reviewed record, appearance and exact archive.
+                kit = env["HTTP_X_OPENPOOL_KIT"]
+                target = env["PATH_INFO"] + "?" + env.get("QUERY_STRING", "")
+                digest = hashlib.sha256(encode([kit, env["HTTP_X_OPENPOOL_SNAPSHOT"], target]))
+                digest.update(data)
+                headers.append(("X-OpenPool-Kit", kit + ":" + digest.hexdigest()))
         if status == 405:
             headers.append(("Allow", "POST" if env.get("PATH_INFO") in ("/v1/check", PREVIEW) else "GET, HEAD"))
         start_response(f"{status} {HTTPStatus(status).phrase}", headers)
@@ -520,7 +566,8 @@ class Handler(BaseHTTPRequestHandler):
                 not re.fullmatch(r"/[!-~]{0,511}", self.path) or "%" in self.path.split("?")[0] or
                 h.defects or "Expect" in h or "Transfer-Encoding" in h or "Content-Encoding" in h or
                 any(len(h.get_all(name, [])) > 1 for name in
-                    ("Host", "Origin", "Content-Type", "Content-Length", "Sec-Fetch-Site", "X-OpenPool-Snapshot")) or
+                    ("Host", "Origin", "Content-Type", "Content-Length", "Sec-Fetch-Site",
+                     "X-OpenPool-Snapshot", "X-OpenPool-Kit")) or
                 any("\r" in v or "\n" in v for v in h.values())):
             self.send_error(400)
             return False
@@ -536,7 +583,7 @@ class Handler(BaseHTTPRequestHandler):
                "CONTENT_TYPE": h.get("Content-Type", ""), "wsgi.version": (1, 0), "wsgi.url_scheme": "http",
                "wsgi.input": self.rfile, "wsgi.errors": Quiet(), "wsgi.multithread": True,
                "wsgi.multiprocess": False, "wsgi.run_once": False}
-        for key in ("Origin", "Sec-Fetch-Site", "X-OpenPool-Snapshot"):
+        for key in ("Origin", "Sec-Fetch-Site", "X-OpenPool-Snapshot", "X-OpenPool-Kit"):
             if key in h:
                 env["HTTP_" + key.upper().replace("-", "_")] = h[key]
 

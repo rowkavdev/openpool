@@ -18,6 +18,10 @@ The optional [Codex converter](integrations/codex_meter/README.md) transforms a 
 
 The optional [MCP adapter](integrations/planner_mcp/README.md) speaks over standard input and output. A trusted client starts a fixed Python process. Neither advertised tool runs model-selected commands. A model with independent filesystem or command access could still read or change host data. Use separate permissions and never attach the private directory to the model.
 
+The [example host](examples/host/README.md) uses fictional callbacks. Its pending set lives in one process. A preflight read alone cannot reserve a run ID or protect against crashes. Keep planning disabled until your host has reconciled its own outstanding attempts.
+
+A saved README kit is a set of static files. Refreshing reads settings into the browser and requests a replacement ZIP from the local studio. Review the directory record and downloaded changes yourself. A matching repository name alone cannot prove ownership.
+
 ## What the host must do
 
 - Keep approvals, budget, clock, snapshot, file paths and credentials under host control. Never pass a complete agent-generated request to the selector. Pass only a returned issue ID through the second check.

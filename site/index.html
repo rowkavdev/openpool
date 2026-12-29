@@ -152,9 +152,36 @@
         <button class="btn" id="copy" aria-label="Copy snippet" disabled><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> <span>Copy</span></button>
       </div>
       <div id="instructions" hidden><p id="use"></p>
-        <button class="text" id="kit" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span id="kit-label">Download README kit</span></button>
         <button class="text" id="variant" hidden><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span></span></button>
+        <div id="kit-options" hidden>
+          <label><input type="checkbox" id="keep-kit" checked> Include refresh file and stable image paths</label>
+          <button class="text" id="kit" type="button"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span id="kit-label">Download README kit</span></button>
+          <button class="text" type="button" id="open-kit">Refresh a saved kit</button>
+        </div>
       </div>
+      <dialog id="kit-dialog" aria-labelledby="kit-title">
+        <div class="row"><h2 id="kit-title">Refresh a saved kit</h2>
+          <button type="button" class="icon" id="close-kit" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <p id="kit-subject"></p>
+        <p>Open <code>openpool-kit.json</code> from the image folder or paste its contents. The file stays on this device.</p>
+        <input type="file" accept=".json,application/json" id="kit-file" hidden>
+        <div class="kit-source">
+          <button type="button" class="btn" id="choose-kit" autofocus>Choose refresh file</button>
+          <label class="sr" for="kit-input">Paste JSON</label>
+          <textarea id="kit-input" rows="1" placeholder="Paste JSON" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-describedby="kit-notice"></textarea>
+        </div>
+        <div id="kit-settings"></div>
+        <div id="kit-current" tabindex="-1"></div>
+        <p id="kit-notice" role="status"></p>
+        <div class="row">
+          <button class="btn ink" id="review-kit" type="button" disabled>Review current listing</button>
+          <button class="btn ink" id="rebuild-kit" type="button" hidden>Download replacement ZIP</button>
+        </div>
+        <details><summary>Older ZIP without a refresh file?</summary>
+          <p>Choose the same card settings and download a new kit with stable paths. Replace the README block and image folder together once.</p>
+        </details>
+      </dialog>
     </div>
     <p role="status" id="feedback"></p>
   </section>

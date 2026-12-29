@@ -75,6 +75,29 @@ def _confirm(directory, sources, sample, start):
     return facts, now, until
 
 
+def _compare(policy, facts, budget, now):
+    """Show alternatives to the reviewer. Never export a policy or a host offer."""
+    estimates = {row["id"]: row["cost"] for row in policy["issues"]}
+    rules = []
+    for strategy in selection.STRATEGIES:
+        result = selection.select(policy, facts, budget, now=now, mode="auto", strategy=strategy)
+        excluded = result["excluded"]
+        if result["status"] == "held":
+            if result["reason"] == "low_budget" and budget["remaining"] == 0:
+                # The selector rejects an empty budget before inspecting any row.
+                excluded = {"low_budget": len(estimates)}
+            elif result["reason"] != "no_eligible_issue":
+                return 409, {"error": "changed"}
+        selected = result["selected"]
+        cost = estimates.get(selected)
+        left = budget["remaining"] - cost if cost is not None else None
+        fits = len(estimates) - sum(excluded.values())
+        rules.append(dict(strategy=strategy, selected=selected, cost=cost, left=left,
+                          fits=fits, excluded=excluded))
+    return 200, dict(status="comparison", authorized=False, rules=rules,
+                     validFor=budget["expiresAt"] - now)
+
+
 def _preview(directory, data):
     check = selection._require
     multi = type(data) is dict and "projects" in data
@@ -87,7 +110,7 @@ def _preview(directory, data):
     sources = [project["source"] for project in projects]
 
     mode, strategy, choice = data["mode"], data["strategy"], data["choice"]
-    check(mode in ("auto", "agent", "manual"))
+    check(mode in ("auto", "agent", "manual", "compare"))
     check(strategy in selection.STRATEGIES if mode == "auto" else strategy is None)
     if mode == "manual":
         if not multi:
@@ -116,14 +139,18 @@ def _preview(directory, data):
     consent = all(p["allowUnknownHolds"] for p in projects)
     if 0 < unknown < len(sources):
         result = selection._held("mixed_coverage")
-    elif multi and unknown and not consent:
+    elif (multi or mode == "compare") and unknown and not consent:
         result = selection._held("unknown_holds")
     else:
         if unknown and consent:
             policy["allowUnknownHolds"] = True
         budget = dict(allowed=True, remaining=remaining, checkedAt=facts[0]["requestedAt"], expiresAt=until)
+        if mode == "compare":
+            return _compare(policy, facts, budget, now)
         result = selection.select(policy, facts, budget, now=now, mode=mode,
                                   strategy=strategy, choice=choice)
+    if mode == "compare":
+        return 200, dict(status="held", reason=result["reason"], authorized=False)
     # Never give the browser a host snapshot. A real planner must make its own offer.
     return 200, dict(status=result["status"], reason=result["reason"], authorized=False,
                      selected=result["selected"], shortlist=result["shortlist"], more=result["more"],

@@ -37,6 +37,15 @@ All editing happens in your tab. The studio never saves over your original or pu
 
 The studio offers static images. Saved files cannot reflect later opt-outs. A link to a local server is unsuitable for a public README. Commit a downloaded image using a relative path and replace it when it changes.
 
+## Refresh a README kit
+
+1. Choose a project or contributor in **Explore**. Pick Markdown or HTML with **Static file**. Keep **Include refresh file and stable image paths** selected and choose **Download README kit**.
+2. Extract into an empty folder. Copy the image folder beside your README. Use the example in the included Markdown file. Keep `openpool-kit.json` in the image folder for later.
+3. When the listing changes, check the public repository again. Select the same listing and **Refresh a saved kit**. Choose the JSON file or paste its contents. **Review current listing** reads the local directory. Verify the owner, counts and time before you choose **Download replacement ZIP**.
+4. Extract separately. Replace the image folder and README block together so the description stays accurate. Review the diff before committing. A saved kit keeps the layout, format, fallback theme and relative paths even if you have changed the studio controls.
+
+The refresh file contains public display settings and a timestamp. It has no credentials or instructions. Only use your own unmodified file. A matching name cannot prove continuity of ownership. Sample and public files are separate. A missing or changed snapshot requires a fresh check. Older ZIPs without a refresh file still display, but you need a new kit to opt into stable paths.
+
 ## Credit a contribution
 
 Apply `openpool:accepted` to a merged pull request in an opted-in project. For a contributor profile, the author also creates `.github/openpool.json` on the default branch of their public `login/login` profile repository.

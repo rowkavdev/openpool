@@ -4,6 +4,7 @@ Use Python 3.11 or later and install the card renderer as described in the [quic
 
 ```sh
 python -B examples/try/test_try.py
+python -I -B -S examples/host/test_calls.py
 python -B start.py --check
 cd engine
 python -B -m unittest discover -s tests

@@ -39,6 +39,10 @@
 
   function invalidate() {
     ++previewId;
+    if ($("comparison").open) $("comparison").close();
+    $("ruleRows").replaceChildren();
+    text("comparisonContext","");
+    text("comparisonHelp","");
     checkTask?.abort();
     clearTimeout(expiry);
     policy = null;
@@ -62,7 +66,8 @@
       (queued() && source && reviews.size && indexOf(source.slug)<0 ? ". "+source.slug+" is outside this queue." : "");
     text("included",message);
     $("included").classList.toggle("warn",Boolean(mixed || (queued() && (changed() || stale.size))));
-    $("preview").disabled = Boolean(blocked || number("remaining") == null ||
+    $("compare").disabled = Boolean(blocked || number("remaining") == null);
+    $("preview").disabled = Boolean($("compare").disabled ||
       ($("picker").value==="manual" && !$("manual").value));
   }
 
@@ -312,7 +317,7 @@
       if (saved && !stale.has(slug)) {
         restore(saved);
       } else if (sample && slug === "example/tools" && issues.includes(2)) {
-        reviews.set(2,{number:2,scope:"tests",effort:"large",cost:3400,need:4,impact:3});
+        reviews.set(2,{number:2,scope:"tests",effort:"large",cost:4000,need:4,impact:4});
       } else if (sample && slug === "example/core") {
         for (const [number,scope,effort,cost,need,impact] of sampleRows) {
           if (issues.includes(number)) reviews.set(number,{number,scope,effort,cost,need,impact});
@@ -387,11 +392,159 @@
       (payload.mode!=="manual" || data.selected===(payload.projects ? payload.choice : payload.source.slug+"#"+payload.choice));
   }
   const age = task => Math.max(Date.now()-task.wall, performance.now()-task.start);
-  async function preview(saving=false) {
+  // Verify the five explanations against the same reviewed inputs, including
+  // all qualifying rows beyond the ten returned in an ordinary shortlist.
+  const ruleIds = ["trusted-first","greatest-need","smallest-first","biggest-impact","large-only"];
+  function checkedRules(data,list,remaining) {
+    shape(data,["status","authorized","validFor","rules"]);
+    failUnless(data.status==="comparison" && data.authorized===false && num(data.validFor,120) &&
+      data.validFor>0 && Array.isArray(data.rules) && data.rules.length===ruleIds.length);
+    const reviewed = list.flatMap((project,i)=>project.reviewed.map(row=>({
+      ...row, id:project.source.slug+"#"+row.number, priority:i+1
+    })));
+    const total = reviewed.length;
+    failUnless(total>0 && total<=20 && new Set(reviewed.map(r=>r.id)).size===total);
+    const sizes = ["small","medium","large"];
+    return data.rules.map((rule,i)=>{
+      shape(rule,["strategy","selected","cost","left","fits","excluded"]);
+      const {strategy,selected,cost,left,fits,excluded} = rule;
+      failUnless(strategy===ruleIds[i] && num(fits,total));
+      const rating = strategy==="greatest-need" ? "need" : strategy==="biggest-impact" ? "impact" : null;
+      const expected = {};
+      const eligible = [];
+      for (const row of reviewed) {
+        const why = row.cost>remaining ? "low_budget" :
+          strategy==="large-only" && row.effort!=="large" ? "not_large" :
+          rating && row[rating]===null ? "missing_rating" : null;
+        if (why) expected[why]=(expected[why]||0)+1;
+        else eligible.push(row);
+      }
+      shape(excluded,Object.keys(expected));
+      failUnless(fits===eligible.length && Object.keys(expected).every(k=>excluded[k]===expected[k]));
+      const score = row=>rating ? -row[rating] : strategy==="smallest-first" ? sizes.indexOf(row.effort) : 0;
+      const pick = eligible.sort((a,b)=>score(a)-score(b) || a.priority-b.priority || a.number-b.number)[0];
+      failUnless(pick ? selected===pick.id && cost===pick.cost && left===remaining-cost :
+        selected===null && cost===null && left===null);
+      return {...rule,pick,label:$("strategy").options[i].text};
+    });
+  }
+
+  function ruleReason({strategy,pick,excluded},projects) {
+    if (!pick) {
+      if (excluded.missing_rating) return "No "+(strategy==="greatest-need"?"need":"impact")+" rating within budget";
+      if (excluded.not_large) return "No large task within budget";
+      return "No estimate within budget";
+    }
+    switch (strategy) {
+      case "greatest-need": return "Highest need · "+pick.need+" of 5";
+      case "biggest-impact": return "Highest impact · "+pick.impact+" of 5";
+      case "smallest-first": return "Smallest size · "+pick.effort;
+      case "large-only": return "Rated large · priority "+pick.priority;
+      default: return projects===1 ? "Lowest eligible issue number" : "Project priority "+pick.priority+" of "+projects;
+    }
+  }
+
+  function showRules(data,list,remaining,revision,clock) {
+    const rules = checkedRules(data,list,remaining);
+    const total = count(list), deadline = data.validFor*1000;
+    const dialog = $("comparison");
+    const expire = () => {
+      if (revision!==previewId) return;
+      dismissComparison();
+      text("result","Comparison expired. Compare again for current choices.");
+    };
+    text("comparisonContext",fmt(remaining)+" tokens available · "+total+(total===1?" review":" reviews")+
+      " across "+list.length+(list.length===1?" project":" projects"));
+    const any = rules.some(rule=>rule.pick);
+    show("ruleResults",any);
+    let help = "Use a rule to set the ranking. Check the choice separately before saving a policy.";
+    if (!any) {
+      const lowest = Math.min(...list.flatMap(group=>group.reviewed.map(row=>row.cost)));
+      const gap = lowest-remaining;
+      help = (remaining ? "Nothing fits under any of the five rules." : "No tokens remain after reserve.")+
+        " The lowest estimate is "+fmt(lowest)+(lowest===1?" token":" tokens")+
+        ", "+fmt(gap)+" above your balance. Review the estimates or wait for more allowance.";
+    }
+    text("comparisonHelp",help+(list[0].source.claimed===null?" Claim status is unknown. Confirm availability.":""));
+    const rows = document.createDocumentFragment();
+    for (const rule of any ? rules : []) {
+      const item = el("li",undefined,"ruleGrid");
+      const title = el("div");
+      title.append(el("strong",rule.label),el("small",rule.fits+" of "+total+" fit"));
+      const choice = el("div");
+      choice.append(el("strong",rule.selected ?? "No match"),el("small",ruleReason(rule,list.length)));
+      item.append(title,choice);
+      if (rule.pick) {
+        choice.id="pick-"+rule.strategy;
+        const tokens = el("div",undefined,"ruleCost");
+        tokens.id="cost-"+rule.strategy;
+        const labels = el("div");
+        labels.append(el("strong",fmt(rule.cost)+" est."),el("span",fmt(rule.left)+" left"));
+        const meter = el("meter");
+        meter.max=remaining;
+        meter.value=rule.cost;
+        meter.setAttribute("aria-label","Estimated tokens out of available balance");
+        tokens.append(labels,meter);
+        const apply = el("button","Use this rule","secondary");
+        apply.type="button";
+        apply.setAttribute("aria-label","Use this rule · "+rule.label);
+        apply.setAttribute("aria-describedby",choice.id+" "+tokens.id);
+        apply.onclick = () => {
+          if (!dialog.open || revision!==previewId) return;
+          if (document.hidden || $("planPane").hidden || age(clock)>=deadline ||
+              number("remaining")!==remaining) { expire(); return; }
+          $("picker").value="auto";
+          $("strategy").value=rule.strategy;
+          $("picker").onchange();
+          text("result","Ranking set. Check the choice to see a fresh preview.");
+          $("preview").focus();
+        };
+        item.append(tokens,apply);
+      } else {
+        item.classList.add("noMatch");
+        const reasons = rule.excluded, notes = [];
+        if (reasons.low_budget) notes.push(reasons.low_budget+" over budget");
+        if (reasons.not_large) notes.push(reasons.not_large+" below large size");
+        if (reasons.missing_rating) notes.push(reasons.missing_rating+" missing a rating");
+        item.append(el("span",notes.join(" · "),"ruleExclusions"));
+      }
+      rows.append(item);
+    }
+    const left = deadline-age(clock);
+    if (left<=0) { expire(); return; }
+    $("ruleRows").replaceChildren(rows);
+    text("result","");
+    dialog.showModal();
+    dialog.scrollTop=0;
+    expiry=setTimeout(expire,left);
+  }
+
+  function dismissComparison() {
+    invalidate();
+    $("compare").focus();
+  }
+  $("closeComparison").onclick = dismissComparison;
+  $("comparison").oncancel = event => { event.preventDefault(); dismissComparison(); };
+
+  function parseComparison(raw) {
+    // Reject duplicate keys and values that only round to integers in JS.
+    failUnless(raw.length<=16384);
+    let keys=0;
+    const data=JSON.parse(raw,(_,value)=>{
+      if (value && typeof value==="object" && !Array.isArray(value)) keys+=Object.keys(value).length;
+      return value;
+    });
+    const syntax=raw.replace(/"(?:[^"\\]|\\.)*"/g," ");
+    failUnless(syntax.split(":").length===keys+1 && !/\d[.eE]/.test(syntax));
+    return data;
+  }
+
+  async function preview(action="preview") {
+    const comparing = action==="compare", saving = action==="save";
     const before = policy;
     invalidate();
-    if ($("preview").disabled || document.hidden || $("planPane").hidden) return;
-    const revision = previewId, mode = $("picker").value;
+    if ($(comparing?"compare":"preview").disabled || document.hidden || $("planPane").hidden) return;
+    const revision = previewId, mode = comparing ? "compare" : $("picker").value;
     const list = groups().slice();
     const payload = {...(queued() ? {projects:list} : list[0]),
       remaining:number("remaining"), mode, strategy:mode==="auto" ? $("strategy").value : null,
@@ -399,7 +552,8 @@
     const body = JSON.stringify(payload);
     if (new TextEncoder().encode(body).length>16384) { text("result",reasons.oversize); return; }
     $("preview").disabled = true;
-    text("result","Rechecking candidates…");
+    if (comparing) $("compare").disabled = true;
+    text("result",comparing ? "Comparing five rules…" : "Rechecking candidates…");
     const task = checkTask = new AbortController();
     const timer = setTimeout(()=>task.abort(),10000);
     const clock = {wall:Date.now(),start:performance.now()};
@@ -418,9 +572,20 @@
         text("result",response.status===413 ? reasons.oversize : reasons.invalid);
         return;
       }
-      const data = await response.json();
+      const data = comparing ? parseComparison(await response.text()) : await response.json();
       if (revision!==previewId || document.hidden || $("planPane").hidden) return;
       if (!response.ok || data.authorized!==false || task.signal.aborted || age(clock)>=10000) throw Error();
+      if (comparing) {
+        failUnless(response.status===200 && number("remaining")===payload.remaining);
+        if (data.status==="held") {
+          shape(data,["status","authorized","reason"]);
+          failUnless(["mixed_coverage","unknown_holds"].includes(data.reason));
+          text("result",reasons[data.reason]);
+        } else if (list.some(g=>g.source.claimed===null) && list.some(g=>g.source.claimed!==null)) {
+          text("result",reasons.mixed_coverage);
+        } else showRules(data,list,payload.remaining,revision,clock);
+        return;
+      }
       if (list.some(g=>g.source.claimed===null) && list.some(g=>g.source.claimed!==null)) {
         text("result",reasons.mixed_coverage);
         return;
@@ -460,13 +625,17 @@
       if (revision===previewId) text("result",task.signal.aborted ? reasons.timeout : reasons.failed);
     } finally {
       clearTimeout(timer);
-      if (revision===previewId) $("preview").disabled = false;
+      if (revision===previewId) {
+        $("compare").disabled = false;
+        $("preview").disabled = $("picker").value==="manual" && !$("manual").value;
+      }
     }
   }
+  $("compare").onclick = () => preview("compare");
   $("preview").onclick = () => preview();
   $("download").onclick = () => {
     if (!policy || age(policy)>=policy.ttl) { invalidate(); text("result","Preview expired. Check again."); return; }
-    preview(true);
+    preview("save");
   };
 
 

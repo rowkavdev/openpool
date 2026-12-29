@@ -550,44 +550,73 @@
       "Local preview only. This link won’t work in a public README until hosted. Choose Markdown or HTML with Static file.":
       "Uses this server’s card URL. The image depends on continued public listing.";
     text("use",help); $("use").classList.toggle("warn",linked && local);
-    resetKit(); show("kit",!linked);
+    resetKit(); show("kit-options",!linked);
     show("instructions",true); show("variant",pair);
     $("variant").querySelector("span").textContent="Download "+other.theme+" "+v.format.toUpperCase();
   }
   function resetKit() {
     cancel("kit");
     kitBusy(false);
+    if ($("kit-dialog").open) closeSavedKit();
   }
   function kitBusy(busy) {
+    $("keep-kit").disabled=$("open-kit").disabled=busy;
     $("kit").setAttribute("aria-busy",String(busy));
     $("kit").setAttribute("aria-disabled",String(busy));
     text("kit-label",busy?"Preparing ZIP…":"Download README kit");
   }
+  const kitText=new TextEncoder(), kitDecoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
+  function currentKit(item,since) {
+    const age=Date.now()-Date.parse(item.asOf);
+    if (!["fixture","limited","unconfigured"].includes(mode) ||
+        (mode!=="fixture" && (age<0 || age>=3600000)) || item.asOf<since ||
+        item.slug.split("/")[0].includes("--") || item.slug.toLowerCase().endsWith(".git") ||
+        metrics(item).every(key=>item[key]===null)) throw Error("staleKit");
+  }
+  async function hexDigest(bytes) {
+    const hash=await crypto.subtle.digest("SHA-256",bytes);
+    return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+  }
+  async function getKit(v,signal,managed) {
+    if (managed) currentKit(v.item,v.item.asOf);
+    const stamp=await hexDigest(kitText.encode(JSON.stringify(v.item,Object.keys(v.item).sort())));
+    const url=cardURL(v).replace("?layout=",".zip?layout=");
+    const request="v1."+(managed?"refresh":"snapshot")+"."+mode;
+    const res=await fetch(url,{...options,signal,mode:"same-origin",
+      headers:{"X-OpenPool-Snapshot":stamp,"X-OpenPool-Kit":request}});
+    if (res.status===404) throw Error("missing");
+    if (res.status===409) throw Error("changed");
+    const length=Number(res.headers.get("Content-Length")), proof=res.headers.get("X-OpenPool-Kit");
+    if (res.status!==200 || res.headers.get("Content-Type")!=="application/zip" || res.headers.has("Content-Encoding") ||
+        res.headers.get("X-OpenPool-Discovery")!==mode || !proof?.startsWith(request+":") ||
+        !Number.isSafeInteger(length) || length<=0 || length>7*1024*1024) throw Error("kitProtocol");
+    // Save the gateway's exact bytes only for this version, listing and appearance.
+    const blob=await res.blob();
+    const data=new Blob([JSON.stringify([request,stamp,url]),blob]);
+    if (blob.size!==length || proof!==request+":"+(await hexDigest(await data.arrayBuffer()))) throw Error("kitProtocol");
+    if (managed) currentKit(v.item,v.item.asOf);
+    return blob;
+  }
+  const kitProtocol="Could not verify this ZIP. Check that the studio and server are up to date, then try again.";
   function downloadKit() {
     const v=preview;
     if (!v || jobs.has("kit")) return;
     kitBusy(true);
     text("feedback","Preparing your README and theme images…");
     run("kit",async(signal,active)=>{
-      const canonical=JSON.stringify(v.item,Object.keys(v.item).sort());
-      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical));
-      if (!active()) return;
-      const stamp=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
-      const url=cardURL(v).replace("?layout=",".zip?layout=");
-      const res=await fetch(url,{...options,signal,headers:{"X-OpenPool-Snapshot":stamp}});
-      if (res.status===404) throw Error("missing");
-      if (res.status===409) throw Error("changed");
-      if (!res.ok || res.headers.get("content-type")!=="application/zip") throw Error("render");
-      const blob=await res.blob();
+      const managed=$("keep-kit").checked;
+      const blob=await getKit(v,signal,managed);
       if (!active() || v!==preview) return;
-      if (!blob.size) throw Error("render");
       saveFile(blob,fileName(v)+".zip");
       kitBusy(false);
-      text("feedback","Unzip the kit. Put its image folder beside your README and copy a snippet from OpenPool.md.");
+      text("feedback","Put the image folder beside your README and copy a snippet from the included .md file."+
+        (managed?" Keep openpool-kit.json inside the folder for updates.":""));
     },err=>{
       kitBusy(false);
       if (err==="missing") return lost(v.item);
       if (err==="changed") return render("Data changed. Check the new preview before downloading.");
+      if (err==="kitProtocol") return text("feedback",kitProtocol);
+      if (err==="staleKit") return text("feedback","This listing lacks a current snapshot. Refresh the directory first.");
       text("feedback",errors[err]||"Could not prepare the kit. Try again.");
     });
   }
@@ -1031,6 +1060,168 @@
     $("apply-config").addEventListener("click",()=>show("example-config",!imported));
     return;
   }
+  // The selected card, never a file, supplies the identity used for a request.
+  const kitDialog=$("kit-dialog"), kitInput=$("kit-input"), kitFile=$("kit-file");
+  let kitSelection, savedKit, reviewedKit, kitRead=0;
+  function kitNotice(value,bad=false) {
+    text("kit-notice",value);
+    $("kit-notice").classList.toggle("error",bad);
+  }
+  function clearSavedKit() {
+    kitRead++;
+    cancel("restore");
+    savedKit=reviewedKit=null;
+    text("kit-settings",""); text("kit-current",""); kitNotice("");
+    show("review-kit",true); show("rebuild-kit",false);
+    $("review-kit").disabled=$("rebuild-kit").disabled=true;
+  }
+  function closeSavedKit() {
+    clearSavedKit();
+    kitSelection=null;
+    kitInput.value=kitFile.value="";
+    kitDialog.close();
+  }
+  $("open-kit").onclick=()=>{
+    if (!preview || jobs.has("kit")) return;
+    clearSavedKit();
+    kitSelection=preview;
+    text("kit-subject",(preview.item.kind==="repo"?"":"@")+preview.item.slug);
+    kitDialog.showModal();
+  };
+  $("close-kit").onclick=closeSavedKit;
+  kitDialog.oncancel=e=>{ e.preventDefault(); closeSavedKit() };
+  function kitTooLarge(s) {
+    return s.length>1024 || kitText.encode(s).length>1024;
+  }
+  function kitNode(tag, value) {
+    const node=document.createElement(tag);
+    node.textContent=value;
+    return node;
+  }
+  function kitTime(label, iso) {
+    const date=new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+    const tag=kitNode("time",label+" "+date+" · "+iso.slice(11,19)+" UTC");
+    tag.dateTime=iso;
+    return tag;
+  }
+  function showKitRecord(item, layout, theme) {
+    const panel=$("kit-current");
+    const themes=new Set(["light","dark",theme]);
+    const phone=layout==="wide" || (layout==="poster" && item.kind==="contributor");
+    const counts=document.createElement("dl");
+    for (const key of metrics(item)) {
+      const part=document.createElement("div");
+      const label=key==="available"?"candidates":key==="merged"?"merged PRs":key;
+      part.append(kitNode("dt",label)," ",kitNode("dd",fmt(item[key])));
+      counts.append(part);
+    }
+    const sizes=phone?"phone and desktop":"all screens";
+    panel.replaceChildren(kitTime("Checked",item.asOf),counts,
+      kitNode("span",((phone?2:1)*themes.size)+" images for "+sizes+" · "+[...themes].join(", ")));
+  }
+  function inspectKit(raw) {
+    clearSavedKit();
+    if (!raw) return;
+    if (kitTooLarge(raw)) {
+      kitInput.value="";
+      return kitNotice("The refresh file must be at most 1 KiB.",true);
+    }
+    let m;
+    try {
+      m=JSON.parse(raw);
+      // Generated fields contain no whitespace. Reject duplicate keys, numeric
+      // coercion and extra properties, even escaped or path-like overrides.
+      if (!(m && m.openpoolKit===1 && Object.keys(m).length===8 &&
+        JSON.stringify(m)===raw.replace(/[ \r\n\t]/g,"") &&
+        (m.kind==="repo"?repo(m.slug):m.kind==="contributor" && login(m.slug)) &&
+        !m.slug.split("/")[0].includes("--") && !m.slug.toLowerCase().endsWith(".git") &&
+        typeof m.layout==="string" && Object.hasOwn(size,m.layout) &&
+        ["light","dark","midnight","mono"].includes(m.theme) && ["svg","png"].includes(m.format) &&
+        typeof m.sample==="boolean" && typeof m.asOf==="string" &&
+        /^(?!0000)\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(m.asOf) &&
+        new Date(m.asOf).toISOString()===m.asOf.replace("Z",".000Z"))) throw Error();
+    } catch { return kitNotice("Unsupported file. Use the unmodified openpool-kit.json from a README kit.",true) }
+    const subject=(m.sample?"Sample · ":"")+(m.kind==="repo"?"":"@")+m.slug;
+    const settings=$("kit-settings");
+    settings.append(kitNode("strong",subject),
+      kitNode("span",m.layout[0].toUpperCase()+m.layout.slice(1)+" · "+m.format.toUpperCase()+" · "+m.theme+" fallback"),
+      kitTime("Saved",m.asOf));
+    if (m.sample!==(mode==="fixture")) return kitNotice("Sample and public kits must stay separate.",true);
+    if (m.kind!==kitSelection.item.kind || m.slug!==kitSelection.item.slug)
+      return kitNotice("This kit belongs to another listing. Close this window and select it first.",true);
+    savedKit=m;
+    $("review-kit").disabled=false;
+    kitNotice("Check that the owner is still the same. Review reads the latest record in this directory.");
+  }
+  kitInput.oninput=()=>inspectKit(kitInput.value);
+  kitInput.ondrop=e=>e.preventDefault();
+  kitInput.onpaste=e=>{
+    const raw=e.clipboardData.getData("text/plain");
+    if (kitTooLarge(raw)) { e.preventDefault(); inspectKit(raw) }
+  };
+  $("choose-kit").onclick=()=>kitFile.click();
+  kitFile.onchange=async()=>{
+    const file=kitFile.files[0];
+    if (!file) return;
+    kitInput.value=kitFile.value="";
+    clearSavedKit();
+    if (!file.size || file.size>1024) return kitNotice("Choose a nonempty refresh file up to 1 KiB.",true);
+    const request=kitRead;
+    try {
+      const bytes=await file.arrayBuffer();
+      if (request===kitRead) inspectKit(kitDecoder.decode(bytes));
+    } catch {
+      if (request===kitRead) kitNotice("Cannot read this UTF-8 refresh file.",true);
+    }
+  };
+  function kitFailure(code) {
+    reviewedKit=null;
+    text("kit-current","");
+    show("rebuild-kit",false); show("review-kit",true);
+    $("review-kit").disabled=false;
+    kitNotice(code==="changed"?"The record or directory mode changed. Review again or reload the studio.":
+      code==="kitProtocol"?kitProtocol:
+      code==="staleKit"?"The record is incomplete, expired or older than the saved kit.":
+      errors[code]||"Cannot validate the kit. No download started.",true);
+  }
+  $("review-kit").onclick=()=>{
+    if (!savedKit || kitSelection!==preview || jobs.has("restore")) return;
+    if (savedKit.sample!==(mode==="fixture")) return kitFailure("changed");
+    $("review-kit").disabled=true;
+    kitNotice("Reading the selected listing…");
+    run("restore",async(signal,active)=>{
+      const selected=kitSelection.item;
+      const res=await fetch("/v1/"+selected.kind+"s/"+selected.slug,{...options,signal,mode:"same-origin"});
+      if (res.status===404) throw Error("missing");
+      if (!res.ok) throw Error("unavailable");
+      if (res.headers.get("X-OpenPool-Discovery")!==mode) throw Error("changed");
+      const item=metric(await res.json());
+      if (!active()) return;
+      if (item.kind!==selected.kind || item.slug!==selected.slug) throw Error("missing");
+      currentKit(item,savedKit.asOf>selected.asOf?savedKit.asOf:selected.asOf);
+      const {layout,theme,format}=savedKit;
+      reviewedKit={item,layout,theme,format,mode};
+      showKitRecord(item,layout,theme);
+      kitNotice("Replace the image folder and the README block together to keep the alternative text up to date.");
+      show("review-kit",false); show("rebuild-kit",true);
+      $("rebuild-kit").disabled=false;
+      $("kit-current").focus();
+    },kitFailure);
+  };
+  $("rebuild-kit").onclick=()=>{
+    if (!reviewedKit || kitSelection!==preview || jobs.has("restore")) return;
+    if (reviewedKit.mode!==mode) return kitFailure("changed");
+    $("rebuild-kit").disabled=true;
+    kitNotice("Preparing all images from the reviewed snapshot…");
+    run("restore",async(signal,active)=>{
+      const v=reviewedKit, blob=await getKit(v,signal,true);
+      if (!active() || kitSelection!==preview) return;
+      saveFile(blob,fileName(v)+".zip");
+      closeSavedKit();
+      text("feedback","Rebuilt from "+v.item.asOf+". Extract separately. Replace the whole image folder and update the README snippet from the included .md file so its alternative text matches.");
+    },kitFailure);
+  };
+
   for(const id of ["format","layout","theme"]) $(id).onchange=render;
   for(const id of ["snippet","target"]) $(id).onchange=snippet;
   $("download").onclick=()=>download();

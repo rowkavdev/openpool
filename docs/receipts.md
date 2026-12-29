@@ -24,6 +24,12 @@ capture = partial(record_response, ledger, source="anthropic-messages",
 status = capture(usage=message.usage, run_id=call.id, ended_at=call.completed_utc)
 ```
 
+## Register an attempt
+
+For a complete example run `python -I -B -S examples/host/demo.py` from the repository root. The [host example](../examples/host/README.md) stops planning while final usage is missing. Import the [fictional summary](../examples/host/sample-summary.json) in **Usage → Open summary** to inspect the two issues.
+
+A trusted host can call `agentkit.receipts.check_attempt` with the existing ledger path, source, run ID, model, issue and optional effort before a new billable attempt. This checks metadata and committed IDs without writing. Register attempts serially. Two independent callers could both pass before either writes. Keep your own durable pending records, reconcile them after restarts and use the original callback for a redelivery.
+
 ## Choose one final observation
 
 | Source | Host passes | Accounting |

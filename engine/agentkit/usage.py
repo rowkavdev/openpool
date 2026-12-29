@@ -82,7 +82,7 @@ def _time(value):
     return value
 
 
-def _meta(obj):
+def _attempt_meta(obj):
     source, effort = obj["source"], obj.get("effort")
     _check(type(source) is str and source in PROVIDERS)
     _check(effort is None or (type(effort) is str and effort in EFFORTS))
@@ -91,8 +91,12 @@ def _meta(obj):
     for label in (rid, model):
         _check(not label.lower().startswith(("sk-", "ghp_", "gho_", "github_pat_", "xoxb-")))
     issue = _issue(obj["issue"]) if obj["issue"] is not None else None
-    return dict(schema=1, run_id=rid, ended_at=_time(obj["ended_at"]), issue=issue,
+    return dict(schema=1, run_id=rid, issue=issue,
                 provider=PROVIDERS[source], source=source, model=model, effort=effort)
+
+
+def _meta(obj):
+    return _attempt_meta(obj) | {"ended_at": _time(obj["ended_at"])}
 
 
 def _counts(inp, out, cached, write, reasoning):

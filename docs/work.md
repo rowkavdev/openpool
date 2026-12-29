@@ -16,6 +16,18 @@ With the four default reviews on `example/core`, select **Add to queue**. Select
 
 You now have five reviews. Preview **My agent** to inspect both projects together. **I choose** uses the full repository and issue number. **Automatic ranking** can give priority to the first trusted project. Use the arrows beside each project to change the order.
 
+Select **Compare rules** with 4,000 tokens available and `example/core` first. Each row uses the same five reviews.
+
+| Rule | First choice | Estimate | Left |
+| --- | --- | ---: | ---: |
+| Trusted project first | `example/core#3` | 2,000 | 2,000 |
+| Greatest need | `example/core#4` | 2,000 | 2,000 |
+| Smallest task | `example/core#5` | 1,000 | 3,000 |
+| Biggest impact | `example/core#6` | 3,000 | 1,000 |
+| Large tasks only | `example/tools#2` | 4,000 | 0 |
+
+Close the comparison and try 3,750. The large task drops out. Size comes from the review. Two small tasks can have different token estimates. **Use this rule** sets the automatic preference. **Check choice** checks the queue again before you can save anything. Comparing alone never exports a policy.
+
 Open a project in the queue to edit its reviews. Update the queue or discard the edits before switching. The queue lives only in this tab and is lost on reload. Downloaded files remain on disk. To build a programmatic preview, see the [request and response rules](queue.md).
 
 ## Review a public listing

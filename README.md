@@ -47,7 +47,7 @@ python -B start.py --check
 python -B start.py
 ```
 
-Open the printed `http://127.0.0.1` address. Select `example/core` to inspect six fictional issues. Choose a project or contributor, switch size and theme, then download SVG or PNG. Commit a downloaded image to your own repository to embed it in a public README. A localhost preview link works only on your computer.
+Open the printed `http://127.0.0.1` address. Select `example/core` to inspect six fictional issues. Choose a project or contributor, switch size and theme, then download SVG or PNG. For a public README, choose **Static file → Download README kit**. Copy the images and the example markup into your repository. [Refresh the same paths later](docs/directory.md#refresh-a-readme-kit). A localhost preview link works only on your computer.
 
 Press Ctrl+C to stop. To check real public repositories, start a separate session.
 
@@ -62,7 +62,7 @@ Paste `https://github.com/rowkavdev/openpool` into the search box and select **C
 1. In **Explore**, select `example/core` and choose **Review issues**.
 2. Choose **Add to queue**, **Load example/tools**, then **Add to queue** again.
 3. In **Selection**, choose **Queue (2)**. Preview **My agent** to see five reviewed options. No model runs in the preview.
-4. Switch to **Automatic ranking**. **Biggest impact** picks `example/core#6`. **Large tasks only** picks `example/tools#2`.
+4. Choose **Compare rules**. At 4,000 tokens each rule picks a different issue. **Biggest impact** leaves 1,000 tokens. **Large tasks only** uses the whole estimate. Select **Use this rule**, then **Check choice** to preview it again.
 5. Open **Usage** and choose **Use balance in Work**. Preview again. With only 610 tokens left, none of these five issues fits.
 
 The studio keeps up to five trusted projects and 20 reviews in this tab. Reloading clears the queue. [How to review and save a policy](docs/work.md) · [Queue request format](docs/queue.md)
@@ -91,6 +91,8 @@ If the adapter returns a hold, [check your local setup privately](integrations/p
 The [local ledger](docs/usage.md) accepts selected counters from Codex, OpenAI Responses and Anthropic Messages. It records input, output, cached and reasoning tokens when reported, along with the configured effort setting. It rejects conflicting retries and keeps missing values unknown. No prompts, reasoning text or credentials are required.
 
 Try **Usage → Project → example/core**. In the four fictional records, issue 7 used 2,750 tokens across three calls. Issue 8 used 390. Open a row to see the sources and reasoning coverage. Use [an optional private issue report](docs/project-usage.md) to do the same with your own data. Standard summaries omit repository names and issue numbers.
+
+To see what a retry costs, open [sample-summary.json](examples/host/sample-summary.json) from your extracted folder in **Usage → Open summary**. [Six deliveries](examples/host/README.md) represent three calls. After the reserve, 500 tokens remain.
 
 For a Python integration, [record a finished call](docs/receipts.md) from the final usage object your host already receives. The handler accepts Responses, Messages and Codex CLI counters. It requires an existing ledger and counts a repeated delivery once.
 
