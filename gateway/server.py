@@ -23,6 +23,7 @@ HOST = "127.0.0.1"
 ASSETS = {"/index.html": "text/html", "/styles.css": "text/css", "/app.js": "text/javascript",
           "/shell.css": "text/css", "/shell.js": "text/javascript",
           "/work.html": "text/html", "/work.css": "text/css", "/work.js": "text/javascript",
+          "/choice.js": "text/javascript",
           "/work-sample.json": "application/json"}
 PREVIEW = "/studio/preview"
 SIZES = {"badge": (256, 40), "compact": (420, 156), "wide": (720, 168), "poster": (640, 360)}
@@ -447,6 +448,25 @@ def discovery_summary(directory, enabled):
                 backlog=status["due"] >= 50)
 
 
+def listing_file(directory, slug):
+    """Local comparison only. The registry stores a Git blob ID, not the file."""
+    from registry.github import Refusal
+    guard(directory.mode in ("limited", "unconfigured"), 404, "not_found")
+    with directory.db() as db:
+        row = db.execute("SELECT blob FROM projects WHERE slug=? AND visible=1", (slug,)).fetchone()
+        guard(row and re.fullmatch("[0-9a-f]{40}", row[0]), 404, "not_found")
+        # Use the same transaction and visibility, expiry and hold rules as the
+        # candidate list. No GitHub requests and no issue metadata in this reply.
+        try:
+            data = directory.candidate_data(db, slug, directory.now, directory.mode)
+        except Refusal as error:
+            if error.code != "not_found":
+                raise
+            raise Reject(404, "not_found") from None
+        numbers = data.pop("issues")
+        return dict(data, blob=row[0], available=None if numbers is None else len(numbers))
+
+
 class Gateway:
     def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None, batch=None):
         self.preview = preview
@@ -498,6 +518,10 @@ class Gateway:
         if path == "/studio/discovery":
             guard(not query)
             return 200, JSON, encode(discovery_summary(self.registry.directory, self.discover)), None
+        if path.startswith("/studio/listing/"):
+            slug = path.removeprefix("/studio/listing/").lower()
+            guard(not query and valid("repo", slug), 404, "not_found")
+            return 200, JSON, encode(listing_file(self.registry.directory, slug)), None
         viewed = None
         if path == "/v1/search":
             q = arguments(query, {"q"}).get("q", "")

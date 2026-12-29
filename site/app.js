@@ -399,6 +399,129 @@
     });
   }
 
+  // A count cannot tell us which issue labels this repository chose. Match the
+  // exact bytes against the Git blob from the same verified listing, locally.
+  const guide=$("listing-guide"), localFile=$("listing-file");
+  const guideLinks=["listing-issues","listing-labels","listing-config","listing-pulls"];
+  let listing, expires, stillCurrent, generation=0;
+  function resetListing(message="") {
+    generation++; clearTimeout(expires); cancel("listing");
+    stillCurrent=null;
+    show("listing-live",false);
+    guideLinks.forEach(id=>$(id).removeAttribute("href"));
+    localFile.value=""; localFile.onchange=null;
+    text("listing-rule",""); text("listing-outcome",""); text("listing-status",message);
+  }
+  async function gitFile(raw) {
+    const bytes=new TextEncoder().encode(raw);
+    const prefix=new TextEncoder().encode("blob "+bytes.length+"\0");
+    const data=new Uint8Array(prefix.length+bytes.length);
+    data.set(prefix); data.set(bytes,prefix.length);
+    const hash=await crypto.subtle.digest("SHA-1",data);
+    return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+  }
+  function listingLabels(names) {
+    const rule=$("listing-rule");
+    rule.replaceChildren("On an open, unlocked, unassigned issue, apply ");
+    names.forEach((name,index)=>{
+      const chip=document.createElement("code");
+      chip.textContent=name;
+      if (index) rule.append(index===names.length-1?" or ":", ");
+      rule.append(chip);
+    });
+    rule.append(". Then recheck this project.");
+    show("listing-match",false);
+  }
+  const listingChanged="Listing changed or expired. Recheck before using these instructions.";
+  function loadListing() {
+    if (!listing || guide.hidden || !guide.open || document.hidden) return;
+    resetListing("Checking the local listing…");
+    const item=listing, token=generation, start=performance.now(), wall=Date.now();
+    run("listing",async(signal,active)=>{
+      const info=await json("/studio/listing/"+item.slug,signal);
+      if (!active()) return;
+      const life=info?.validFor;
+      if (info?.schema!==1 || Object.keys(info).length!==8 || info.slug!==item.slug || info.discovery!==mode ||
+          info.asOf!==item.asOf || info.claimed!==item.claimed || info.available!==item.available ||
+          !Number.isInteger(life) || life<1 || life>(item.claimed===null?3600:120) ||
+          typeof info.blob!=="string" || !/^[a-f0-9]{40}$/.test(info.blob)) return resetListing(listingChanged);
+
+      const left=()=>(life-1)*1000-Math.max(performance.now()-start,Date.now()-wall);
+      const fresh=()=>{
+        if (token!==generation || !guide.open || document.hidden || !same(item,selected)) return false;
+        if (left()>0) return true;
+        resetListing(listingChanged);
+        return false;
+      };
+      // Recognize the minimal opt-in and the current setup output only by
+      // exact match. A draft alone never establishes the project's policy.
+      const output=$("minimum").textContent;
+      const forms=new Set(['{"openpool":1}','{"openpool": 1}',output]);
+      let match;
+      if (crypto.subtle) {
+        for (const raw of forms) {
+          if (!raw || tooBig(raw)) continue;
+          for (const suffix of ["","\n","\r\n"]) {
+            if (await gitFile(raw+suffix)===info.blob) match=readConfig(raw).data;
+          }
+        }
+      }
+      if (!active() || !fresh()) return;
+      stillCurrent=fresh;
+      expires=setTimeout(()=>resetListing(listingChanged),left());
+      const root="https://github.com/"+item.slug;
+      show("listing-issues",item.available!==null);
+      show("listing-labels",item.available!==null);
+      if (item.available!==null) {
+        $("listing-issues").href=root+"/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee";
+        $("listing-labels").href=root+"/labels";
+      }
+      $("listing-config").href=root+"/blob/HEAD/.github/openpool.json";
+      $("listing-pulls").href=root+"/pulls?q=is%3Apr%20is%3Amerged";
+      text("listing-status",item.available===null?"The issue check was incomplete. Issues may be disabled or the list may be too large to verify.":
+        item.available===0 && item.claimed>0?"Issues with known holds are excluded.":"");
+      text("listing-outcome","Contributors can open matching issues from Candidates. "+
+        (item.claimed===null?"OpenPool can’t confirm whether anyone has claimed them. ":"")+"Ask before starting work.");
+      if (item.available===null) {
+        text("listing-rule","Check that Issues is enabled, then recheck. Unknown doesn’t mean zero.");
+        show("listing-match",false);
+      } else if (match && !match.profile && match.enabled!==false) listingLabels(match.labels || defaults);
+      else {
+        text("listing-rule","Check .github/openpool.json for this project’s labels and restrictions."+
+          (crypto.subtle?" Match an exact local copy to see simple labels here. The file stays in this tab.":""));
+        show("listing-match",!!crypto.subtle);
+        localFile.onchange=async()=>{
+          const file=localFile.files[0];
+          localFile.value="";
+          if (!file || !fresh()) return;
+          try {
+            if (file.size>maxConfig) throw Error();
+            const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+            const {data}=readConfig(raw);
+            if (data.profile || data.enabled===false || await gitFile(raw)!==info.blob) throw Error();
+            if (fresh()) listingLabels(data.labels || defaults);
+          } catch {
+            if (fresh()) text("listing-rule","No exact simple config match. Check the file and line endings. For advanced policies, follow the project config.");
+          }
+        };
+      }
+      show("listing-live",true);
+    },error=>resetListing(error==="missing"?"Listing unavailable or expired. Recheck before sharing.":
+      "Couldn’t verify this listing. Recheck the project to try again."));
+  }
+  guide.ontoggle=()=>guide.open?loadListing():resetListing();
+  guideLinks.forEach(id=>$(id).onclick=event=>{ if (!stillCurrent?.()) event.preventDefault() });
+  $("listing-match").onclick=()=>{ if (stillCurrent?.()) localFile.click() };
+  $("listing-recheck").onclick=()=>{
+    if (!listing || guide.hidden || !guide.open || $("check").disabled) return;
+    query.value=listing.slug; rows=[]; list(); action(); show("clear",true);
+    query.focus(); checkRepo();
+  };
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden) resetListing();
+    else loadListing();
+  });
+
   function facts(item) {
     const labels={available:"Candidates",claimed:"Claimed",merged:"Merged PRs",contributors:"Contributors",projects:"Projects"};
     const counts=$("counts");
@@ -426,6 +549,15 @@
       $("review-project").href="/work.html#repo/"+item.slug.toLowerCase();
       show("review-project",true);
     }
+    if (item.kind==="repo" && ["limited","unconfigured"].includes(mode) &&
+        !item.slug.toLowerCase().startsWith("example/") && !item.slug.split("/")[0].includes("--") &&
+        !item.slug.toLowerCase().endsWith(".git")) {
+      listing=item;
+      text("listing-title",item.available===0?"List an issue":item.available===null?
+        "Why is the candidate count unknown?":"Issue labels and card credit");
+      show("listing-guide",true);
+      guide.open=item.available===0;
+    }
     show("facts",true);
   }
   function hideToast() { clearTimeout(toastTimer); show("toast",false) }
@@ -435,6 +567,8 @@
   }
   function blank(message,busy=false,retry=null) {
     dismissIssues();
+    resetListing(); listing=null; guide.open=false; guide.hidden=true;
+    guide.querySelector("details").open=false;
     cancel("art"); cancel("file"); resetKit();
     revision++; codeVersion++;
     preview=null; hideToast();

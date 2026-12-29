@@ -26,6 +26,9 @@ status = capture(usage=message.usage, run_id=call.id, ended_at=call.completed_ut
 
 ## Register an attempt
 
+For durable holds across ordinary planners and MCP conversations, use [a protected ledger](guard.md).
+Choose that option before integrating writers. It replaces the ordinary import and callback paths.
+
 For a complete example run `python -I -B -S examples/host/demo.py` from the repository root. The [host example](../examples/host/README.md) stops planning while final usage is missing. Import the [fictional summary](../examples/host/sample-summary.json) in **Usage → Open summary** to inspect the two issues.
 
 A trusted host can call `agentkit.receipts.check_attempt` with the existing ledger path, source, run ID, model, issue and optional effort before a new billable attempt. This checks metadata and committed IDs without writing. Register attempts serially. Two independent callers could both pass before either writes. Keep your own durable pending records, reconcile them after restarts and use the original callback for a redelivery.

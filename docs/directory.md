@@ -20,6 +20,23 @@ With discovery enabled, the panel reports the most recent successful search in b
 
 The studio reads `GET /studio/discovery` to show aggregate progress. The status request does not search GitHub, enqueue work or expose repository names, query text, credentials or exact times. It is a local studio route, outside the public API.
 
+### Look under one owner
+
+If you know the exact repository, check its link directly. If you only know the owner, try a one-time sample from the `engine` directory. The first command only prints the plan. The second allows anonymous requests to GitHub. Replace `example` with an organization, or use `--user` for a personal account.
+
+```sh
+python -B -m registry.find --org example --limit 4
+python -B -m registry.find --org example --limit 4 --public
+```
+
+The lookup reads the first 30 repositories ordered by recent push, probes up to eight eligible repositories by default and verifies at most two policies. It makes at most 25 reads and can stop early to conserve quota. Other clients on the same network may consume the remaining allowance. A miss is inconclusive. The lookup saves nothing. Enter a verified name in the public studio for a fresh check and a local listing.
+
+## List an issue
+
+Open a public project in **Explore**. **List an issue** expands automatically at zero candidates. For a recognized default file it shows the exact labels. For a customized file, use **View config** to inspect the default branch. **Match local file** checks a supported simple configuration in the browser against the Git file identifier in the current listing. Even a line-ending difference can prevent a match. The browser does not upload your file. Follow the actual project policy for advanced rules.
+
+On GitHub, choose an open, unlocked, unassigned issue that you genuinely welcome help with. Add a qualifying label if you have permission. Return to the studio and choose **Recheck project**. A missing count can mean an incomplete check. An unknown claim count means you still need to confirm availability. The studio cannot apply labels or assign anyone.
+
 ## Edit an existing file
 
 Open the extracted `site/index.html` offline or choose **Explore → Set up OpenPool** in a running studio. Select **Open existing file**. Select the file or paste the JSON. Review the detected type and listing status. **Edit a copy** keeps your draft available while you work.

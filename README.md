@@ -33,7 +33,7 @@ OpenPool looks for open, unlocked and unassigned issues labelled `good first iss
 
 To generate this file, open the offline editor or choose **Explore → Set up OpenPool** in the studio. Keep the defaults or choose up to eight issue labels. Extract the downloaded ZIP into a fresh folder. Review the file before copying it into your repository. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
 
-Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). A listing invites review. Maintainers still decide which contributions to accept.
+Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). If the directory shows zero candidates, open [List an issue](docs/directory.md#list-an-issue) to see which labels qualify. A listing invites review. Maintainers still decide which contributions to accept.
 
 To withdraw, remove the file or set `"enabled":false`. Directories must observe that change or expire their snapshots. Previously exported images stay on disk.
 
@@ -63,9 +63,10 @@ Paste `https://github.com/rowkavdev/openpool` into the search box and select **C
 2. Choose **Add to queue**, **Load example/tools**, then **Add to queue** again.
 3. In **Selection**, choose **Queue (2)**. Preview **My agent** to see five reviewed options. No model runs in the preview.
 4. Choose **Compare rules**. At 4,000 tokens each rule picks a different issue. **Biggest impact** leaves 1,000 tokens. **Large tasks only** uses the whole estimate. Select **Use this rule**, then **Check choice** to preview it again.
-5. Open **Usage** and choose **Use balance in Work**. Preview again. With only 610 tokens left, none of these five issues fits.
+5. Select **My agent → Preview shortlist → Choose with a chat**. Inspect what you would share. To try it, copy the request to a trusted chat with tools disabled. Paste its one-time reply into the studio to see the [rechecked estimate](docs/work.md#try-a-coding-chat). You can also cancel without sending anything.
+6. Open **Usage** and choose **Use balance in Work**. Preview again. With only 610 tokens left, none of these five issues fits.
 
-The studio keeps up to five trusted projects and 20 reviews in this tab. Reloading clears the queue. [How to review and save a policy](docs/work.md) · [Queue request format](docs/queue.md)
+The studio keeps up to five trusted projects and 20 reviews in this tab. Reloading clears the queue. To reuse ratings from a saved policy, [open previous reviews](docs/work.md#resume-a-review) and confirm the issues again. [How to review and save a policy](docs/work.md) · [Queue request format](docs/queue.md)
 
 Try the full decision path with just Python. The sample uses fictional projects, a temporary ledger and a deterministic stand-in for a model.
 
@@ -89,6 +90,8 @@ If the adapter returns a hold, [check your local setup privately](integrations/p
 ## Keep track of usage
 
 The [local ledger](docs/usage.md) accepts selected counters from Codex, OpenAI Responses and Anthropic Messages. It records input, output, cached and reasoning tokens when reported, along with the configured effort setting. It rejects conflicting retries and keeps missing values unknown. No prompts, reasoning text or credentials are required.
+
+If your host receives usage later, it can [hold suggestions while receipts are missing](docs/guard.md). This optional, one-way upgrade changes how every writer records calls. Read the migration steps before enabling it.
 
 Try **Usage → Project → example/core**. In the four fictional records, issue 7 used 2,750 tokens across three calls. Issue 8 used 390. Open a row to see the sources and reasoning coverage. Use [an optional private issue report](docs/project-usage.md) to do the same with your own data. Standard summaries omit repository names and issue numbers.
 

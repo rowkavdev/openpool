@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Choose work · OpenPool</title>
 <link rel="stylesheet" href="/work.css">
 <link rel="stylesheet" href="/shell.css">
 <script defer src="/shell.js"></script>
+<script defer src="/choice.js"></script>
 <script defer src="/work.js"></script>
 </head>
 <body>
@@ -33,8 +35,14 @@
 <noscript>Enable JavaScript to prepare a shortlist or view a local summary.</noscript>
 <main class="wrap" id="main" tabindex="-1">
 <section id="planPane" aria-labelledby="planTitle">
-  <div class="intro"><h1 id="planTitle">Choose work</h1>
-    <p>Review the issues you trust. Decide who picks one.</p></div>
+  <div class="intro revisitIntro">
+    <div><h1 id="planTitle">Choose work</h1>
+      <p>Review the issues you trust. Decide who picks one.</p></div>
+    <button id="openPrevious" class="secondary" type="button" aria-haspopup="dialog" disabled>
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7a7.5 7.5 0 1 1 .4 7M2 3v5h5M10 6v4l3 2"/></svg>
+      Open previous reviews
+    </button>
+  </div>
   <form id="lookup" autocomplete="off">
     <label for="slug">Repository</label>
     <div><input id="slug" type="text" spellcheck="false" maxlength="140" placeholder="owner/repository" required>
@@ -84,7 +92,8 @@
       </select></div>
       <div id="manualBox" hidden><label for="manual">Reviewed issue</label><select id="manual"></select></div>
       <button type="button" id="preview" class="primary fill" disabled>Preview shortlist</button>
-      <div id="result" role="status"></div>
+      <div id="result" role="status" tabindex="-1"></div>
+      <button id="askChat" class="secondary fill" type="button" aria-haspopup="dialog" aria-controls="chat" hidden>Choose with a chat</button>
       <div id="downloads" hidden>
         <button type="button" id="download" class="secondary fill">Save private policy</button>
         <p id="saveNote"></p>
@@ -92,6 +101,30 @@
       <p class="foot">Previewing sends your ratings and balance to this local studio. No model call, claim or command. Keep the policy private.</p>
     </aside>
   </div>
+  <dialog id="chat" aria-labelledby="chatTitle" aria-describedby="chatHelp">
+    <div class="topline"><h2 id="chatTitle">Choose with a chat</h2>
+      <span id="chatTime" role="timer" aria-label="Time left"></span></div>
+    <p id="chatHelp">Use a trusted chat with tools off. Pasting shares these IDs, kinds and sizes with a one-time code. Your balance and policy stay here.</p>
+    <section aria-labelledby="sendTitle">
+      <h3 id="sendTitle">1. Copy and send in your chat</h3>
+      <ul id="chatRows" aria-label="Shared choices"></ul>
+      <details id="shared">
+        <summary>View exact request</summary>
+        <textarea id="requestText" aria-label="Exact request" rows="5" readonly spellcheck="false" autocomplete="off"></textarea>
+      </details>
+      <button class="secondary" id="copyRequest" type="button" autofocus>Copy request</button>
+      <span id="copyNote" role="status"></span>
+    </section>
+    <section aria-labelledby="replyTitle">
+      <h3 id="replyTitle"><label for="chatReply">2. Paste its JSON reply here</label></h3>
+      <textarea id="chatReply" rows="3" placeholder="One JSON object, without code fences" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="chatNote"></textarea>
+      <p id="chatNote">One try before time runs out. We recheck eligibility and your estimate locally. No work starts.</p>
+    </section>
+    <div class="actions">
+      <button id="cancelChat" type="button">Cancel</button>
+      <button id="reviewChat" class="primary" type="button" disabled>Recheck choice</button>
+    </div>
+  </dialog>
   <dialog id="comparison" aria-labelledby="comparisonTitle" aria-describedby="comparisonContext comparisonHelp">
     <div class="ruleHead">
       <div><h2 id="comparisonTitle">Compare rules</h2><p id="comparisonContext"></p></div>
@@ -216,6 +249,36 @@
   </details>
 </section>
 </main>
+<dialog id="previous" aria-labelledby="previousTitle" aria-describedby="previousHint">
+  <div class="previousHead">
+    <div class="topline"><h2 id="previousTitle">Previous reviews</h2>
+      <button type="button" id="previousCancel">Cancel</button></div>
+    <p id="previousHint">Reuse ratings in this tab only. You’ll confirm each issue and set a fresh balance.</p>
+  </div>
+  <div id="previousBody">
+    <div id="previousStart">
+      <input type="file" id="previousFile" accept=".json,application/json" hidden>
+      <strong id="previousKind"></strong>
+      <p>Choose the approvals JSON you downloaded from Work. Expired files are fine. Keep this file private.</p>
+      <button type="button" class="primary" id="choosePrevious">Choose file</button>
+    </div>
+    <div id="previousInfo" hidden>
+      <div class="previousBar"><strong id="previousTotal"></strong><span id="previousDate"></span></div>
+      <p id="previousSteps"></p>
+      <button type="button" class="secondary" id="previousCheck">Check local listings</button>
+      <section id="previousGroups" aria-label="Previous ratings"></section>
+    </div>
+  </div>
+  <div id="previousFoot">
+    <p id="previousStatus" role="status"></p>
+    <div id="previousDecision" hidden>
+      <label class="inline" id="omitWrap" hidden><input type="checkbox" id="omit" autocomplete="off"><span id="omitText"></span></label>
+      <div class="previousBar"><span id="previousCount"></span>
+        <button type="button" class="primary" id="previousAdd" disabled>Add to queue</button></div>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="editor" aria-labelledby="editorTitle">
 <form id="reviewForm" autocomplete="off">
   <div class="topline"><h2 id="editorTitle">Review issue</h2><button type="button" id="cancel" aria-label="Cancel review">×</button></div>
@@ -228,6 +291,7 @@
   <label for="cost">Estimated tokens</label><input id="cost" type="number" min="1" max="10000000" step="1" inputmode="numeric" required>
   <div class="pair"><div><label for="need">Need · 1 to 5</label><input id="need" type="number" min="1" max="5" step="1" inputmode="numeric" placeholder="Unknown"></div>
     <div><label for="impact">Impact · 1 to 5</label><input id="impact" type="number" min="1" max="5" step="1" inputmode="numeric" placeholder="Unknown"></div></div>
+  <label id="ownershipLine" class="inline" hidden><input type="checkbox" id="ownership"><span id="ownershipText"></span></label>
   <label class="inline"><input id="consent" type="checkbox" required> I reviewed this issue and want it considered.</label>
   <div class="actions"><button type="button" class="secondary" id="remove">Remove</button><button type="submit" class="primary">Save review</button></div>
 </form>

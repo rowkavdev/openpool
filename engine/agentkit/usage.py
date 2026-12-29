@@ -19,6 +19,9 @@ META = {"run_id", "issue", "model", "ended_at", "source"}
 COUNTS = ("input", "output", "total", "cached", "cache_write", "reasoning")
 APP_ID = 0x4F505531
 TABLE = "CREATE TABLE runs (run_id TEXT PRIMARY KEY, data TEXT NOT NULL) WITHOUT ROWID"
+GUARDED_ID = 0x4F505532
+HOLDS = ("CREATE TABLE holds (run_id TEXT PRIMARY KEY, binding TEXT NOT NULL, "
+         "state TEXT NOT NULL CHECK(state IN ('waiting','conflict'))) WITHOUT ROWID")
 
 
 class UsageError(ValueError):
@@ -167,7 +170,7 @@ def _stored(rid, data):
 
 
 @contextmanager
-def _ledger(path, write, *, create=False):
+def _ledger(path, write, *, create=False, access="ordinary"):
     """A dedicated file under a trusted private local directory, never a SQLite URI from input."""
     try:
         name = os.fspath(path)
@@ -192,12 +195,19 @@ def _ledger(path, write, *, create=False):
             db.execute("PRAGMA trusted_schema=OFF")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             identity = db.execute("PRAGMA application_id").fetchone()[0]
-            schema = db.execute("SELECT sql FROM sqlite_schema LIMIT 2").fetchall()
+            schema = db.execute("SELECT sql FROM sqlite_schema ORDER BY rowid LIMIT 3").fetchall()
             if write and create and not identity and not schema and file.stat().st_size == 0:
                 db.execute(TABLE)
                 db.execute(f"PRAGMA application_id={APP_ID}")
+            elif identity == GUARDED_ID:
+                _check(schema == [(TABLE,), (HOLDS,)], "invalid_ledger")
+                _check(access in ("guard", "report"), "protected_ledger")
+                if access == "report":
+                    # All reports, even filtered ones, check holds in the same snapshot as runs.
+                    _check(not db.execute("SELECT 1 FROM holds LIMIT 1").fetchone(), "receipt_hold")
             else:
                 _check(identity == APP_ID and schema == [(TABLE,)], "invalid_ledger")
+                _check(access != "guard", "unprotected_ledger")
             yield db
             db.commit()
     except (OSError, sqlite3.Error, UnicodeError, TypeError, OverflowError):
@@ -268,7 +278,7 @@ def summary(path, *, issue=None, budget=None, reserved=0, since=None, until=None
     else:
         _check(reserved == 0)
     totals, groups, parts = _Totals(), {}, {}
-    with _ledger(path, False) as db:
+    with _ledger(path, False, access="report") as db:
         for rid, raw in db.execute("SELECT run_id, data FROM runs"):
             row = _stored(rid, raw)
             if issue is not None and row["issue"] != issue:

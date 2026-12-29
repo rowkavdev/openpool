@@ -37,7 +37,17 @@
   let original, readTask, checkTask;
   const changed = () => source && queue.length && JSON.stringify(draft()) !== JSON.stringify(original);
 
-  function invalidate() {
+  const chat = createChatChoice({
+    begin: () => invalidate(true),
+    check: (ticket,id) => preview("reply",ticket,id),
+    stop: message => {
+      invalidate();
+      text("result",message);
+      if (!document.hidden) $("result").focus();
+    }
+  });
+  function invalidate(away=false) {
+    chat.reset(away===true);
     ++previewId;
     if ($("comparison").open) $("comparison").close();
     $("ruleRows").replaceChildren();
@@ -92,6 +102,7 @@
       total + reviews.size - (queue[pos]?.reviewed.length || 0) > 20 ? "Up to 20 reviews across the queue. Remove reviews or projects first." : "";
     const ready = source && reviews.size && (source.claimed!==null || $("unknown").checked);
     text("addProject",pos<0 ? "Add to queue" : dirty || stale.has(source.slug) ? "Update queue" : "In queue");
+    if (originMode) $("openPrevious").disabled = !isLocalStudio() || loading;
     $("addProject").disabled = !ready || !!limit || (pos>=0 && !dirty && !stale.has(source.slug));
     show("discardDraft",dirty);
     show("sampleProject",originMode==="fixture" && queue.length>0 && !dirty && !loading &&
@@ -189,6 +200,15 @@
 
 
 
+  function issueLink(slug,n,fromDraft=false) {
+    const link=el("a",fromDraft ? "Read on GitHub ↗" : "#"+n);
+    link.href="https://github.com/"+slug+"/issues/"+n;
+    link.target="_blank";
+    link.rel="noreferrer noopener";
+    link.setAttribute("aria-label",fromDraft ? "Read "+slug+"#"+n+" on GitHub (new tab)" : "Read issue "+n+" on GitHub");
+    return link;
+  }
+
   function renderRows() {
     const available = number("remaining");
     const oldFocus = document.activeElement?.dataset?.review;
@@ -196,13 +216,8 @@
     text("tally", source ? reviews.size + " of " + source.issues.length + " reviewed" : "");
     for (const n of source?.issues || []) {
       const li = el("li");
-      const id = el(originMode === "fixture" ? "span" : "a","#"+n,"number");
-      if (id.tagName === "A") {
-        id.href = "https://github.com/" + source.slug + "/issues/" + n;
-        id.target = "_blank";
-        id.rel = "noreferrer noopener";
-        id.setAttribute("aria-label","Read issue "+n+" on GitHub");
-      }
+      const id = originMode==="fixture" ? el("span","#"+n) : issueLink(source.slug,n);
+      id.className="number";
       const row = reviews.get(n);
       const desc = el("div",undefined,"summary");
       if (row) {
@@ -227,30 +242,432 @@
     invalidate();
   }
 
+  // A policy is untrusted input, including the publisher and all timestamps.
+  // Keep only ordered rating hints. The ordinary queue remains untouched until Add.
+  const isLocalStudio = () => ["localhost","127.0.0.1","[::1]"].includes(location.hostname) &&
+    ["http:","https:"].includes(location.protocol);
+  let previous, ratingTarget, previousRead, previousTick, previousRun=0;
+  function previousDraft(raw) {
+    const p=parseComparison(raw); // bounded JSON, no repeated keys or rounded decimal numbers
+    const fields=["schema","fixture","reviewedAt","expiresAt","trusted","scopes","efforts","issues"];
+    if (p && Object.hasOwn(p,"allowUnknownHolds")) {
+      failUnless(p.allowUnknownHolds===true);
+      fields.push("allowUnknownHolds");
+    }
+    shape(p,fields);
+    failUnless(p.schema===1 && typeof p.fixture==="boolean" && num(p.reviewedAt) && p.reviewedAt>0 &&
+      num(p.expiresAt,253402300799) && p.expiresAt===p.reviewedAt+3600);
+    failUnless(Array.isArray(p.trusted) && p.trusted.length>=1 && p.trusted.length<=5 &&
+      new Set(p.trusted).size===p.trusted.length && p.trusted.every(isRepo));
+    failUnless(Array.isArray(p.issues) && p.issues.length>=1 && p.issues.length<=20);
+    const items=p.trusted.map(slug=>({slug,rows:[],confirmed:new Set()}));
+    const seen=new Set();
+    let position=0;
+    for (const row of p.issues) {
+      shape(row,["id","scope","effort","cost","need","impact","optIn"]);
+      failUnless(typeof row.id==="string" && !seen.has(row.id) && row.optIn===true);
+      const [slug,digits]=row.id.split("#");
+      const at=p.trusted.indexOf(slug);
+      failUnless(at>=position && /^[1-9][0-9]{0,9}$/.test(digits) && row.id===slug+"#"+Number(digits));
+      position=at;
+      seen.add(row.id);
+      const {scope,effort,cost,need,impact}=row;
+      failUnless(typeof scope==="string" && Object.hasOwn(names,scope) && ["small","medium","large"].includes(effort) &&
+        num(cost,10000000) && cost>0 && [need,impact].every(v=>v===null || (num(v,5) && v>0)));
+      items[at].rows.push({number:Number(digits),scope,effort,cost,need,impact});
+    }
+    failUnless(items.every(g=>g.rows.length));
+    for (const field of ["scope","effort"]) {
+      const distinct=[...new Set(p.issues.map(row=>row[field]))].sort();
+      failUnless(JSON.stringify(distinct)===JSON.stringify(p[field+"s"]));
+    }
+    if (p.fixture!==(originMode==="fixture")) throw Error("wrong-mode");
+    return {items,expires:p.expiresAt,total:p.issues.length};
+  }
+
+  function queueConflict() {
+    if (loading || changed()) return "Save or discard the current edits first.";
+    if (source && indexOf(source.slug)<0 && reviews.size &&
+        (originMode!=="fixture" || JSON.stringify(original)!==JSON.stringify(draft()))) {
+      return "Add the current reviews to the queue first. Nothing will be replaced.";
+    }
+    const clash=previous.items.find(g=>indexOf(g.slug)>=0);
+    if (clash) return clash.slug+" is already in the queue. Remove it yourself before reopening this file.";
+    return "";
+  }
+
+  function fresh(g) {
+    return g.current && !document.hidden && age(g.clock)<g.ttl;
+  }
+
+  function proposedGroups() {
+    return previous.items.filter(g=>g.confirmed.size).map(g=>({
+      source:g.current, reviewed:g.rows.filter(r=>g.confirmed.has(r.number)),
+      allowUnknownHolds:g.current?.claimed===null && g.exception===true
+    }));
+  }
+
+  function decision() {
+    const plan=proposedGroups(), n=count(plan);
+    const skipped=previous.total-n;
+    const outdated=previous.items.some(g=>g.confirmed.size && !fresh(g));
+    const all=queue.concat(plan);
+    const unknown=all.filter(g=>g.source?.claimed===null);
+    const clash=queueConflict();
+    const mixed=unknown.length && unknown.length!==all.length;
+    const over=all.length>5 || count(all)>20;
+    const exception=unknown.some(g=>!g.allowUnknownHolds);
+    const reason=clash || previous.message ||
+      (outdated ? "Check local listings again before adding." :
+       over ? "This would exceed five projects or 20 reviews. Remove a selection." :
+       mixed ? reasons.mixed_coverage :
+       exception ? reasons.unknown_holds :
+       n ? "Your choices will follow the file order. You’ll need to enter a new balance." :
+       "No reviews selected. Nothing has been added.");
+    text("previousStatus",reason);
+    text("previousCount",n+" of "+previous.total+" confirmed");
+    text("omitText","Leave out "+skipped+" unconfirmed "+(skipped===1?"issue":"issues")+".");
+    show("omitWrap",!!n && !!skipped);
+    $("previousCheck").disabled=!!previous.busy || !!clash;
+    $("previousAdd").disabled=!!(previous.busy || !n || clash || outdated ||
+      (skipped && !$("omit").checked) || over || mixed || exception);
+  }
+
+  function readIssue(g,n) {
+    const link=issueLink(g.current.slug,n,true);
+    link.onclick=link.onauxclick=link.oncontextmenu=event=>{
+      if (!event.isTrusted || !link.isConnected || !previous) return event.preventDefault();
+      if (!fresh(g)) {
+        event.preventDefault();
+        return suspendPrevious();
+      }
+      if (event.type==="auxclick" && event.button!==1) return;
+      previous.resume=g.slug+"#"+n;
+      // In a background tab the browser may never dispatch visibilitychange.
+      // Let native link activation complete before removing the checked targets.
+      const run=previousRun;
+      if (event.type!=="contextmenu") setTimeout(()=>{
+        if (previous && run===previousRun) suspendPrevious();
+      },0);
+    };
+    return link;
+  }
+
+  function paintPrevious() {
+    clearTimeout(previousTick);
+    const {items,total,expires}=previous;
+    const now=Date.now();
+    text("previousTotal",total+(total===1?" rating":" ratings")+" · "+items.length+(items.length===1?" project":" projects"));
+    const date=expires*1000<=now ? "Expired · draft only" :
+      expires*1000>now+3600000 ? "Future date · draft only" : "Draft only";
+    text("previousDate",date);
+    $("previousDate").classList.toggle("late",date!=="Draft only");
+    let next=expires*1000-now;
+    if (next<=0 || next>3600000) next=Infinity;
+    const list=$("previousGroups");
+    list.replaceChildren();
+    for (const g of items) {
+      const live=fresh(g);
+      if (live) next=Math.min(next,g.ttl-age(g.clock));
+      const block=el("section"), heading=el("h3",g.slug);
+      block.append(heading);
+      const note=g.problem || (live ?
+        (originMode==="fixture" ? "Sample · " : g.current.asOf.replace("T"," ").replace("Z"," UTC")+" · ")+
+        (g.changed ? "Listing changed. Check every issue again. " : "")+
+        (g.current.claimed===null ? "Claims unknown." : fmt(g.current.claimed)+" claimed issues excluded.") :
+        previous.busy ? "Checking…" : "Not checked");
+      block.append(el("p",note,g.problem || g.changed || (live && g.current.claimed===null) ? "warn" : ""));
+      for (const r of g.rows) {
+        const n=r.number, confirmed=g.confirmed.has(n);
+        const valid=live && g.current.issues.includes(n);
+        const line=el("div",undefined,"previousRow"), info=el("div");
+        line.dataset.issue=g.slug+"#"+n;
+        const state=!live ? (confirmed?"Recheck needed":"Unchecked") : !valid ? "Missing from current list" : confirmed ? "Confirmed" :
+          g.changed ? "Changed listing" : g.current.claimed===null ? "Claims unknown" : "Check issue";
+        const badge=el("span",state,"reviewState");
+        if (!valid) {
+          line.tabIndex=-1;
+          line.setAttribute("aria-label",line.dataset.issue+" · "+(g.problem || state));
+        }
+        if (confirmed && valid) badge.classList.add("ready");
+        if (!valid || g.changed && !confirmed || !confirmed && g.current?.claimed===null) badge.classList.add("hold");
+        info.append(el("strong","#"+n+" · "+names[r.scope]+" · "+r.effort),badge);
+        info.append(el("p",fmt(r.cost)+" tokens · Need "+(r.need??"unknown")+" · Impact "+(r.impact??"unknown")));
+        if (valid && originMode!=="fixture") info.append(readIssue(g,n));
+        line.append(info);
+        if (valid) {
+          const btn=el("button",confirmed?"Undo":"Review","secondary");
+          btn.type="button";
+          btn.setAttribute("aria-label",(confirmed?"Undo confirmation for ":"Review ")+g.slug+"#"+n);
+          btn.dataset.revisit=line.dataset.issue;
+          btn.onclick=()=>{
+            if (!fresh(g)) return suspendPrevious();
+            if (confirmed) {
+              g.confirmed.delete(n);
+              if (!g.confirmed.size) g.exception=false;
+              $("omit").checked=false;
+              paintPrevious();
+              focusRating(g,n);
+            } else {
+              ratingTarget={group:g,row:r};
+              ratingForm(n,r);
+            }
+          };
+          line.append(btn);
+        }
+        block.append(line);
+      }
+      if (live && g.current.claimed===null && g.rows.some(r=>g.current.issues.includes(r.number))) {
+        const label=el("label",undefined,"inline"), box=el("input");
+        box.type="checkbox"; box.checked=!!g.exception; box.autocomplete="off";
+        box.onchange=()=>{g.exception=box.checked;decision();};
+        label.append(box,"Include "+g.slug+" despite unknown claims. I checked availability separately.");
+        block.append(label);
+      }
+      list.append(block);
+    }
+    decision();
+    if (Number.isFinite(next)) previousTick=setTimeout(()=>{
+      if (!previous) return;
+      if (previous.items.some(g=>g.current && !fresh(g))) suspendPrevious();
+      else paintPrevious();
+    },Math.max(1,next+1));
+  }
+
+  function focusRating(g,n) {
+    const id=g.slug+"#"+n;
+    [...$("previousGroups").querySelectorAll("button")].find(b=>b.dataset.revisit===id)?.focus();
+  }
+
+  function keepRating() {
+    const {group,row}=ratingTarget;
+    if (!previous || !fresh(group) || !$("ownership").checked || !group.current.issues.includes(row.number)) return;
+    Object.assign(row,{scope:$("scope").value,effort:$("effort").value,cost:number("cost"),
+      need:number("need"),impact:number("impact")});
+    group.confirmed.add(row.number);
+    $("omit").checked=false;
+    $("editor").close();
+    ratingTarget=null;
+    paintPrevious();
+    focusRating(group,row.number);
+  }
+
+  function stopPreviousChecks() {
+    ++previousRun;
+    previousRead?.abort();
+    clearTimeout(previousTick);
+    if (ratingTarget) {
+      $("editor").close();
+      ratingTarget=null;
+    }
+    $("omit").checked=false;
+    for (const g of previous?.items || []) {
+      g.current=null;
+      g.exception=false;
+      g.problem="";
+    }
+  }
+  function suspendPrevious() {
+    if (!previous) return;
+    stopPreviousChecks();
+    previous.busy=false;
+    previous.message=previous.resume ? "Recheck local listings to return to "+previous.resume+"." :
+      "Check local listings again. Only unchanged listings keep your new confirmations.";
+    paintPrevious();
+    $("previousBody").scrollTop=0;
+    if (previous.resume) $("previousCheck").focus();
+  }
+
+  async function checkPrevious() {
+    if (!previous || previous.busy || document.hidden || queueConflict() || !isLocalStudio()) return;
+    stopPreviousChecks();
+    const id=previousRun;
+    previous.busy=true;
+    previous.message="Checking only this studio’s local directory…";
+    paintPrevious();
+    const task=previousRead=new AbortController();
+    const timer=setTimeout(()=>task.abort(),10000);
+    const clock={wall:Date.now(),start:performance.now()};
+    try {
+      const records=await Promise.all(previous.items.map(async g=>{
+        try {
+          const response=await fetch("/v1/repos/"+g.slug+"/candidates",{...request,signal:task.signal});
+          if (!response.ok) return {problem:"No current listing for this project."};
+          const data=parseComparison(await response.text());
+          shape(data,["schema","slug","issues","asOf","claimed","validFor","discovery"]);
+          if (data.slug!==g.slug || data.discovery!==originMode) return {problem:"Wrong project or directory. Nothing matched."};
+          failUnless(data.schema===1 && (data.claimed===null || num(data.claimed)) &&
+            num(data.validFor,data.claimed===null?3600:120) && data.validFor>0 &&
+            typeof data.asOf==="string" && data.asOf.length===20 &&
+            new Date(data.asOf).toISOString().replace(".000","")===data.asOf);
+          if (data.issues===null) return {problem:"Issue coverage is unknown."};
+          failUnless(Array.isArray(data.issues) && data.issues.length<=200 &&
+            data.issues.every((n,i,a)=>num(n,9999999999) && n>(a[i-1]||0)));
+          const {slug,issues,asOf,claimed,discovery}=data;
+          const observed=Date.parse(asOf);
+          const lag=originMode==="fixture"?0:clock.wall-observed;
+          const ttl=Math.min(120000,data.validFor*1000,3600000-lag);
+          failUnless(observed>0 && lag>=0 && ttl>age(clock));
+          return {current:{slug,issues,asOf,claimed,discovery},ttl,clock};
+        } catch {
+          return {problem:"Local listing unavailable, expired or invalid."};
+        }
+      }));
+      if (id!==previousRun || !previous || document.hidden) return;
+      previous.items.forEach((g,i)=>{
+        const r=records[i];
+        if (task.signal.aborted || !r.current || age(clock)>=r.ttl) {
+          g.problem=r.problem || "Listing expired. Check again.";
+          g.confirmed.clear();
+          return;
+        }
+        const proof=JSON.stringify(r.current);
+        if (g.proof && g.proof!==proof) {
+          g.changed=true;
+          g.confirmed.clear();
+        }
+        Object.assign(g,r,{proof});
+      });
+      previous.busy=false;
+      previous.message="";
+      paintPrevious();
+      const waiting=[document.body,$("previous"),$("previousCheck")].includes(document.activeElement);
+      if (previous.resume) {
+        const row=[...$("previousGroups").querySelectorAll(".previousRow")].find(r=>r.dataset.issue===previous.resume);
+        previous.resume=null;
+        if (row && waiting) {
+          row.scrollIntoView({block:"center"});
+          (row.querySelector("button") || row).focus();
+        }
+      } else if (waiting) $("previousCheck").focus();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function finishPrevious() {
+    stopPreviousChecks();
+    previous=null;
+    $("previousFile").value="";
+    $("previousGroups").replaceChildren();
+    $("previous").close();
+  }
+
+  $("openPrevious").onclick=()=>{
+    if (!originMode || loading || !isLocalStudio() || $("previous").open) return;
+    invalidate();
+    show("previousStart",true);
+    show("previousInfo",false);
+    show("previousDecision",false);
+    $("choosePrevious").disabled=false;
+    text("previousStatus","");
+    text("previousKind",originMode==="fixture"?"Sample policies only":"Public project policies only");
+    $("previous").showModal();
+    $("choosePrevious").focus();
+  };
+  $("choosePrevious").onclick=()=>$("previousFile").click();
+  $("previousFile").onchange=async()=>{
+    const [file]=$("previousFile").files;
+    $("previousFile").value="";
+    if (!$("previous").open || previous || !file) return;
+    const revision=++previousRun;
+    $("choosePrevious").disabled=true;
+    try {
+      failUnless(file.size>0 && file.size<=16384);
+      const raw=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      if (revision!==previousRun || !$("previous").open) return;
+      previous=previousDraft(raw);
+    } catch (e) {
+      if (revision!==previousRun) return;
+      text("previousStatus",e.message==="wrong-mode" ? "Sample and public policies cannot be mixed. Open a policy for this studio." :
+        "Choose an unmodified schema 1 studio export, up to 16 KiB, five projects and 20 ratings.");
+      return;
+    } finally {
+      if (revision===previousRun) $("choosePrevious").disabled=false;
+    }
+    show("previousStart",false);
+    show("previousInfo",true);
+    show("previousDecision",true);
+    text("previousSteps",originMode==="fixture" ? "Practice reviewing fictional issues. Local lists can’t verify authorship, ownership or changes to issue text." :
+      "Read each issue on GitHub, then recheck here to return to it. Verify the owner, permission and issue text yourself.");
+    paintPrevious();
+    ($("previousCheck").disabled ? $("previousCancel") : $("previousCheck")).focus();
+  };
+  $("previousCheck").onclick=checkPrevious;
+  $("omit").onchange=decision;
+  $("previousCancel").onclick=finishPrevious;
+  $("previous").oncancel=e=>{e.preventDefault();finishPrevious();};
+  $("previousAdd").onclick=()=>{
+    if (!previous || !$("previous").open || document.hidden || ratingTarget) return;
+    decision();
+    if ($("previousAdd").disabled) return;
+    const plan=proposedGroups();
+    for (const g of previous.items) {
+      if (g.confirmed.size && (!fresh(g) || [...g.confirmed].some(n=>!g.current.issues.includes(n))))
+        return suspendPrevious();
+    }
+    finishPrevious();
+    queue.push(...plan);
+    source=plan[0].source;
+    restore(plan[0]);
+    $("slug").value=source.slug;
+    $("sourceNote").className="";
+    text("sourceNote",originMode==="fixture"?"Sample directory. Fictional issues only.":"Local listing · "+source.asOf);
+    text("reviewHelp","Only individually confirmed ratings were added. Check the selection again before saving.");
+    show("unknownWrap",source.claimed===null);
+    $("useQueue").checked=true;
+    linked=false;
+    $("remaining").value="";
+    $("manual").value="";
+    renderRows();
+    text("queueNotice",count(plan)+" confirmed. Check project order and enter a new balance.");
+    $("remaining").focus();
+  };
+  document.addEventListener("visibilitychange",()=>{if (document.hidden) suspendPrevious();});
+  window.addEventListener("pagehide",()=>{if ($("previous").open) finishPrevious();});
+
   function edit(n) {
     if (!source || !source.issues.includes(n)) return;
     invalidate();
+    ratingForm(n,reviews.get(n));
+  }
+
+  function ratingForm(n,info) {
     editing = n;
-    const info = reviews.get(n);
-    text("editorTitle", source.slug+"#"+n);
+    const previous = ratingTarget;
+    show("ownershipLine",!!previous);
+    $("ownership").required = !!previous;
+    $("ownership").checked = false;
+    text("editorTitle", (previous?.group || source).slug+"#"+n);
     text("editorHelp",originMode === "fixture" ? "Fictional issue. Set your own sample ratings." :
       "Review the scope on GitHub first. Only include work you trust and have verified.");
     for (const key of ["scope","effort","cost","need","impact"]) $(key).value = info?.[key] ?? "";
     $("consent").checked = false;
-    show("remove",Boolean(info));
+    show("remove",Boolean(info) && !previous);
+    if (previous) {
+      text("editorHelp",originMode==="fixture" ? "Practice only. Check the fictional issue and adjust the old ratings." :
+        "Read this issue on GitHub separately. Check the current owner, scope and availability. The local list contains numbers only.");
+      text("ownershipText",originMode==="fixture" ? "I checked the sample owner and permission." :
+        "I verified the current owner and permission to work on this issue.");
+    }
     $("editor").showModal();
   }
 
   $("reviewForm").onsubmit = event => {
     event.preventDefault();
-    if (!source || !source.issues.includes(editing) || !$("consent").checked) return;
+    if (!$("editor").open || !$("consent").checked) return;
+    if (ratingTarget) return keepRating();
+    if (!source || !source.issues.includes(editing)) return;
     reviews.set(editing, {number:editing, scope:$("scope").value, effort:$("effort").value,
                           cost:number("cost"), need:number("need"), impact:number("impact")});
     $("editor").close();
     renderRows();
   };
-  $("remove").onclick = () => { reviews.delete(editing); $("editor").close(); renderRows(); };
+  $("remove").onclick = () => { if (ratingTarget) return; reviews.delete(editing); $("editor").close(); renderRows(); };
   $("cancel").onclick = () => $("editor").close();
+  $("editor").onclose = () => {
+    if (!$("editor").open) ratingTarget = null;
+  };
   $("remaining").oninput = () => { linked=false; renderRows(); };
   $("jump").onclick = () => {
     (queue.length ? $("selectionSet").querySelector(":checked") : $("remaining")).focus();
@@ -316,9 +733,9 @@
       if (saved && JSON.stringify(saved.source)!==JSON.stringify(source)) stale.add(slug);
       if (saved && !stale.has(slug)) {
         restore(saved);
-      } else if (sample && slug === "example/tools" && issues.includes(2)) {
+      } else if (!saved && sample && slug === "example/tools" && issues.includes(2)) {
         reviews.set(2,{number:2,scope:"tests",effort:"large",cost:4000,need:4,impact:4});
-      } else if (sample && slug === "example/core") {
+      } else if (!saved && sample && slug === "example/core") {
         for (const [number,scope,effort,cost,need,impact] of sampleRows) {
           if (issues.includes(number)) reviews.set(number,{number,scope,effort,cost,need,impact});
         }
@@ -390,6 +807,17 @@
         r.holdCoverage===(unknown?"unknown":"known")) &&
       (agent ? data.selected===null : data.shortlist.some(r=>r.id===data.selected)) &&
       (payload.mode!=="manual" || data.selected===(payload.projects ? payload.choice : payload.source.slug+"#"+payload.choice));
+  }
+  // Only show estimates after matching the returned policy to the user's reviews.
+  function describeChoice(data,remaining) {
+    const row = data.policy.issues.find(r=>r.id===data.selected);
+    const summary = el("p",names[row.scope]+" · "+row.effort+" · "+fmt(row.cost)+" estimated tokens");
+    summary.className = "choiceSummary";
+    $("result").append(summary,el("p",fmt(remaining-row.cost)+" tokens left if the estimate holds."));
+    if (originMode!=="fixture") {
+      const [slug,n] = row.id.split("#");
+      $("result").append(issueLink(slug,n,true));
+    }
   }
   const age = task => Math.max(Date.now()-task.wall, performance.now()-task.start);
   // Verify the five explanations against the same reviewed inputs, including
@@ -539,21 +967,36 @@
     return data;
   }
 
-  async function preview(action="preview") {
-    const comparing = action==="compare", saving = action==="save";
+  async function preview(action="preview",ticket=null,id=null) {
+    const comparing = action==="compare", saving = action==="save", replying = action==="reply";
     const before = policy;
     invalidate();
-    if ($(comparing?"compare":"preview").disabled || document.hidden || $("planPane").hidden) return;
-    const revision = previewId, mode = comparing ? "compare" : $("picker").value;
+    if ($("previous").open || $(comparing?"compare":"preview").disabled || document.hidden || $("planPane").hidden) return;
+    const revision = previewId, mode = comparing ? "compare" : replying ? "manual" : $("picker").value;
     const list = groups().slice();
+    // Only the matched local ID goes back to the studio for a full manual check.
+    const current = () => JSON.stringify({...(queued() ? {projects:groups()} : groups()[0]),
+      remaining:number("remaining"), mode:$("picker").value, strategy:null, choice:null});
+    if (replying && (current()!==ticket.body || ticket.left()<=0)) {
+      text("result","The offer changed or expired. Preview again.");
+      return;
+    }
     const payload = {...(queued() ? {projects:list} : list[0]),
       remaining:number("remaining"), mode, strategy:mode==="auto" ? $("strategy").value : null,
-      choice:mode==="manual" ? (queued() ? $("manual").value : Number($("manual").value)) : null};
+      choice:replying ? (queued() ? id : Number(id.split("#")[1])) :
+        mode==="manual" ? (queued() ? $("manual").value : Number($("manual").value)) : null};
     const body = JSON.stringify(payload);
     if (new TextEncoder().encode(body).length>16384) { text("result",reasons.oversize); return; }
     $("preview").disabled = true;
     if (comparing) $("compare").disabled = true;
     text("result",comparing ? "Comparing five rules…" : "Rechecking candidates…");
+    if (replying) {
+      const cancel = el("button","Cancel check");
+      cancel.type="button";
+      cancel.onclick=()=>{ invalidate(); $("preview").focus(); };
+      $("result").append(el("br"),cancel);
+      cancel.focus();
+    }
     const task = checkTask = new AbortController();
     const timer = setTimeout(()=>task.abort(),10000);
     const clock = {wall:Date.now(),start:performance.now()};
@@ -572,7 +1015,7 @@
         text("result",response.status===413 ? reasons.oversize : reasons.invalid);
         return;
       }
-      const data = comparing ? parseComparison(await response.text()) : await response.json();
+      const data = comparing || mode==="agent" || replying ? parseComparison(await response.text()) : await response.json();
       if (revision!==previewId || document.hidden || $("planPane").hidden) return;
       if (!response.ok || data.authorized!==false || task.signal.aborted || age(clock)>=10000) throw Error();
       if (comparing) {
@@ -596,6 +1039,33 @@
       }
       const left = data.validFor*1000-age(clock);
       if (!num(data.validFor,120) || left<=0 || !checkedResult(data,list,payload)) throw Error();
+      if (replying || mode==="agent") {
+        failUnless(response.status===200 && current()===(replying ? ticket.body : body));
+        const evidence = chatEvidence(data,list,payload.remaining,replying);
+        if (replying) {
+          const remaining = Math.min(left,ticket.left());
+          if (data.selected!==id || evidence!==ticket.evidence || remaining<=0 ||
+              data.policy.reviewedAt<ticket.reviewedAt) {
+            text("result","The offer changed or expired. Preview again.");
+            return;
+          }
+          $("result").replaceChildren(el("strong","Chat suggestion · "+id));
+          describeChoice(data,payload.remaining);
+          if (list[0].source.claimed===null) $("result").append(el("p","Claim status unknown. Confirm availability."));
+          $("result").append(el("p","Rechecked locally. Review it yourself. No permission granted or work started."));
+          $("result").focus();
+          const expire = () => {
+            if (revision!==previewId) return;
+            const ms = Math.min(ticket.left(),data.validFor*1000-age(clock));
+            if (ms>0) expiry=setTimeout(expire,Math.min(ms,1000));
+            else {invalidate(); text("result","Suggestion expired. Preview again.");}
+          };
+          expire();
+          return;
+        }
+        if (!saving) chat.offer({body,evidence,reviewedAt:data.policy.reviewedAt,left:()=>Date.now()<clock.wall ? 0 :
+          data.validFor*1000-age(clock)},data.shortlist);
+      }
       const signature = JSON.stringify([body,data.selected,data.shortlist.map(r=>r.id),data.more]);
       if (saving && (!before || before.signature!==signature || age(before)>=before.ttl)) {
         text("result","The preview changed or expired. Preview again before saving.");
@@ -605,14 +1075,15 @@
       const selected = data.selected;
       const title = selected || data.shortlist.length + (data.more ? " of the eligible issues" : data.shortlist.length === 1 ? " choice for your agent" : " choices for your agent");
       $("result").replaceChildren(el("strong",title));
-      if (!selected) {
+      if (selected) describeChoice(data,payload.remaining);
+      else {
         const options = el("ol");
         for (const row of data.shortlist) options.append(el("li",row.id+" · "+row.scope+" · "+row.effort));
         $("result").append(options);
       }
       $("result").append(el("p",list[0].source.claimed===null ? "Unknown claims. Confirm availability." :
-        mode==="agent" ? "Your host rechecks the returned ID." :
-        mode==="auto" ? "Ranked by "+$("strategy").selectedOptions[0].text.toLowerCase()+"." : "Your choice fits the estimate."));
+        mode==="agent" ? "Choose with a chat or save the policy for your host." :
+        mode==="auto" ? "Ranked by "+$("strategy").selectedOptions[0].text.toLowerCase()+"." : "You chose this issue. No work started."));
       policy = {...clock,signature,ttl:data.validFor*1000};
       text("download",data.policy.fixture ? "Save sample policy" : "Save private policy");
       const total = count(list);
@@ -647,7 +1118,7 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(uri),3000);
   }
-  document.addEventListener("visibilitychange",() => { if (document.hidden) invalidate(); });
+  document.addEventListener("visibilitychange",() => { if (document.hidden) invalidate(true); });
   window.addEventListener("pagehide",() => { invalidate(); });
 
 
@@ -1169,7 +1640,8 @@
     }
     document.title = ({work:"Choose work",usage:"Token usage",limits:"Plan around a reset"})[area]+" · OpenPool";
     if (area!=="work" && !fileRevision) openReport();
-    if (area!=="work") invalidate();
+    if (area!=="work" && $("previous").open) finishPrevious();
+    invalidate();
     limitsChanged();
     if (area!=="work" || !linked || !$("remaining").matches(":focus")) window.scrollTo(0,0);
   }
@@ -1180,6 +1652,7 @@
       const mode=head.headers.get("X-OpenPool-Discovery");
       if (!head.ok || !["fixture","limited","unconfigured"].includes(mode)) throw Error();
       originMode=mode;
+      $("openPrevious").disabled = !isLocalStudio();
       $("mode").dataset.mode=mode;
       const sample=mode==="fixture";
       text("mode",sample?"Sample data":"Public projects");

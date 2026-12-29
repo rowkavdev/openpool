@@ -113,6 +113,30 @@
         </details>
         <a id="review-project" class="text" hidden>Review issues <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
+      <details id="listing-guide" hidden>
+        <summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg><span id="listing-title"></span></summary>
+        <div class="listing-content">
+          <p id="listing-status" role="status"></p>
+          <div id="listing-live" hidden>
+            <p id="listing-rule"></p>
+            <div class="listing-actions">
+              <a id="listing-issues" class="btn ink" target="_blank" rel="noopener noreferrer" aria-label="Find unassigned issues on GitHub (new tab)">Find unassigned issues ↗</a>
+              <button id="listing-match" type="button" class="text">Match local file</button>
+              <input id="listing-file" type="file" accept=".json,application/json" hidden>
+              <a id="listing-labels" class="text" target="_blank" rel="noopener noreferrer" aria-label="Labels on GitHub (new tab)">Labels ↗</a>
+              <a id="listing-config" class="text" target="_blank" rel="noopener noreferrer" aria-label="View config on GitHub (new tab)">View config ↗</a>
+            </div>
+            <p id="listing-outcome"></p>
+            <details>
+              <summary>Card credit and withdrawal</summary>
+              <p><strong>Project credit.</strong> Label a <a id="listing-pulls" target="_blank" rel="noopener noreferrer">merged pull request ↗</a> <code>openpool:accepted</code> and recheck. Remove that label and recheck to withdraw credit. Partial checks can leave totals unknown.</p>
+              <p><strong>Personal card.</strong> The author also needs <code>{"openpool":1,"profile":true}</code> in <code>.github/openpool.json</code> on the default branch of their public <code>login/login</code> repository. Add or remove that file, then recheck contributing projects.</p>
+              <p><strong>Withdraw a listing.</strong> Remove the project file or disable it on the default branch and recheck. Other directories may show their last check for up to an hour. Saved copies stay unchanged.</p>
+            </details>
+          </div>
+          <button id="listing-recheck" class="text" type="button">Recheck project</button>
+        </div>
+      </details>
     </div>
     <div class="stage" id="stage" data-layout="compact" aria-busy="true">
       <div id="frame"></div>

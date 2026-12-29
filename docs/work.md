@@ -10,6 +10,16 @@ Start with [the studio quick start](../README.md#try-the-studio). Open **Work** 
 4. Review issue 8. Choose a kind, size and an estimate of 400 tokens. Verify the example and save the review. Select **My agent** again and preview the shortlist. Only issue 8 fits.
 5. Save a sample policy. The `fixture` flag and frozen clock keep it separate from public records.
 
+## Try a coding chat
+
+Choose **My agent → Preview shortlist → Choose with a chat**. Review the shared rows and open **View exact request** to inspect the JSON. Copy it into a trusted chat with tools off. Your chat service can retain what you paste and may charge for a message. Only a fixed instruction, protocol version, random one-time reference and up to ten issue IDs with kind and size are copied. The local studio never contacts the chat.
+
+Paste the single JSON object back here and choose **Recheck choice**. It must contain exactly `v` (the integer 1), `offer` (the unchanged reference) and `id` (one listed ID). No code fences, extra fields or escapes. Each submission uses up the request, even on error. To try again, preview a fresh shortlist.
+
+You can switch to the chat and return to this tab while the countdown runs. Hiding clears the preview, pasted reply, policy download and any suggestion. Only a pending handoff survives, for at most the original 120 seconds. An edit, navigation or cancellation ends it. The studio checks all original inputs and listings again before showing a match. A suggestion grants no permission. The studio cannot verify who wrote a reply or enforce instructions in another app.
+
+The result shows your estimate and how much would remain if the estimate holds. It does not debit the ledger. The chat field `offer` belongs to this tab. The [MCP adapter](#hand-off-a-decision) and the offline picker use a different `offerId` format. Replies are not interchangeable.
+
 ## Compare projects
 
 With the four default reviews on `example/core`, select **Add to queue**. Select **Load example/tools**, then **Add to queue**. The second project has one sample review. In **Selection**, change **Current project** to **Queue (2)**. Adding a project alone leaves the selection unchanged.
@@ -41,6 +51,16 @@ Use `python -B start.py --public`. In **Explore**, check the project's full GitH
 - Save `approvals.json` in a private folder outside all checkouts and sync services. Keep it outside the model's reach. The download includes **all reviewed issues**, including those too costly at the current balance. The host independently reads the current allowance. The file contains no receipts, provider keys or token balance. A public policy lasts one hour. Revoke it sooner by removing the file or the relevant rows.
 
 The local preview and download re-read the studio's candidate data. A change to the visible numbers, timestamp or claim count blocks export. The preview expires within two minutes. The server does not re-fetch GitHub on each preview. Changes on GitHub may not yet be visible, including edits to an issue or a transfer. Recheck projects in Explore. A downloaded policy is never proof of identity or permission.
+
+## Resume a review
+
+A saved policy can prefill your ratings, even after expiry. Treat the file as untrusted. Numbers alone cannot tell you whether the work, owner or permission has changed.
+
+1. Recheck public projects in **Explore**. Return to **Work → Open previous reviews → Choose file**. Use a sample policy in sample mode and a public policy in public mode. The browser reads the file locally.
+2. Choose **Check local listings**. The studio compares issue numbers against the current local directory. It does not fetch issue bodies from GitHub.
+3. For a public issue, use **Read on GitHub** to inspect the project, issue and current discussion. This opens a new tab. On return, check the listings again. Changed listings need fresh confirmation. Leave uncertain issues out.
+4. Choose **Review** on each issue to keep. Check the ratings, permission and current availability. If you keep just some of the rows, select **Leave out** to acknowledge exactly how many you are skipping. Only individually confirmed rows can enter the queue.
+5. Choose **Add to queue**, check project order and enter a fresh balance after your reserve. Preview the new selection before saving. Keep the original private file separate until you have checked the replacement.
 
 ## Inspect a private usage report
 

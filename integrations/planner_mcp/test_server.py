@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import server
-from agentkit import usage
+from agentkit import guard, usage
 from registry.fixture import Origin
 from registry.store import Directory
 
@@ -453,8 +453,25 @@ class Boundary(unittest.TestCase):
                     usage.record(self.ledger, receipt)
                     await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, OFFERED)
+                    guard.protect(self.ledger)
+                    attempt = dict(source="openai-responses", run_id="do-not-share-id",
+                                   model="do-not-share-model", issue=None)
+                    guard.register(self.ledger, **attempt)
+                    await call(server.REVIEW, pick, HELD)
+                    await call(server.OFFER, {}, HELD)
+                    counters = dict(input_tokens=8, output_tokens=2, total_tokens=10)
+                    final = dict(run_id=attempt["run_id"], counters=counters, ended_at="2026-01-02T10:00:00Z")
+                    guard.deliver(self.ledger, **final)
+                    await call(server.OFFER, {}, OFFERED)
                     self.policy["issues"][0]["optIn"] = False
                     self.save()
+                    await call(server.REVIEW, pick, HELD)
+                    await call(server.OFFER, {}, HELD)
+                    self.policy["issues"][0]["optIn"] = True
+                    self.save()
+                    await call(server.OFFER, {}, OFFERED)
+                    with self.assertRaisesRegex(usage.UsageError, "run_conflict"):
+                        guard.deliver(self.ledger, **dict(final, ended_at="2026-01-02T10:00:01Z"))
                     await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, HELD)
 

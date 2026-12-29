@@ -16,6 +16,10 @@ python -I -B -S integrations/codex_meter/test_reading.py
 
 For [the offline picker](examples/try/README.md), regenerate the decision table after changing its fixtures or planner behavior. Use the [adapter environment](integrations/planner_mcp/README.md#offline-check) for the optional MCP and preflight tests.
 
+### Optional browser check
+
+With the Python `playwright` package and Google Chrome installed, run `python -B gateway/check_work.py` from the repository root. This starts a temporary sample server on loopback, intercepts the clipboard and blocks off-site requests. It tests a local chat reply, stale and malformed replies, policy download and restoring only one confirmed rating. No model or account is required.
+
 The `engine/registry` package checks listings and stores directory snapshots. `engine/agentkit` handles local choices and counters. `gateway` serves the studio, `site` contains the browser UI and `renderer` produces images.
 
 Use fictional examples in changes. Include a test for missing evidence, expired data or a refused input when changing a trust boundary. Never commit a local database, environment file, approval list, user record, prompt or generated dependency directory.

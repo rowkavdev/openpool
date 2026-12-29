@@ -18,6 +18,8 @@ python -B -m agentkit.usage summary --ledger $ledger --issue 'example/core#7' --
 
 Expect `recorded` and 700 remaining. Repeating the import returns `duplicate`. A different normalized observation with that ID fails with `run_conflict`. Writes use a SQLite transaction, including the duplicate check. Validation and ledger errors return exit 2 with a short JSON error code. There is no automatic retry or model call.
 
+If your provider reports final usage asynchronously, a trusted host can [protect one period](guard.md). This is opt-in and one-way. Upgrade the readers and replace the writers before switching. With protection enabled, one pending or conflicted attempt holds every summary in that period, even a filtered one. Protection does not reserve tokens or enforce a spending cap. The ordinary commands below are for unprotected ledgers.
+
 ### Start a private period
 
 If a period genuinely starts with zero usage, `python -B -m agentkit.usage init --ledger "$ledger"` creates or validates that file. Repeating this command keeps any existing receipts. A missing file during selection stops the choice. Never treat an unexplained gap as a new period.
