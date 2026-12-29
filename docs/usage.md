@@ -64,13 +64,15 @@ def account(ledger, selected_json_bytes):
 
 ## Read the report
 
-`summary` scans the dedicated ledger. Omit `--issue` to include all records, including unattributed ones. Use UTC `--since` (inclusive) and `--until` (exclusive) to choose a period. `--by-model` adds groups by source, model and configured effort. The Python keywords are `issue`, `since`, `until` and `by_model`. Default summaries omit IDs and model labels.
+`summary` scans the dedicated ledger. Omit `--issue` to include all records, including unattributed ones. Use UTC `--since` (inclusive) and `--until` (exclusive) to choose a period. `--by-model` adds groups by source, model and configured effort. Default summaries omit IDs and model labels.
+
+Use [`--by-issue`](project-usage.md) only for a whole, private ledger. This includes the model groups **and** links those groups to repository names and issue numbers. It cannot be combined with issue or date filters. The Python keywords are `issue`, `since`, `until`, `by_model` and `by_issue`.
 
 `runs`, `first` and `last` describe the selected observations. `counts` gives a total only where every selected record reports that field. `known` sums the reported values and `coverage` gives the number of reporting records. Empty selections have zero observations and null dates. A missing database fails.
 
 For a reproducible check, explicitly record each of the four example files once in a fresh ledger. Expect 3,140 total tokens, 1,450 cached reads and 160 known reasoning tokens across three reporting records. The complete reasoning count is null. With a 4,000-token budget and 250 reserved, 610 remain.
 
-The [studio Usage view](work.md#inspect-a-private-usage-report) accepts the JSON output of `summary --by-model` with a ledger path. The `whole_ledger` flag is false whenever an issue or time filter is present. Filtered reports cannot supply the studio balance.
+The [studio Usage view](work.md#inspect-a-private-usage-report) accepts the JSON output of `summary --by-model` or `summary --by-issue` with a ledger path. The `whole_ledger` flag is false whenever an issue or time filter is present. Filtered reports cannot supply the studio balance.
 
 The budget applies to the selected slice only. `remaining` is budget minus reserve and total, floored at zero. `over_by` reports any deficit including the reserve. Both are null without a budget. A reserve is a caller-supplied allowance for other work, never a lock. These figures are advisory. Tokens do not establish plan percentages, spend, permission or a hard stop.
 

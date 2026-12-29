@@ -230,7 +230,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f2ee;padding:13px}
 #usagePane .usageShare{display:grid;grid-template-columns:minmax(0,1fr) 4.3rem;align-items:center;gap:8px;text-align:right;font-size:.87rem;color:#404644}
 #usagePane .usageLine .usageShare{text-align:right}
 #usagePane .usageShare svg{width:100%;height:8px;background:#e1e5ed;fill:var(--accent);border-radius:2px}
-#usagePane .usageDetail{display:grid;grid-template-columns:1fr 1fr;gap:13px;font-size:.89rem;padding:5px 42px 14px 39px;overflow-wrap:anywhere}
+#usagePane .usageDetail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;font-size:.89rem;padding:5px 42px 14px 39px;overflow-wrap:anywhere}
 #usagePane .usageDetail ul{grid-column:1/-1;list-style:none}
 #usagePane .usageDetail li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;border-top:1px solid #dadfe8;padding:8px 0}
 #usagePane .usageDetail li span:last-child{color:#51575e}
@@ -258,4 +258,23 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f2ee;padding:13px}
 @media(forced-colors:active){
  #usagePane #usageBy label:has(:checked){border-color:Highlight}
  #usagePane .usageShare svg{border:1px solid CanvasText;fill:CanvasText}
+}
+
+#usagePane .usageProject{width:100%;border-top:1px solid var(--line);font-weight:440}
+#usagePane .usageProject:hover,#usagePane .usageProject:focus-visible{background:#f1f4fb}
+#usagePane .usageProject strong{font-weight:620}
+#usagePane .usageProject .usageName strong,#usagePane #allProjects{color:var(--accent)}
+#usagePane .usageProject small{display:block;color:var(--muted);font-size:.83rem;margin-top:2px}
+#usagePane .usageProject::after{content:"→";font-size:1.1rem;color:var(--accent)}
+#usagePane #projectPath{display:flex;flex-wrap:wrap;align-items:center;gap:4px 13px;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+#usagePane #allProjects{min-height:42px;font-size:.94rem}
+#usagePane #projectTotal{color:var(--muted);font-size:.89rem}
+#usagePane #usagePrivate,#usagePane #usageExample{margin:9px 0 16px}
+#usagePane #usagePrivate strong,#usagePane #usageExample strong{color:#191a19;font-weight:600}
+#usagePane #usageBy:has(#projectOption:not([hidden])) label{padding-inline:12px}
+@media(max-width:710px){
+ #usagePane #usageTools:has(#projectOption:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr)}
+ #usagePane #usageTools:has(#projectOption:not([hidden])) #usageFind{width:100%}
+ #usagePane #usageBy:has(#projectOption:not([hidden])) label{flex:1;padding-inline:2px;min-height:42px}
+ #usagePane #projectTotal{flex-basis:100%}
 }

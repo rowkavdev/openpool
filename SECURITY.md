@@ -8,9 +8,11 @@ The Python selector reads structured values and returns a suggestion or a hold. 
 
 The optional studio serves the loopback interface. It launches a fixed local Node renderer without a shell for card generation. The renderer receives validated fields. `--open` can launch your browser. Public mode contacts GitHub and may use optional operator credentials. Install dependencies from a trusted checkout. Keep the local server private and do not forward its port.
 
-The **Usage** page parses a user-selected summary locally. A **Work** preview sends the remaining amount, candidate snapshot, settings and ratings to the loopback server. No usage files, approval paths or operator secrets are accepted by the preview protocol. A saved policy is sensitive. Store it separately from public project files.
+The **Usage** page parses a user-selected summary locally. The optional [issue report](docs/project-usage.md) links project names and issue numbers with usage. Keep the file and screenshots private. The configuration editor reads only a selected file or pasted text and edits a copy in the tab. A **Work** preview sends the remaining amount, candidate snapshot, settings and ratings to the loopback server. No usage files, approval paths or operator secrets are accepted by the preview protocol. A saved policy is sensitive. Store it separately from public project files.
 
 The **Limits** page is a private calculator. It can export a confirmed `allowance.json` in public mode. The saved file contains ceilings, reset times and the token budget. Current usage percentages stay in the tab. Supply real meter readings separately from a trusted host. Do not let a model change these files or refresh the timestamp.
+
+The optional [Codex converter](integrations/codex_meter/README.md) transforms a host-supplied snapshot in memory. The host must verify the account and observation time independently, serialize checks and invalidate any previous reading on failure. Never send the full snapshot to the model.
 
 The optional [MCP adapter](integrations/planner_mcp/README.md) speaks over standard input and output. A trusted client starts a fixed Python process. Neither advertised tool runs model-selected commands. A model with independent filesystem or command access could still read or change host data. Use separate permissions and never attach the private directory to the model.
 

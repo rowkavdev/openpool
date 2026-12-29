@@ -12,6 +12,17 @@ Use `python -B start.py --help` for the full list. This is a single-user loopbac
 
 See [GitHub search limits](https://docs.github.com/en/rest/search/search) and the [API description](../api/openpool.v1.openapi.json). Identifiers, labels and counts can become outdated. Check the issue on GitHub before deciding to contribute.
 
+## Edit an existing file
+
+In **Explore → Set up OpenPool**, choose **Open existing file**. Select the file or paste the JSON. Review the detected type and listing status. **Edit a copy** keeps your draft available while you work.
+
+- For a project, edit labels or change **List this project**. Changing labels alone never re-enables a disabled listing.
+- A contributor profile stays a profile. Project options are unavailable. Keep the profile file in the matching public profile repository.
+- Check the changes against the original before downloading the ZIP or JSON. Commit only the intended changes to `.github/openpool.json`. **Return to draft** lets you discard the copy.
+- OpenPool accepts plain UTF-8 JSON up to 64 KiB. The editor supports the simple project format (`openpool`, optional `enabled` and `labels`) or the exact profile format. Keep advanced policies in a text editor. The studio refuses unknown fields and repeated keys. Choosing the original file preserves its line endings. A browser may normalize line endings in pasted text.
+
+All editing happens in your tab. The studio never saves over your original or pushes to GitHub.
+
 ## Interpret a card
 
 `GET /v1/repos/{owner}/{repo}/candidates` returns a snapshot of candidate numbers. On incomplete coverage a count may be unknown. In particular `claimed: null` means the directory cannot establish hold coverage. It does not mean zero claims. Neither a count nor a card can guarantee that another contributor is not already working on a task.

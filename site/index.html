@@ -147,6 +147,35 @@
         <label><input type="radio" name="setup" value="profile" id="profile"><span>Profile</span></label>
         <label><input type="radio" name="setup" value="disabled"><span>Opt out</span></label>
       </fieldset>
+      <button id="open-config" class="text" type="button">Open existing file</button>
+      <dialog id="config-dialog" aria-labelledby="config-title">
+        <div class="row">
+          <h2 id="config-title">Open existing file</h2>
+          <button class="icon" id="cancel-import" type="button" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div id="config-source">
+          <p>Choose <code>.github/openpool.json</code> or paste its contents. Up to 64 KiB of UTF-8. Only this tab reads the file.</p>
+          <input id="config-picker" type="file" accept=".json,application/json" hidden>
+          <button class="btn" id="choose-config" type="button" autofocus>Choose file</button>
+          <label for="config-paste">Paste JSON</label>
+          <textarea id="config-paste" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="import-status"></textarea>
+          <p id="import-status" role="status"></p>
+          <code id="import-preview" tabindex="0" hidden></code>
+          <p>Your draft stays here while you edit a separate copy. The original file stays untouched.</p>
+        </div>
+        <p id="discard-note" hidden>Returning to your draft discards edits to this copy. Download it first to keep the changes.</p>
+        <div class="row">
+          <button id="cancel-config" type="button" class="btn">Cancel</button>
+          <button id="apply-config" type="button" class="btn ink" disabled>Edit a copy</button>
+        </div>
+      </dialog>
+      <div id="config-session" hidden>
+        <div class="row"><strong id="config-kind"></strong><button class="text" id="return-config" type="button">Return to draft</button></div>
+        <label id="listing-control"><input type="checkbox" id="listing-enabled" autocomplete="off"> List this project</label>
+        <details><summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg> Original file</summary>
+          <code id="config-original" tabindex="0"></code>
+        </details>
+      </div>
       <p id="add-intro" aria-live="polite"></p>
       <p id="credit" hidden>For credit, recheck the project where your merged PR has the <code>openpool:accepted</code> label. To opt out, delete your profile file and recheck those projects.</p>
     </div>
@@ -157,7 +186,7 @@
       </div>
       <ul id="label-chips" aria-label="Selected issue labels"></ul>
       <div class="row" id="label-entry">
-        <textarea id="label-input" rows="1" placeholder="Label name" spellcheck="false" autocapitalize="off" autocorrect="off"
+        <textarea id="label-input" rows="1" placeholder="Label name" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"
           aria-describedby="label-help label-error" enterkeyhint="done"></textarea>
         <button type="button" class="btn ink" id="label-add">Add</button>
       </div>
@@ -173,6 +202,7 @@
     </div>
     <div class="file-output">
       <p id="file-guide"></p>
+      <div id="config-diff" role="status" tabindex="0" aria-label="Changes from original" hidden></div>
       <div class="config">
         <div class="row"><code>.github/openpool.json</code><button class="text" id="copy-config" disabled><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copy</button></div>
         <code id="minimum" tabindex="0"></code>

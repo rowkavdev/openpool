@@ -243,8 +243,14 @@ class _Totals:
                     known=self.known, coverage=self.coverage)
 
 
-def summary(path, *, issue=None, budget=None, reserved=0, since=None, until=None, by_model=False):
+def summary(path, *, issue=None, budget=None, reserved=0, since=None, until=None, by_model=False,
+            by_issue=False):
     """Aggregate [since, until) UTC. Budget and reservation apply only to this selection."""
+    _check(type(by_issue) is bool and type(by_model) is bool)
+    if by_issue:
+        # Private attribution is meaningful only for a complete period.
+        _check(issue is None and since is None and until is None, "whole_ledger_required")
+        by_model = True
     if issue is not None:
         issue = _issue(issue)
     if since is not None:
@@ -257,8 +263,7 @@ def summary(path, *, issue=None, budget=None, reserved=0, since=None, until=None
         _int(budget)
     else:
         _check(reserved == 0)
-    _check(type(by_model) is bool)
-    totals, groups = _Totals(), {}
+    totals, groups, parts = _Totals(), {}, {}
     with _ledger(path, False) as db:
         for rid, raw in db.execute("SELECT run_id, data FROM runs"):
             row = _stored(rid, raw)
@@ -272,17 +277,34 @@ def summary(path, *, issue=None, budget=None, reserved=0, since=None, until=None
                 if key not in groups:
                     groups[key] = _Totals()
                 groups[key].add(row)
+                if by_issue:
+                    slot = key, row["issue"]
+                    if slot not in parts:
+                        _check(len(parts) < 250, "attribution_too_large")
+                        parts[slot] = _Totals()
+                    parts[slot].add(row)
     result = totals.result()
     if by_model:
         result["by_model"] = [
             dict(source=s, provider=PROVIDERS[s], model=m, effort=e, **g.result())
             for (s, m, e), g in groups.items()
         ]
+    if by_issue:
+        # Reference existing groups. Exclude individual IDs and per-issue timestamps.
+        indexes = {key: i for i, key in enumerate(groups)}
+        result["by_issue"] = [
+            dict(group=indexes[key], issue=ref, runs=part.runs, known=part.known, coverage=part.coverage)
+            for (key, ref), part in parts.items()
+        ]
     balance = None if budget is None else budget - reserved - result["counts"]["total"]
-    return dict(schema=1, **result, advisory=True, whole_ledger=issue is None and since is None and until is None,
-                budget=budget, reserved=reserved,
-                remaining=None if balance is None else max(0, balance),
-                over_by=None if balance is None else _int(max(0, -balance)))
+    report = dict(schema=1, **result, advisory=True, whole_ledger=issue is None and since is None and until is None,
+                  budget=budget, reserved=reserved,
+                  remaining=None if balance is None else max(0, balance),
+                  over_by=None if balance is None else _int(max(0, -balance)))
+    if by_issue:
+        # Leave room for a UTF-8 BOM and CRLF when redirecting the CLI.
+        _check(len(_encode(report).encode("utf-8")) <= 131072 - 5, "attribution_too_large")
+    return report
 
 
 class _Parser(argparse.ArgumentParser):
@@ -306,6 +328,8 @@ def main(argv=None):
     for key in ("issue", "since", "until"):
         report.add_argument("--" + key)
     report.add_argument("--by-model", action="store_true")
+    report.add_argument("--by-issue", action="store_true",
+                        help="private full report including repository names, issue numbers and model groups")
     report.add_argument("--budget", type=_number)
     report.add_argument("--reserved", type=_number, default=0)
     try:
@@ -315,7 +339,10 @@ def main(argv=None):
             result = {"status": "ready"}
         elif a.command == "summary":
             result = summary(a.ledger, issue=a.issue, since=a.since, until=a.until,
-                             budget=a.budget, reserved=a.reserved, by_model=a.by_model)
+                             budget=a.budget, reserved=a.reserved, by_model=a.by_model, by_issue=a.by_issue)
+            if a.by_issue:
+                print("Private report includes repository names, issue numbers and model groups. "
+                      "Keep it outside shared folders.", file=sys.stderr)
         else:
             obj = decode(sys.stdin.buffer.read(MAX_BYTES + 1))
             result = normalize(obj) if a.command == "normalize" else {"status": record(a.ledger, obj)}

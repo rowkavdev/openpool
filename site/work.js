@@ -491,17 +491,48 @@
       Object.keys(obj).length === fields.length && fields.every(k => Object.hasOwn(obj,k)));
   }
   function counts(row) {
-    const {runs,first,last,known,coverage} = row;
+    const {runs,first,last} = row;
     const date = v => typeof v === "string" && v.length===20 && new Date(v).toISOString().replace(".000","")===v;
     failUnless(num(runs) && (runs ? date(first) && date(last) && first <= last : first === null && last === null));
-    for (const group of [row.counts,known,coverage]) shape(group,countFields);
+    shape(row.counts,countFields);
+    checkCounters(row,true);
+  }
+  function checkCounters({runs,known,coverage,counts},hasTotals) {
+    for (const group of [known,coverage]) shape(group,countFields);
     for (const key of countFields) {
       failUnless(num(known[key]) && num(coverage[key],runs) && (coverage[key] || !known[key]));
-      failUnless(row.counts[key] === (coverage[key] === runs ? known[key] : null));
+      if (hasTotals) failUnless(counts[key] === (coverage[key] === runs ? known[key] : null));
     }
     failUnless(["input","output","total"].every(k => coverage[k]===runs));
     failUnless(known.input+known.output===known.total && known.reasoning<=known.output &&
       known.cached+known.cache_write<=known.input);
+  }
+  function validateAttribution(data) {
+    failUnless(data.whole_ledger && Array.isArray(data.by_issue) && data.by_issue.length<=250);
+    const partitions = data.by_model.map(()=>new Map());
+    for (const part of data.by_issue) {
+      shape(part,["issue","group","runs","known","coverage"]);
+      failUnless(num(part.group,data.by_model.length-1) && num(part.runs) && part.runs>0);
+      if (part.issue!==null) {
+        failUnless(typeof part.issue==="string" && part.issue.length<=151);
+        const pair = part.issue.split("#");
+        failUnless(pair.length===2 && isRepo(pair[0]) && /^[1-9][0-9]{0,9}$/.test(pair[1]));
+      }
+      const parts = partitions[part.group];
+      failUnless(!parts.has(part.issue));
+      checkCounters(part,false);
+      parts.set(part.issue,part);
+    }
+    // Reconcile each model group separately. Matching the grand total alone can hide a swap.
+    partitions.forEach((parts,i)=>{
+      const group = data.by_model[i];
+      const rows = [...parts.values()];
+      const sum = fn=>rows.reduce((n,row)=>n+fn(row),0);
+      failUnless(sum(r=>r.runs)===group.runs);
+      for (const property of ["known","coverage"]) for (const key of countFields) {
+        failUnless(sum(r=>r[property][key])===group[property][key]);
+      }
+    });
   }
   function validate(raw) {
     failUnless(raw.length <= 131072);
@@ -510,9 +541,14 @@
       if (value && typeof value==="object" && !Array.isArray(value)) keys+=Object.keys(value).length;
       return value;
     });
-    const tokens = raw.match(/"(?:[^"\\]|\\.)*"\s*:?/g) || [];
-    failUnless(tokens.filter(t=>t.endsWith(":")).length===keys);
-    shape(data,[...groupFields,"schema","advisory","whole_ledger","budget","reserved","remaining","over_by","by_model"]);
+    // Compare the original key count with the parsed one to catch duplicates.
+    // Report numbers are integers. Decimal or exponent spellings can round to
+    // integers in JavaScript even when the ledger would reject them.
+    const outside = raw.replace(/"(?:[^"\\]|\\.)*"/g," ");
+    failUnless(outside.split(":").length===keys+1 && !/\d[.eE]/.test(outside));
+    const attributed = Object.hasOwn(data,"by_issue");
+    shape(data,[...groupFields,"schema","advisory","whole_ledger","budget","reserved","remaining","over_by","by_model",
+      ...(attributed?["by_issue"]:[])]);
     failUnless(data.schema===1 && data.advisory===true && typeof data.whole_ledger==="boolean" && Array.isArray(data.by_model) && data.by_model.length<=250);
     counts(data);
     failUnless(num(data.reserved));
@@ -543,6 +579,7 @@
     for (const group of ["coverage","known"]) for(const key of countFields) {
       failUnless(sum(row=>row[group][key])===data[group][key]);
     }
+    if (attributed) validateAttribution(data);
     return data;
   }
 
@@ -570,11 +607,13 @@
   // View only. Never change the imported groups, the balance or the set of covered records.
   const usageSources = {"codex-cli":"Codex CLI","codex-app":"Codex app",
     "openai-responses":"OpenAI Responses","anthropic-messages":"Anthropic Messages"};
-  const usageNames = {model:"Model",source:"Source",effort:"Effort"};
+  const usageNames = {model:"Model",source:"Source",effort:"Effort",project:"Project",issue:"Issue"};
   const recordCount = n => fmt(n)+(n===1?" record":" records");
   function usageName(row, key) {
     if (key==="source") return usageSources[row.source];
     if (key==="model") return row.model;
+    if (key==="project") return row.project;
+    if (key==="issue") return "#"+row.issue;
     return row.effort ? row.effort[0].toUpperCase()+row.effort.slice(1) : "Unknown";
   }
 
@@ -619,9 +658,51 @@
     return cell;
   }
 
-  function usageRow(group, rank, used) {
+  let projectView = null;
+
+  function openProject(group) {
+    projectView = {title:group.title, filter:$("usageFilter").value};
+    resetUsageFilter();
+    $("allProjects").focus();
+  }
+
+  $("allProjects").onclick = () => {
+    const {title,filter} = projectView;
+    projectView=null;
+    $("usageFilter").value=filter;
+    renderUsage();
+    const buttons = $("groups").querySelectorAll(".usageProject");
+    [...buttons].find(btn=>btn.querySelector("strong").textContent===title)?.focus();
+  };
+
+  function projectRows() {
+    return report.by_issue.map(part=>{
+      const {model,source,effort} = report.by_model[part.group];
+      const [project,issue] = part.issue===null ? ["Unattributed",null] : part.issue.split("#");
+      return {...part,project,issue,model,source,effort};
+    });
+  }
+
+  function projectButton(group,line,identity) {
+    const issues = usageGroups(group.rows,"issue");
+    const top = issues[0];
+    const leaders = issues.filter(g=>g.known.total===top.known.total);
+    const count = issues.length+(issues.length===1?" issue":" issues");
+    const note = leaders.length>1 ? leaders.length+" tied for first" : "Top "+top.title+" · "+fmt(top.known.total)+" tokens";
+    identity.lastChild.textContent = (issues.length===1 ? "Issue "+top.title : count)+" · "+recordCount(group.runs);
+    if (issues.length>1 && top.known.total) identity.append(el("small",note,"usageTop"));
+    line.type="button";
+    line.classList.add("usageProject");
+    const description = issues.length===1 ? "View issue "+top.title : "View "+count+(top.known.total?". "+note:"");
+    line.setAttribute("aria-label",line.getAttribute("aria-label")+". "+description);
+    line.onclick=()=>openProject(group);
+    return line;
+  }
+
+  function usageRow(group, rank, used, key) {
+    const project = key==="project" && group.title!=="Unattributed";
     const row = el("details",undefined,"usageRow");
-    const line = el("summary",undefined,"usageLine");
+    const line = el(project ? "button" : "summary",undefined,"usageLine");
     const identity = el("span",undefined,"usageName");
     identity.append(el("strong",group.title),el("small",recordCount(group.runs)));
     const {total,input,output} = group.known;
@@ -631,9 +712,10 @@
       ", "+fmt(input)+" input, "+fmt(output)+" output");
     line.append(el("span",fmt(rank)),identity,share,el("span",fmt(input),"usageIO"),
       el("span",fmt(output),"usageIO"),el("strong",fmt(total)));
+    if (project) return projectButton(group,line,identity);
     row.append(line);
     const panel = el("div",undefined,"usageDetail");
-    for (const [key,label] of [["cached","Cache reads"],["reasoning","Reasoning"]]) {
+    for (const [key,label] of [["cached","Cache reads"],["cache_write","Cache writes"],["reasoning","Reasoning"]]) {
       const [value,coverage] = measured(group,key);
       const detail = el("div");
       detail.append(el("strong",label+" · "+value),el("small",coverage));
@@ -653,18 +735,26 @@
 
   function renderUsage() {
     if (!report) return;
-    const key = $("usageBy").querySelector(":checked").value;
+    const key = projectView ? "issue" : $("usageBy").querySelector(":checked").value;
+    const privateView = key==="project" || key==="issue";
+    const selected = privateView ? projectRows() : report.by_model;
+    const items = projectView ? selected.filter(row=>row.project===projectView.title) : selected;
+    show("projectPath",!!projectView);
+    text("projectName",projectView?.title ?? "");
+    text("projectTotal",projectView ? fmt(items.reduce((n,row)=>n+row.known.total,0))+" tokens · "+
+      recordCount(items.reduce((n,row)=>n+row.runs,0)) : "");
     const filter = $("usageFilter"), term = filter.value.trim().toLowerCase();
     const label = usageNames[key], plural = key==="effort"?"effort levels":key+"s";
+    filter.maxLength = key==="project" ? 140 : 96;
     filter.placeholder = "Filter "+plural;
     filter.setAttribute("aria-label",filter.placeholder);
     show("usageClear",!!filter.value);
-    const groups = usageGroups(report.by_model,key);
+    const groups = usageGroups(items,key);
     const rows = document.createDocumentFragment();
     let shown = 0;
     groups.forEach((group,index)=>{
       if (!group.title.toLowerCase().includes(term)) return;
-      rows.append(usageRow(group,index+1,report.known.total));
+      rows.append(usageRow(group,index+1,report.known.total,key));
       shown++;
     });
     show("usageTools",!!report.runs);
@@ -674,6 +764,14 @@
     else if (!shown) message = "No matching "+plural+". Clear the filter to see all groups.";
     else if (term) message = "Showing "+shown+" of "+groups.length+". Ranks, shares and balance still use the full report.";
     else if (!report.known.total) message = "These records reported zero tokens. There is no share to compare.";
+    else if (key==="project") {
+      const unassigned=groups.find(g=>g.title==="Unattributed");
+      const n=groups.length-Number(!!unassigned);
+      message=(n===0 ? "No project attribution." : n+(n===1?" project.":" projects."))+
+        (unassigned ? " "+fmt(unassigned.known.total)+" tokens without an issue." : " All records have an issue.")+
+        (n ? " Select a project to see its issues." : "");
+    }
+    else if (key==="issue") message=groups.length+(groups.length===1?" issue":" issues")+" · Open an issue for model and effort details.";
     else if (key==="effort") message = "Effort is the configured setting. Unknown means no setting was reported.";
     else if (groups.length===1) message = "All reported tokens came from one "+key+".";
     else {
@@ -696,7 +794,7 @@
     $("usageFilter").value="";
     renderUsage();
   }
-  $("usageBy").onchange = resetUsageFilter;
+  $("usageBy").onchange = () => { projectView=null; resetUsageFilter(); };
   $("usageFilter").oninput = renderUsage;
   $("usageClear").onclick = () => { resetUsageFilter(); $("usageFilter").focus(); };
 
@@ -718,6 +816,10 @@
       box.append(el("dt",label),el("dd",value),el("small",coverage));
       $("metrics").append(box);
     }
+    show("projectOption",!!data.by_issue);
+    $("projectOption").querySelector("input").disabled=!data.by_issue;
+    show("usagePrivate",!!data.by_issue && !example);
+    show("usageExample",!!data.by_issue && example);
     text("runs",recordCount(data.runs)+" · "+fmt(data.known.total)+" tokens");
     renderUsage();
   }
@@ -728,6 +830,14 @@
     $("metrics").replaceChildren();
     $("groups").replaceChildren();
     $("usageBy").querySelector('[value="model"]').checked=true;
+    projectView=null;
+    show("projectPath",false);
+    show("projectOption",false);
+    $("projectOption").querySelector("input").disabled=true;
+    show("usagePrivate",false);
+    show("usageExample",false);
+    text("projectName","");
+    text("projectTotal","");
     $("usageFilter").value="";
     $("applyBudget").disabled=true;
     for (const id of ["runs","usageStatus","balance","balanceNote","spent","saved","free"]) text(id,"");
@@ -743,7 +853,7 @@
       let raw;
       if (file) {
         failUnless(file.size<=131072 && file.size>0);
-        raw=await file.text();
+        raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
       } else {
         const r=await fetch("/work-sample.json",request);
         failUnless(r.ok);

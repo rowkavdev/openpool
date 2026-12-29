@@ -24,7 +24,7 @@ OpenPool looks for open, unlocked and unassigned issues labelled `good first iss
 {"openpool":1,"labels":["docs help","agent candidate"]}
 ```
 
-To generate this file, open **Explore → Set up OpenPool**. Keep the defaults or add up to eight issue labels. Download the ZIP and extract it at the repository root. If you already have a custom policy, edit the existing file by hand.
+To generate this file, open **Explore → Set up OpenPool**. Keep the defaults or add up to eight issue labels. Download the ZIP and extract it at the repository root. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
 
 Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). A listing invites review. Maintainers still decide which contributions to accept.
 
@@ -83,6 +83,8 @@ Unknown holds exclude work by default. Every suggestion has `authorized: false`.
 
 The [local ledger](docs/usage.md) accepts selected counters from Codex, OpenAI Responses and Anthropic Messages. It records input, output, cached and reasoning tokens when reported, along with the configured effort setting. It rejects conflicting retries and keeps missing values unknown. No prompts, reasoning text or credentials are required.
 
+Try **Usage → Project → example/core**. In the four fictional records, issue 7 used 2,750 tokens across three calls. Issue 8 used 390. Open a row to see the sources and reasoning coverage. Use [an optional private issue report](docs/project-usage.md) to do the same with your own data. Standard summaries omit repository names and issue numbers.
+
 For a Python integration, [record a finished call](docs/receipts.md) from the final usage object your host already receives. The handler accepts Responses, Messages and Codex CLI counters. It requires an existing ledger and counts a repeated delivery once.
 
 ## Set aside capacity before a reset
@@ -90,6 +92,8 @@ For a Python integration, [record a finished call](docs/receipts.md) from the fi
 Open **Limits** in the studio. In the example, 61% used with a 65% ceiling leaves four percentage points for contributions. Change usage to 65% to see the pause. Try an independent session ceiling as well.
 
 The [optional account check](docs/work.md#plan-around-a-reset) works alongside your token budget. A trusted host must supply the actual meter readings. The MCP adapter stops suggesting issues when either limit is reached or a reading is missing. It cannot halt a running task, enforce a provider limit or predict resets.
+
+A host that already receives a complete Codex account reading can use the [optional conversion helper](integrations/codex_meter/README.md). It handles a narrow range of plans and windows. It never contacts your account.
 
 ## Develop
 

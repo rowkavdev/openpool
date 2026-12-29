@@ -97,6 +97,24 @@ kbd{border:1px solid var(--line);padding:0 6px;border-radius:4px}
 #add #setup-actions{margin:10px 0;gap:8px;flex-wrap:wrap}
 #add #setup-actions .btn{flex:auto;min-height:42px;padding:7px 9px}
 #add #setup-note{margin:8px 0}
+#add #open-config,#add #return-config{min-height:40px}
+#add #config-dialog{width:470px;max-height:90dvh;padding:20px;overflow-wrap:anywhere}
+#add #config-dialog p{margin:10px 0}
+#add #config-dialog .row{flex-wrap:wrap}
+#add #config-dialog .btn{min-height:42px}
+#add #config-source label{display:block;margin:14px 0 5px;font-weight:570}
+#add #config-paste{width:100%;padding:9px 10px;resize:vertical;border-radius:6px;
+  border:1px solid #c8cac4;font:1rem/1.4 var(--mono);color:inherit}
+#add #import-status.invalid{color:#a53019}
+#add #config-session{margin-top:10px}
+#add #config-session .row{flex-wrap:wrap;gap:4px}
+#add #listing-control{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px}
+#add #listing-enabled{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#add #import-preview,#add #config-original,#add #config-diff{
+  display:block;overflow-wrap:anywhere;white-space:pre-wrap;overflow:auto;max-height:10rem;
+  font:.85rem/1.5 var(--mono);padding:8px 10px;background:#f3f3f0;border-radius:6px;margin-bottom:10px}
+#add #config-diff{max-height:14rem}
+#add #minimum{max-height:16rem;overflow:auto}
 summary{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.88rem;font-weight:520;list-style:none;min-height:36px;max-width:fit-content}
 summary::-webkit-details-marker{display:none}
 summary:hover{color:var(--accent)}

@@ -9,6 +9,7 @@ python -B -m unittest discover -s tests
 cd ../gateway
 python -B -m unittest discover -s .
 cd ..
+python -I -B -S integrations/codex_meter/test_reading.py
 ```
 
 The `engine/registry` package checks listings and stores directory snapshots. `engine/agentkit` handles local choices and counters. `gateway` serves the studio, `site` contains the browser UI and `renderer` produces images.

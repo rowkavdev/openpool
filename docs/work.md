@@ -44,6 +44,8 @@ Open **Usage → Open summary** and select that JSON file. The browser checks th
 
 Group the records by **Model**, **Source** or **Effort**. Filter the displayed groups or open a row for the underlying counts. Shares and remaining tokens still use the full report. Filtering the display differs from exporting part of a ledger.
 
+To see which issues used the tokens, export [a private project report](project-usage.md) with `--by-issue` instead of `--by-model`. Select **Project**, then a repository. Expand an issue to compare sources, input and output, cache reads and writes, and reported reasoning. Ordinary reports omit these project links.
+
 The report is parsed in the browser. The studio does not upload the file, persist it in web storage or look for provider logs. Changing the budget or reserve clears any previously applied balance. Filtered summaries are view-only. Even a whole-ledger summary is only as complete as the imported receipts. Check for other usage before applying its balance. These files are not authenticated.
 
 ## Plan around a reset
@@ -54,6 +56,8 @@ An issue can fit your token budget while your weekly allowance is nearly gone. *
 2. Include every limit that applies. Enter current usage, your stop percentage and each exact reset in UTC, including seconds. For example, 61% used with a 65% ceiling leaves four percentage points. The remaining 35% is for your own work. If either window is at its ceiling, pause.
 3. In public mode with a full local report and room in every window, confirm your settings and save `allowance.json` alongside the private policy. It includes the **total** token ceiling, reserve, reset times, percentage ceilings and expiry. It omits usage readings, history, account details and estimates for individual issues. It expires at the first reset or after an hour, whichever comes first.
 4. Your trusted host must separately supply [a fresh reading](../integrations/planner_mcp/README.md#optional-percentage-guard) in `reading.json` with matching windows and reset times. Recheck all limits before each choice. Never update the timestamp on an old observation. Restart the local adapter when changing the policy or period.
+
+For a trusted host that already receives complete Codex readings, the [optional converter](../integrations/codex_meter/README.md) checks a narrow set of supported windows. Invalidate the previous reading if conversion fails.
 
 The calculator has no access to your account. It keeps current percentages in the tab and has no effect on a running task. **Work** previews still use your local token estimate. The optional MCP adapter checks both constraints on an offer and on the returned choice. A single turn can exceed the headroom, and another application can consume it first.
 

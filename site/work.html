@@ -118,26 +118,35 @@
     <dl id="metrics"></dl>
     <section class="models" aria-labelledby="modelsTitle">
       <div class="topline"><h2 id="modelsTitle">Usage breakdown</h2><span id="runs"></span></div>
+      <p id="usageExample" hidden>Try <strong>Project</strong> to see which of two fictional issues used more tokens.</p>
+      <p id="usagePrivate" hidden><strong>Private report.</strong> Project shows repository names and issue numbers. Keep this file and screenshots private.</p>
       <div id="usageTools">
         <div role="radiogroup" aria-label="Group usage by" id="usageBy">
           <label><input type="radio" name="usageBy" value="model" checked>Model</label>
           <label><input type="radio" name="usageBy" value="source">Source</label>
           <label><input type="radio" name="usageBy" value="effort">Effort</label>
+          <label id="projectOption" hidden><input type="radio" name="usageBy" value="project" disabled>Project</label>
         </div>
         <div id="usageFind">
           <input type="search" id="usageFilter" aria-label="Filter models" autocomplete="off" spellcheck="false" maxlength="96">
           <button type="button" id="usageClear" hidden>Clear</button>
         </div>
       </div>
+      <div id="projectPath" hidden>
+        <button type="button" id="allProjects">← Projects</button>
+        <strong id="projectName"></strong>
+        <span id="projectTotal"></span>
+      </div>
       <p id="usageStatus" role="status"></p>
       <div id="groups"></div>
-      <p id="usageHint">Share uses all tokens in this report. Open a row for sources and configured effort. Cache reads are included in input and reasoning in output.</p>
+      <p id="usageHint">Shares use the full report. Cache reads are included in input and reasoning in output.</p>
     </section>
   </div>
   <details><summary>How to open your own usage</summary>
   <p>Use a private JSON summary exported by the OpenPool ledger with model groups. Import only a complete budget period. A filtered report can omit usage. Never load a transcript or an account file.</p>
   <p>From <code>engine/</code> set the ledger and report paths to files in your private directory. Use <code>--by-model</code>. Open the UTF-8 JSON summary here.</p>
   <pre>python -B -m agentkit.usage summary --ledger "$ledger" --by-model --budget 4000 --reserved 250 &gt; "$report"</pre>
+  <p><strong>Optional project view.</strong> Add <code>--by-issue</code> to include repository names and issue numbers linked to model groups. Keep this report private. Requires a whole ledger without issue or date filters.</p>
   <p>In Windows PowerShell 5.1 replace the final redirection with <code>| Set-Content -Encoding UTF8 -LiteralPath $report</code>.</p>
   <p>Your summary stays in this tab. Only the remaining amount goes to the local preview when you choose to use it. This estimate cannot enforce a provider limit.</p></details>
 </section>

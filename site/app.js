@@ -604,15 +604,184 @@
   const defaults=["good first issue","help wanted"];
   const draft=$("label-input"), examples=$("label-examples").querySelectorAll("button");
   let labels=defaults.slice();
-  function labelError(value) {
+  function labelError(value,existing=labels) {
     if (!value) return "Enter a label name.";
     if (/[^ -~]/.test(value)) return "Use printable ASCII only. Check for accents, emoji, tabs or line breaks.";
     if (value!==value.trim()) return "Remove leading or trailing spaces.";
     if (value.length>50) return "Shorten this label to 50 characters or fewer.";
-    if (labels.some(s=>s.toLowerCase()===value.toLowerCase())) return "This label is already selected.";
-    if (labels.length>=8) return "Remove a label first. The limit is eight.";
+    if (existing.some(s=>s.toLowerCase()===value.toLowerCase())) return "This label is already selected.";
+    if (existing.length>=8) return "Remove a label first. The limit is eight.";
     return "";
   }
+
+  // The registry accepts only a flat simple policy or the exact profile object.
+  const maxConfig=65536, tooBig=s=>s.length>maxConfig || new TextEncoder().encode(s).length>maxConfig;
+  const tooLarge="This file exceeds 64 KiB. No text was imported.";
+  function readConfig(raw) {
+    if (tooBig(raw)) throw Error(tooLarge);
+    let data;
+    try { data=JSON.parse(raw) }
+    catch { throw Error("Use valid UTF-8 JSON without comments, trailing commas or a byte order mark.") }
+    if (!data || typeof data!=="object" || Array.isArray(data)) throw Error("Expected one JSON object.");
+    const keys=Object.keys(data);
+    if (keys.some(k=>!["openpool","enabled","labels","profile"].includes(k)))
+      throw Error("Advanced policies and unknown fields cannot be edited here. Keep the original file.");
+
+    // Mask strings without moving offsets. In this flat grammar each colon must
+    // correspond to one decoded key, even when a repeated key uses JSON escapes.
+    const mask=raw.replace(/"(?:[^"\\]|\\.)*"/g,s=>" ".repeat(s.length));
+    if (mask.split(":").length!==keys.length+1)
+      throw Error("Repeated keys or nested objects are not supported.");
+    if (data.openpool!==1 || /\d[.Ee]/.test(mask)) throw Error("Use the integer 1 for openpool.");
+    if (keys.includes("profile") && (data.profile!==true || keys.length!==2))
+      throw Error('A profile must contain only "openpool":1 and "profile":true.');
+    if (keys.includes("enabled") && typeof data.enabled!=="boolean") throw Error("Use true or false for enabled.");
+    if (keys.includes("labels")) {
+      if (!Array.isArray(data.labels) || !data.labels.length || data.labels.length>8)
+        throw Error("Use a list of one to eight issue labels.");
+      data.labels.forEach((value,i)=>{
+        const problem=typeof value==="string"?labelError(value,data.labels.slice(0,i)):"Expected text.";
+        if (problem) throw Error("Label "+(i+1)+". "+problem);
+      });
+    }
+    // Allowed keys are non-numeric and unique, so Object.keys preserves source order.
+    const spans=new Map();
+    for (const part of mask.matchAll(/:\s*(\[[^\]]*\]|true|false|1)/g)) {
+      const end=part.index+part[0].length;
+      spans.set(keys[spans.size],[end-part[1].length,end]);
+    }
+    if (spans.size!==keys.length) throw Error("Cannot safely edit this file.");
+    return {raw,data,spans};
+  }
+
+  let imported=null, candidate=null, readId=0;
+  const dialog=$("config-dialog"), paste=$("config-paste"), picker=$("config-picker");
+  function editConfig() {
+    const {raw,data,spans}=imported;
+    const edits=[], changes=[], additions=[];
+    function set(key,value,prior) {
+      const next=JSON.stringify(value);
+      if (next===JSON.stringify(prior)) return;
+      if (spans.has(key)) {
+        const [start,end]=spans.get(key);
+        changes.push("- "+key+" "+raw.slice(start,end));
+        edits.push({start,end,next});
+      } else additions.push(JSON.stringify(key)+":"+next);
+      changes.push("+ "+key+" "+next);
+    }
+    if (!data.profile) {
+      set("enabled",$("listing-enabled").checked,data.enabled ?? true);
+      set("labels",labels,data.labels ?? defaults);
+    }
+    let output=raw;
+    if (additions.length) {
+      const start=Array.from(spans.values()).at(-1)[1];
+      edits.push({start,end:start,next:","+additions.join(",")});
+    }
+    for (const {start,end,next} of edits.sort((a,b)=>b.start-a.start))
+      output=output.slice(0,start)+next+output.slice(end);
+    text("config-diff",changes.length?changes.join("\n"):"No changes to the original file.");
+    return output;
+  }
+
+  function stageConfig(file,message,error=false) {
+    candidate=file;
+    $("apply-config").disabled=!file;
+    text("import-preview",file?.raw ?? "");
+    show("import-preview",!!file && !paste.value);
+    text("import-status",message);
+    $("import-status").classList.toggle("invalid",error);
+  }
+  function reviewConfig(raw) {
+    if (!raw) return stageConfig(null,"Choose a file or paste JSON first.");
+    try {
+      const file=readConfig(raw), d=file.data;
+      stageConfig(file,d.profile?"Contributor profile · credit only":
+        (d.enabled===false?"Disabled project":"Enabled project")+" · "+
+        (d.labels?d.labels.length+(d.labels.length===1?" label":" labels"):"default labels"));
+    } catch (err) { stageConfig(null,err.message,true) }
+  }
+  function resetSource() {
+    readId++;
+    paste.value=picker.value="";
+    stageConfig(null,"");
+  }
+  $("open-config").onclick=()=>{
+    resetSource();
+    text("config-title","Open existing file");
+    text("apply-config","Edit a copy");
+    show("config-source",true); show("discard-note",false);
+    dialog.showModal();
+  };
+  $("cancel-import").onclick=$("cancel-config").onclick=()=>dialog.close();
+  dialog.addEventListener("close",()=>{ if (!dialog.open) resetSource() });
+  $("choose-config").onclick=()=>picker.click();
+  picker.onchange=async()=>{
+    const file=picker.files[0];
+    if (!file) return;
+    resetSource();
+    if (file.size>maxConfig) return stageConfig(null,tooLarge,true);
+    const id=readId;
+    stageConfig(null,"Reading file…");
+    try {
+      const bytes=await file.arrayBuffer();
+      if (id!==readId || !dialog.open) return;
+      // Preserve a BOM so JSON.parse rejects it just as Python's UTF-8 decoder does.
+      reviewConfig(new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes));
+    } catch {
+      if (id===readId) stageConfig(null,"Cannot read the file. Choose a UTF-8 JSON file.",true);
+    }
+  };
+  paste.ondrop=e=>e.preventDefault();
+  paste.onpaste=e=>{
+    const incoming=e.clipboardData.getData("text/plain");
+    if (tooBig(incoming)) {
+      e.preventDefault(); resetSource(); stageConfig(null,tooLarge,true);
+    } else if (paste.selectionStart===0 && paste.selectionEnd===paste.value.length) {
+      // Textareas normalize CRLF. Keep the complete paste for a byte-exact preview.
+      e.preventDefault(); readId++; paste.value=incoming; reviewConfig(incoming);
+    }
+  };
+  paste.oninput=()=>{
+    readId++;
+    if (tooBig(paste.value)) { resetSource(); stageConfig(null,tooLarge,true) }
+    else reviewConfig(paste.value);
+  };
+  function switchFile(role,values,input) {
+    dialog.close();
+    $("setup").querySelector('input[value="'+role+'"]').checked=true;
+    show("setup",!imported); show("open-config",!imported);
+    show("config-session",!!imported);
+    show("listing-control",!!imported && role==="project");
+    text("config-kind",role==="profile"?"Profile copy":"Project copy");
+    text("config-original",imported?.raw ?? "");
+    labels=values;
+    draft.value=input;
+    setup();
+    $(imported?"return-config":"open-config").focus();
+  }
+  $("apply-config").onclick=()=>{
+    if (imported) {
+      const {previous}=imported;
+      imported=null;
+      switchFile(previous.role,previous.labels,previous.input);
+    } else if (candidate) {
+      imported={...candidate,previous:{role:checked("setup"),labels,input:draft.value}};
+      const {data}=imported;
+      $("listing-enabled").checked=data.enabled!==false;
+      switchFile(data.profile?"profile":"project",(data.labels ?? defaults).slice(),"");
+    }
+  };
+  $("return-config").onclick=()=>{
+    text("config-title","Return to draft?");
+    text("apply-config","Discard copy");
+    show("config-source",false); show("discard-note",true);
+    $("apply-config").disabled=false;
+    dialog.showModal();
+    $("cancel-config").focus();
+  };
+  $("listing-enabled").onchange=updateFile;
+
   function updateFile() {
     const role=checked("setup"), project=role==="project";
     const value=draft.value;
@@ -621,17 +790,25 @@
     text("label-error",error);
     $("label-add").disabled=!value || !!error;
     for (const btn of examples) btn.disabled=!!value || !!labelError(btn.textContent);
-    const pending=project && (!!value || !!error);
+    let pending=project && (!!value || !!error);
     const config={openpool:1};
     if (role==="profile") config.profile=true;
     else if (role==="disabled") config.enabled=false;
     else if (labels.length!==defaults.length || labels.some((s,i)=>s!==defaults[i])) config.labels=labels;
     if (project) text("file-guide",(!pending && !config.labels?"Default labels are built in. ":"")+
       "Already have a simple file? Edit only the labels. Keep advanced policies intact.");
-    text("minimum",pending?"":JSON.stringify(config));
+    show("config-diff",!!imported);
+    text("config-diff",pending?"Finish editing labels to compare changes.":"");
+    if (imported) text("file-guide",!project?"Profile only. Your project draft is separate.":
+      !$("listing-enabled").checked?"Disabled. Editing labels keeps this project unlisted.":
+      imported.data.enabled===false?"This change will enable the project if committed.":"Listing enabled in this file.");
+    const output=pending?"":imported?editConfig():JSON.stringify(config);
+    const oversize=tooBig(output);
+    pending ||= oversize;
+    text("minimum",pending?"":output);
     show("minimum",!pending);
     show("label-pending",pending);
-    text("label-pending",!value?"Choose a label to create the file.":error?
+    text("label-pending",oversize?"Above 64 KiB. Reduce the edit or shorten whitespace in the original first.":!value?"Choose a label to create the file.":error?
       "Fix or clear the label to export.":"Press Enter or Add to include this label.");
     for (const id of ["copy-config","save-zip","save-config"]) $(id).disabled=pending;
     text("setup-note","");
@@ -688,6 +865,8 @@
     show("credit",role==="profile"); show("labels",project);
     if (project) showLabels("");
     else {
+      $("label-chips").replaceChildren();
+      text("label-status","");
       text("file-guide",role==="disabled"?'In your existing project file, set "enabled" to false. Keep all other rules.':
         "Keep any existing project policy. A profile needs its own file.");
       updateFile();
@@ -704,6 +883,11 @@
   }
   $("setup").onchange=setup;
   $("profile-help").onclick=()=>{
+    if (imported) {
+      text("setup-note","Return to your draft before switching files.");
+      $("return-config").focus();
+      return;
+    }
     $("profile").checked=true;
     setup();
     $("profile").focus({preventScroll:true});

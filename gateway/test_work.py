@@ -228,11 +228,17 @@ class WorkTests(unittest.TestCase):
         ledger = self.root/"period.sqlite"
         for receipt in sorted((ROOT/"examples/usage").glob("*.json")):
             usage.record(ledger, usage.decode(receipt.read_bytes()))
-        summary = usage.summary(ledger, budget=4000, reserved=250, by_model=True)
+        summary = usage.summary(ledger, budget=4000, reserved=250, by_issue=True)
         data = json.loads((ROOT/"site/work-sample.json").read_bytes())
         self.assertEqual(data, summary)
         self.assertEqual(data["remaining"], 610)
         self.assertIsNone(data["counts"]["reasoning"])
+        by_issue = {}
+        for row in data.pop("by_issue"):
+            key = row["issue"]
+            by_issue[key] = by_issue.get(key, 0) + row["known"]["total"]
+        self.assertEqual(by_issue, {"example/core#7": 2750, "example/core#8": 390})
+        self.assertEqual(data, usage.summary(ledger, budget=4000, reserved=250, by_model=True))
 
 
 if __name__ == "__main__":

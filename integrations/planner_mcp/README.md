@@ -65,6 +65,8 @@ Use one process per conversation and budget period. Restart when the expiry chan
 
 ## Optional percentage guard
 
+Hosts with an existing, complete Codex account reading can use the [optional converter](../codex_meter/README.md). It handles only a documented subset. Invalidate any previous reading if conversion fails.
+
 Use [Limits in the studio](../../docs/work.md#plan-around-a-reset) or add `windows` to `allowance.json` to require both the token check and a host reading on every offer and review. With this field omitted, the adapter ignores `reading.json`. It never estimates percentages from tokens or queries an account.
 
 Example `allowance.json` with synthetic times in Unix seconds
