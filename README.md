@@ -1,31 +1,69 @@
 # OpenPool
 
-Find open-source issues for spare coding-agent capacity. Maintainers opt in with a file. Contributors choose which projects to trust and how much of their own budget to offer.
+Put spare coding-agent capacity towards open-source issues that maintainers actually want help with. A single file opts a project in. Contributors keep their project choices, token budgets and usage records on their own machines.
 
-**Early development.** The directory is designed to run locally. There is no public hosted registry, usage marketplace or account sign-up.
+[Try the studio](#try-the-studio) · [Choose an issue](docs/choosing.md) · [Track usage](docs/usage.md) · [Safety and limits](SECURITY.md)
+
+![Fictional project card showing six candidate issues and two claims](docs/media/project.svg)
+
+**Early preview.** This repository contains a local directory, card studio and Python libraries. You can inspect public projects, export images, rank work and record usage today. There is no hosted directory, account signup or background worker. The sample above uses fictional data.
 
 ## Add a project
 
-Commit [.github/openpool.json](.github/openpool.json) on the default branch of a public repository.
+Commit [.github/openpool.json](.github/openpool.json) on the default branch of a public GitHub repository.
 
-~~~json
+```json
 {"openpool":1}
-~~~
+```
 
-This lists issues labelled `good first issue` or `help wanted` as candidates after verification. To narrow the list, specify the exact labels you use.
+OpenPool looks for open, unlocked and unassigned issues labelled `good first issue` or `help wanted`. To change the labels, name yours in the same file.
 
-~~~json
+```json
 {"openpool":1,"labels":["docs help","agent candidate"]}
-~~~
+```
 
-To withdraw, remove the file or set `enabled` to `false`. A directory must observe that change or expire its snapshot. Downloaded images cannot update themselves.
+Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). A listing invites review. Maintainers still decide which contributions to accept.
 
-## A card for your README
+To withdraw, remove the file or set `"enabled":false`. Directories must observe that change or expire their snapshots. Previously exported images stay on disk.
 
-![Sample project with six candidate issues and two claims](docs/media/project.svg)
+## Try the studio
 
-This is a fictional example. Missing information stays unknown. A candidate is an invitation to review an issue, never permission to run a script, use an account or submit changes.
+Use a trusted checkout, Python 3.11 or newer with SQLite, Node.js 24 and npm. Run from the repository root. The renderer install needs the npm registry or a populated cache.
 
-## What stays local
+```sh
+npm ci --prefix renderer --ignore-scripts --no-audit --no-fund
+python -B start.py --check
+python -B start.py
+```
 
-Your approvals, usage counts and budget belong on your machine. Never put access tokens, account information, transcripts or commands in a public project file.
+Open the printed `http://127.0.0.1` address. Select `example/core` to inspect six fictional issues. Choose a project or contributor, switch size and theme, then download SVG or PNG. Commit a downloaded image to your own repository to embed it in a public README. A localhost preview link works only on your computer.
+
+Press Ctrl+C to stop. To check real public repositories, start a separate session.
+
+```sh
+python -B start.py --public
+```
+
+Paste `https://github.com/rowkavdev/openpool` into the search box and check the project. Search by name after it has been added. Public checks read GitHub on demand. Samples and public records are kept separately. [How discovery, credit and refresh work](docs/directory.md).
+
+## Choose work locally
+
+The agent tools use Python's standard library. They run independently of the studio. No account, Node installation, shell integration or model key is required.
+
+| Mode | What happens |
+| --- | --- |
+| Manual | Request a specific issue you have reviewed. |
+| Automatic | Rank your approved issues by trust, need, size or impact. You can also limit the list to large tasks. |
+| Agent | Give your model up to ten approved options. Return one offered ID to your host for a fresh check. |
+
+[Run the examples](docs/choosing.md) to see each mode. Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
+
+## Keep track of usage
+
+The [local ledger](docs/usage.md) accepts selected counters from Codex, OpenAI Responses and Anthropic Messages. It records input, output, cached and reasoning tokens when reported, along with the configured effort setting. It rejects conflicting retries and keeps missing values unknown. No prompts, reasoning text or credentials are required.
+
+A local budget estimates whether an issue fits after a reserve. It cannot enforce provider limits, recover unreported activity or predict your plan's reset.
+
+## Develop
+
+See the [test instructions](CONTRIBUTING.md), [directory API](api/openpool.v1.openapi.json) and [third-party notices](NOTICES.md). Keep real usage and approval files outside source control.

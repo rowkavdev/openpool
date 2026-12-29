@@ -1,0 +1,251 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenPool",
+    "version": "1.0.0",
+    "description": "Read-only directory snapshots. No write, discovery setup or authorization to work. Set a trusted base URL explicitly."
+  },
+  "security": [],
+  "paths": {
+    "/v1/search": {
+      "get": {
+        "operationId": "search_openpool",
+        "summary": "Search by bare name, slug or @handle. Read counts here. More means refine the query. Candidates grant no permission.",
+        "parameters": [{"name": "q", "description": "Raw name, owner/repo or @handle. Omit for the first page. Never pre-encode.", "in": "query", "required": false, "schema": {"type": "string", "pattern": "^(?:[A-Za-z0-9_./-]{0,140}|@[A-Za-z0-9-]{1,39})$", "maxLength": 140, "minLength": 0}}],
+        "responses": {
+          "200": {
+            "description": "Directory snapshot",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Matches"}}}
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "Snapshot unavailable. Treat as unknown.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      }
+    },
+    "/v1/repos/{owner}/{repo}": {
+      "get": {
+        "operationId": "get_openpool_repo",
+        "summary": "Read exact repository counts. Available means candidates only. Null means unknown, never zero.",
+        "parameters": [{"name": "owner", "description": "Repository owner, without a slash.", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$", "maxLength": 39, "minLength": 1}}, {"name": "repo", "description": "Bare repository name. Supply owner separately.", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^(?!\\.{1,2}$)(?!.*\\.[gG][iI][tT]$)[A-Za-z0-9._-]{1,100}$", "maxLength": 100, "minLength": 1}}],
+        "responses": {
+          "200": {
+            "description": "Directory snapshot",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Repository"}}}
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "404": {
+            "description": "Hidden, missing or expired. Do not reuse a cached value.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "Snapshot unavailable. Treat as unknown.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      }
+    },
+    "/v1/repos/{owner}/{repo}/candidates": {
+      "get": {
+        "operationId": "list_openpool_candidates",
+        "summary": "List possible issue numbers only. No grant or reservation. Null means incomplete, [] means none. Never act on a stale snapshot.",
+        "parameters": [{"name": "owner", "description": "Repository owner, without a slash.", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$", "maxLength": 39, "minLength": 1}}, {"name": "repo", "description": "Bare repository name. Supply owner separately.", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^(?!\\.{1,2}$)(?!.*\\.[gG][iI][tT]$)[A-Za-z0-9._-]{1,100}$", "maxLength": 100, "minLength": 1}}],
+        "responses": {
+          "200": {
+            "description": "Directory snapshot",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Candidates"}}}
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "404": {
+            "description": "Hidden, missing or expired. Do not reuse a cached value.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "Snapshot unavailable. Treat as unknown.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      }
+    },
+    "/v1/contributors/{login}": {
+      "get": {
+        "operationId": "get_openpool_contributor",
+        "summary": "Read an opted-in profile. A missing or expired profile returns 404. Discard any prior total.",
+        "parameters": [{"name": "login", "description": "Login without the @ prefix.", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$", "maxLength": 39, "minLength": 1}}],
+        "responses": {
+          "200": {
+            "description": "Directory snapshot",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Contributor"}}}
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "404": {
+            "description": "Hidden, missing or expired. Do not reuse a cached value.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "Snapshot unavailable. Treat as unknown.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Repository": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "kind", "slug", "asOf", "available", "claimed", "merged", "contributors", "projects"],
+        "properties": {
+          "schema": {"type": "integer", "enum": [1]},
+          "kind": {"type": "string", "enum": ["repo"]},
+          "slug": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/(?!\\.{1,2}$)(?!.*\\.[gG][iI][tT]$)[A-Za-z0-9._-]{1,100}$"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Oldest contributing observation in UTC."
+          },
+          "available": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Candidate count after known holds. Null means incomplete. No authorization."
+          },
+          "claimed": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Known active holds, or null when coverage is unknown."
+          },
+          "merged": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Observed OpenPool merges, or null if unknown."
+          },
+          "contributors": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Distinct contributors, or null if unknown."
+          },
+          "projects": {"type": "null"}
+        }
+      },
+      "Contributor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "kind", "slug", "asOf", "available", "claimed", "merged", "contributors", "projects"],
+        "properties": {
+          "schema": {"type": "integer", "enum": [1]},
+          "kind": {"type": "string", "enum": ["contributor"]},
+          "slug": {"type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"},
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Oldest contributing observation in UTC."
+          },
+          "available": {"type": "null"},
+          "claimed": {"type": "null"},
+          "merged": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Observed OpenPool merges, or null if unknown."
+          },
+          "contributors": {"type": "null"},
+          "projects": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Visible contributing projects."
+          }
+        }
+      },
+      "Matches": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "more", "discovery"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "oneOf": [{"$ref": "#/components/schemas/Repository"}, {"$ref": "#/components/schemas/Contributor"}]
+            }
+          },
+          "more": {"type": "boolean", "description": "Refine the query if true."},
+          "discovery": {
+            "type": "string",
+            "enum": ["fixture", "unconfigured", "limited"],
+            "description": "Fixture is fictional. Unconfigured has no discovery feed. Limited is not exhaustive."
+          }
+        }
+      },
+      "Candidates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "slug", "asOf", "claimed", "discovery", "validFor", "issues"],
+        "properties": {
+          "schema": {"type": "integer", "enum": [1]},
+          "slug": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/(?!\\.{1,2}$)(?!.*\\.[gG][iI][tT]$)[A-Za-z0-9._-]{1,100}$"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Oldest contributing observation in UTC."
+          },
+          "claimed": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Known active holds, or null when coverage is unknown."
+          },
+          "discovery": {
+            "type": "string",
+            "enum": ["fixture", "unconfigured", "limited"],
+            "description": "Fixture is fictional. Unconfigured has no discovery feed. Limited is not exhaustive."
+          },
+          "validFor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600,
+            "description": "Remaining upper bound in seconds at the server. Recheck before relying on old data."
+          },
+          "issues": {
+            "type": ["array", "null"],
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+            "description": "Ascending candidate numbers only. Empty is complete. Null is unknown."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["invalid_url", "not_found", "unavailable"]}}
+      }
+    }
+  }
+}

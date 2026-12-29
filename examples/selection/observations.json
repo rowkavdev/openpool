@@ -1,0 +1,35 @@
+[
+  {
+    "requestedAt": 1798542000,
+    "candidates": {
+      "schema": 1,
+      "slug": "example/core",
+      "discovery": "fixture",
+      "asOf": "2026-12-29T11:00:00Z",
+      "claimed": 2,
+      "validFor": 120,
+      "issues": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "requestedAt": 1798542000,
+    "candidates": {
+      "schema": 1,
+      "slug": "example/tools",
+      "discovery": "fixture",
+      "asOf": "2026-12-29T11:00:00Z",
+      "claimed": 0,
+      "validFor": 120,
+      "issues": [
+        2
+      ]
+    }
+  }
+]

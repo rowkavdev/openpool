@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>OpenPool · Card studio</title>
+<link rel="stylesheet" href="/styles.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
+
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h12v13H8zM15 5V3H3v13h2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-13.5-4L4 9M4 4v5h5M4 14a8 8 0 0 0 13.5 4l2.5-3M20 20v-5h-5"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+
+
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.5"/></symbol>
+</defs></svg>
+<header><div class="wrap bar">
+  <div class="brand">OpenPool</div>
+  <h1>Card studio</h1>
+  <span id="mode" role="status">Connecting</span>
+  <a href="#add" class="btn ink" id="list"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span>Set up<span class="long"> OpenPool</span></span></a>
+</div></header>
+<noscript>Enable JavaScript to search the directory and preview cards.</noscript>
+<main class="wrap">
+  <section id="explore" aria-labelledby="explore-title">
+    <div class="row">
+      <h2 id="explore-title">Explore</h2>
+      <button class="icon" id="refresh" title="Refresh directory" aria-label="Refresh directory"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+    </div>
+    <form id="search-form" role="search">
+      <label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="query" type="text" maxlength="220" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Name, @login or GitHub URL" aria-label="Find a repository or contributor by name or @login, or paste a public GitHub repository URL">
+        <kbd>/</kbd>
+      </label>
+      <button type="button" id="clear" class="icon" hidden aria-label="Clear search"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </form>
+    <p id="coverage"></p>
+    <div id="results" aria-label="Directory matches" role="group"></div>
+    <button id="more" hidden class="text"></button>
+    <p id="message" role="status"></p>
+    <button id="check" hidden class="btn tint"><span>Check repository</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    <button id="profile-help" class="text" hidden>Set up a contributor profile</button>
+    <button id="help" class="text" hidden>Paste a repository link <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  </section>
+
+  <section id="studio" class="sheet" aria-label="Card studio">
+    <div class="toolbar">
+      <div id="subject"><h2 id="name" tabindex="-1">Card preview</h2></div>
+      <div class="tools">
+        <fieldset class="switch" id="format"><legend class="sr">File format</legend>
+          <label><input type="radio" name="format" value="svg" checked><span>SVG</span></label>
+          <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+        </fieldset>
+        <button class="btn blue" disabled id="download"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg><span>Download<span class="long"> card</span></span></button>
+      </div>
+    </div>
+    <div id="facts" hidden>
+      <dl id="counts"></dl>
+      <details><summary><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span id="stamp"></span></summary>
+        <p id="definitions"></p>
+      </details>
+    </div>
+    <div class="stage" id="stage" data-layout="compact" aria-busy="true">
+      <div id="frame"></div>
+      <button type="button" id="share" class="text" disabled>Copy preview link</button>
+      <div id="blank"><p id="hint" role="status">Loading the directory…</p>
+        <button class="btn" id="retry" hidden><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Try again</button>
+      </div>
+      <button type="button" id="zoom" class="icon" aria-label="Expand preview" title="Expand preview" disabled><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></button>
+      <span id="size" class="tiny"></span>
+    </div>
+    <input id="manual-link" aria-label="Preview link to copy manually" readonly hidden>
+    <div class="options">
+      <fieldset id="layout"><legend>Layout</legend>
+        <label><input type="radio" name="layout" value="badge"><span>Badge</span></label>
+        <label><input type="radio" name="layout" value="compact" checked><span>Compact</span></label>
+        <label><input type="radio" name="layout" value="wide"><span>Wide</span></label>
+        <label><input type="radio" name="layout" value="poster"><span>Poster</span></label>
+      </fieldset>
+      <fieldset id="theme"><legend>Theme</legend>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label>
+        <label><input type="radio" name="theme" value="midnight"><span>Midnight</span></label>
+        <label><input type="radio" name="theme" value="mono"><span>Mono</span></label>
+      </fieldset>
+    </div>
+    <div class="embed">
+      <div class="row">
+        <fieldset id="snippet"><legend class="sr">Embed code</legend>
+          <label><input type="radio" name="snippet" value="md" checked><span>Markdown</span></label>
+          <label><input type="radio" name="snippet" value="html"><span>HTML</span></label>
+          <label><input type="radio" name="snippet" value="url"><span>Link</span></label>
+        </fieldset>
+        <select id="target" aria-label="Image source"><option value="file">Static file</option><option value="host">Hosted URL</option></select>
+      </div>
+      <div class="code" id="output"><pre id="code" tabindex="0" aria-label="README snippet">Choose a result to get your embed code.</pre>
+        <button class="btn" id="copy" aria-label="Copy snippet" disabled><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> <span>Copy</span></button>
+      </div>
+      <div id="instructions" hidden><p id="use"></p>
+        <button class="text" id="kit" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span id="kit-label">Download README kit</span></button>
+        <button class="text" id="variant" hidden><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span></span></button>
+      </div>
+    </div>
+    <p role="status" id="feedback"></p>
+  </section>
+
+  <section id="add" tabindex="-1" aria-labelledby="add-title">
+    <div class="row"><h2 id="add-title">Set up OpenPool</h2><p>No signup</p></div>
+    <fieldset class="switch" id="setup"><legend class="sr">Choose an opt-in file</legend>
+      <label><input type="radio" name="setup" value="project" checked><span>Project</span></label>
+      <label><input type="radio" name="setup" value="profile" id="profile"><span>Profile</span></label>
+    </fieldset>
+    <p id="add-intro" aria-live="polite"></p>
+    <div class="config">
+      <div class="row"><code>.github/openpool.json</code><button class="text" id="save-zip"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> ZIP</button></div>
+      <div class="row"><code id="minimum" tabindex="0">{"openpool":1}</code><button class="icon" id="copy-config"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+    </div>
+    <p id="credit" hidden>For credit, recheck the opted-in project where your merged PR carries the <code>openpool:accepted</code> label.</p>
+    <div class="row"><button class="text" id="save-config">Raw JSON</button>
+      <button class="text" id="jump"><span>Check project</span> <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </div>
+    <details><summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg> Credit, limits &amp; opt-out</summary>
+      <div id="labels">
+        <p>By default, <code>good first issue</code> and <code>help wanted</code> mark possible tasks. Keep any existing advanced policy.</p>
+        <code id="extended" tabindex="0">{"openpool":1,"enabled":true,"labels":["good first issue","help wanted"]}</code>
+        <button class="text" id="copy-extended"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copy with labels</button>
+        <p>Label merged PRs <code>openpool:accepted</code> for project credit. Remove the label to withdraw credit.</p>
+      </div>
+      <p>Use active public repositories that aren’t forks. Personal cards require the exact profile file in the PR author’s own repository. This leaves that repository unlisted.</p>
+      <p>Public credit checks cover one page of 100 closed matches and up to 16 PRs. Incomplete counts show as unknown. A separate 16-request limit can leave some profiles out.</p>
+      <p>To opt out, delete the profile file or set <code>"enabled":false</code> in the project file. Recheck each contributing project. Credit refreshes on check and expires after one hour.</p>
+      <p>Neither file grants permission to claim work, spend, patch or publish.</p>
+    </details>
+    <p role="status" id="setup-note"></p>
+  </section>
+</main>
+<dialog id="large" aria-label="Expanded card preview"><div class="row"><strong id="zoom-title"></strong><button class="icon" aria-label="Close preview" id="dismiss"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="large-frame"></div></dialog>
+<dialog id="candidates" aria-labelledby="issue-title" aria-describedby="issue-note">
+  <div class="row"><h2 id="issue-title">Candidate issues</h2>
+    <button type="button" class="icon" id="issue-close" aria-label="Close candidate issues" autofocus><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <p id="issue-repo"></p>
+  <p id="issue-note" role="status"></p>
+  <ul id="issue-list" aria-label="Issue numbers"></ul>
+  <button type="button" class="text" id="issue-refresh" hidden>Refresh repository</button>
+  <code id="issue-api" hidden></code>
+</dialog>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>

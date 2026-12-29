@@ -1,0 +1,691 @@
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const show = (id, visible) => { $(id).hidden = !visible };
+  const text = (id, value) => { $(id).textContent = value };
+  const fields = ["available", "claimed", "merged", "contributors", "projects"];
+  const size = { badge: [256,40], compact: [420,156], wide: [720,168], poster: [640,360] };
+  const types = {svg:"image/svg+xml", png:"image/png"};
+  const query = $("query");
+  const placeholder = query.placeholder;
+  const checked = id => $(id).querySelector(":checked").value;
+  const same = (a,b) => a && b && a.kind === b.kind && a.slug.toLowerCase() === b.slug.toLowerCase();
+  const ownOrigin = !location.hostname.includes(".") || /^(localhost|127\..*|0\.0\.0\.0|\[::1\]|.*\.(?:localhost|local))$/i.test(location.hostname) || location.protocol !== "https:";
+  const errors = {
+    invalid_url:"Use a public repository URL such as https://github.com/owner/repo.",
+    not_found:"No public repository found. Check the owner and name.",
+    no_config:"No .github/openpool.json found. The owner can add it on the default branch.",
+    disabled:"This repository has opted out. No card is available.",
+    invalid_config:"The opt-in file is invalid. Ask the owner to check .github/openpool.json.",
+    not_eligible:"This repository isn’t eligible for the public index.",
+    rate_limited:"Too many requests. Please wait a little before trying again.",
+    unavailable:"The directory is unavailable. Try again shortly.",
+    missing:"This entry is no longer listed. Search again or check the repository.",
+    malformed:"The service returned incomplete data. Please try again.",
+    render:"No usable card was returned. Retry or choose another format.",
+    timeout:"That took too long. Please try again."
+  };
+  let mode, rows=[], selected=null, preview=null, expanded=false;
+  let debounce, toastTimer, revision=0, codeVersion=0;
+  const jobs = new Map();
+  function cancel(type) {
+    const previous = jobs.get(type);
+    jobs.delete(type);
+    if (previous) { clearTimeout(previous.timer); previous.abort() }
+  }
+  // A superseded request can never own the UI, including its error handler.
+  function run(type, work, failure) {
+    cancel(type);
+    const task = new AbortController();
+    jobs.set(type, task);
+    const active = () => jobs.get(type) === task;
+    task.timer = setTimeout(() => {
+      if (active()) { cancel(type); failure("timeout") }
+    }, 12000);
+    work(task.signal, active).catch(error => {
+      if (active()) failure(error.message);
+    }).finally(() => {
+      clearTimeout(task.timer);
+      if (active()) jobs.delete(type);
+    });
+  }
+  const options = {credentials:"omit", redirect:"error", cache:"no-store", referrerPolicy:"no-referrer"};
+  async function json(path, signal, body) {
+    const res = await fetch(path, {
+      ...options, signal,
+      ...(body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {})
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (!body && res.status === 404) throw Error("missing");
+      throw Error(typeof data?.error === "string" && Object.hasOwn(errors,data.error)
+        ? data.error : res.status === 429 ? "rate_limited" : "unavailable");
+    }
+    return data;
+  }
+  const login = s => typeof s === "string" && /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(s);
+  function repo(s) {
+    if (typeof s !== "string") return false;
+    const a=s.split("/");
+    return a.length===2 && login(a[0]) && /^[a-z\d._-]{1,100}$/i.test(a[1]) && !/^\.\.?$/.test(a[1]);
+  }
+  function metric(m) {
+    if (!m || Object.keys(m).length!==9 || m.schema!==1 ||
+        !(m.kind==="repo" ? repo(m.slug) && m.projects===null :
+          m.kind==="contributor" && login(m.slug) && [m.available,m.claimed,m.contributors].every(x=>x===null)) ||
+        !fields.every(key=>m[key]===null || (Number.isSafeInteger(m[key]) && m[key]>=0)) ||
+        typeof m.asOf!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(m.asOf) ||
+        !Number.isFinite(Date.parse(m.asOf)) || new Date(m.asOf).toISOString()!==m.asOf.replace("Z",".000Z")) throw Error("malformed");
+    return m;
+  }
+  async function detail(item,signal) {
+    const fresh = metric(await json("/v1/"+(item.kind==="repo"?"repos/":"contributors/")+item.slug, signal));
+    if (!same(fresh,item)) throw Error("malformed");
+    return fresh;
+  }
+  function parse() {
+    const raw=query.value.trim();
+    if (raw.startsWith("@")) {
+      const handle=raw.slice(1);
+      return login(handle) && !handle.includes("--") ? {q:raw,handle} : null;
+    }
+    const full=/^(?:https:\/\/)?github\.com\/([^/]+\/[^/]+)\/?$/i.exec(raw);
+    const value=full ? full[1] : raw;
+    if (repo(value)) return {q:value, candidate:value};
+    // Never forward a pasted host, path, query string or credentials to search.
+    if (full || raw.length>140 || /github\.com\//i.test(raw) ||
+        !/^[a-z\d._-]*(?:\/[a-z\d._-]*)?$/i.test(raw) || raw.startsWith("/") || raw==="." || raw==="..") return null;
+    return {q:value};
+  }
+  function discovery(value) {
+    mode=value;
+    $("mode").dataset.mode=mode;
+    const fake=mode==="fixture", off=mode==="unconfigured";
+    text("mode",fake?"Local samples":off?"Discovery off":"Public index");
+    text("coverage",fake?"Local examples only. No signup or GitHub calls.":off?
+      "Automatic discovery is off. Check a public link directly.":
+      "Public GitHub data. Automatic discovery is partial.");
+    setupHint();
+  }
+  function note(value,bad=false) {
+    $("message").classList.toggle("error",bad);
+    text("message",value);
+  }
+  function glyph(key) {
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    const use=document.createElementNS(svg.namespaceURI,"use");
+    use.setAttribute("href","#i-"+key); svg.setAttribute("class","ico");
+    svg.setAttribute("aria-hidden","true"); svg.append(use);
+    return svg;
+  }
+  const fmt = value => value===null?"Unknown":value.toLocaleString("en-US");
+  function resultRow(item) {
+    const btn=document.createElement("button");
+    const label=document.createElement("span"), sub=document.createElement("small");
+    const project=item.kind==="repo";
+    btn.className="result"; btn.type="button";
+    btn.setAttribute("aria-pressed",String(!!same(item,selected)));
+    btn.setAttribute("aria-label",(project?"Repository ":"Contributor ")+item.slug);
+    label.className="meta"; label.append(item.slug);
+    sub.textContent=(project?"Repo":"Contributor")+" · "+(item.merged===null?"Merges unknown":fmt(item.merged)+" merged");
+    label.append(sub); btn.append(label,glyph("right"));
+    btn.addEventListener("click",()=>pick(item,true));
+    return btn;
+  }
+  function list() {
+    const items=expanded?rows:rows.slice(0,6);
+    $("results").replaceChildren(...items.map(resultRow));
+    $("more").hidden=rows.length<=6;
+    text("more",expanded?"Show fewer":"Show "+(rows.length-6)+" more");
+  }
+  function action() {
+    const term=parse();
+    const trial=mode==="fixture" && term?.q==="" && !rows.some(r=>r.slug==="example/docs");
+    const known=rows.some(item=>item.slug.toLowerCase()===term?.candidate?.toLowerCase());
+    show("check",!!term?.candidate||trial);
+    $("check").querySelector("span").textContent=trial?"Check example/docs":(known?"Recheck ":"Check ")+(term?.candidate||"repository");
+    show("help",!!term?.q && !term.handle && !term.candidate && rows.length===0);
+  }
+  function remove(item) {
+    rows=rows.filter(r=>!same(r,item)); list(); action();
+  }
+  let requested=null;
+  function search(delay=0,keep=null,reveal=false) {
+    requested=keep;
+    clearTimeout(debounce); cancel("directory");
+    $("check").disabled=false;
+    rows=[]; expanded=false; selected=null; list();
+    show("clear",!!query.value);
+    const term=parse();
+    show("profile-help",false); setupHint();
+    note(""); action();
+    if (!term) {
+      if (query.value.trim().startsWith("@")) {
+        note("Use @ followed by a GitHub login, such as @sampledev.",true);
+        blank("Enter a valid contributor handle.");
+        return;
+      }
+      note(errors.invalid_url,true); show("help",true);
+      blank("Enter a name or a public GitHub repository URL.");
+      return;
+    }
+    blank("Searching the directory…",true);
+    debounce=setTimeout(()=>run("directory",async(signal,active)=>{
+      const data=await json("/v1/search"+(term.q?"?q="+encodeURIComponent(term.q):""),signal);
+      if (!active()) return;
+      if (!Array.isArray(data?.items) || typeof data.more!=="boolean" ||
+          !["fixture","limited","unconfigured"].includes(data.discovery)) throw Error("malformed");
+      const items=data.items.map(metric);
+      discovery(data.discovery);
+      rows=term.handle?items.filter(r=>r.kind==="contributor"):items;
+      action();
+      // A bounded directory is for browsing. Only the exact detail GET can
+      // establish whether the linked subject is still listed.
+      if (keep) {
+        expanded=rows.findIndex(r=>same(r,keep))>=6;
+        list(); pick(keep);
+        if (reveal && location.hash.startsWith("#preview/") && document.activeElement===document.body &&
+            $("studio").getBoundingClientRect().top>innerHeight*.4)
+          $("studio").scrollIntoView({block:"start"});
+        return;
+      }
+      if (!rows.length) {
+        show("profile-help",!!term.handle);
+        note(term.handle?"No listed contributors match this handle.":term.candidate?"Not in the index. Check the default branch now.":term.q?
+          "No matches. Try another name or paste a public GitHub URL.":"No listings yet. Paste a public repository URL to check it.");
+        blank("Choose a repository or contributor to preview a card.");
+        return;
+      }
+      if (data.more) note("More matches available. Narrow the search to see them.");
+      const exact=rows.find(r=>r.slug.toLowerCase()===(term.handle||term.q).toLowerCase());
+      const item=exact || (mode==="fixture" && rows.find(r=>r.slug==="example/core")) || rows[0];
+      if (rows.indexOf(item)>=6) expanded=true;
+      list(); pick(item);
+    },err=>{
+      if (!mode) text("mode","Index unavailable");
+      note(errors[err]||errors.unavailable,true);
+      blank("The directory could not load.",false,()=>search(0,keep));
+    }),delay);
+  }
+  function checkRepo() {
+    const term=parse();
+    const value=term?.candidate || (term?.q==="" && mode==="fixture"?"example/docs":null);
+    if (!value || $("check").disabled) return;
+    clearTimeout(debounce); cancel("directory"); selected=requested=null;
+    blank("Checking the default branch…",true);
+    rows=rows.filter(r=>r.slug.toLowerCase()!==value.toLowerCase()); list();
+    $("check").disabled=true;
+    note(mode==="fixture"?"Checking the sample directory…":"Checking the public opt-in file…");
+    run("directory",async(signal,active)=>{
+      if (!mode) {
+        const index=await json("/v1/search",signal);
+        if (!active()) return;
+        if (!["fixture","limited","unconfigured"].includes(index?.discovery)) throw Error("malformed");
+        discovery(index.discovery);
+      }
+      const item=metric(await json("/v1/check",signal,{url:"https://github.com/"+value}));
+      if (!active()) return;
+      if (item.kind!=="repo"||item.slug.toLowerCase()!==value.toLowerCase()) throw Error("malformed");
+      $("check").disabled=false;
+      rows.unshift(item); list(); action();
+      note(mode==="fixture"?"Found in the local sample. No GitHub changes.":"Listed in OpenPool. No GitHub changes.");
+      pick(item,true);
+    },err=>{
+      $("check").disabled=false;
+      const unsupported=mode==="fixture" && !/^example\/(core|tools|web|docs|missing|disabled|broken)$/i.test(value);
+      note(unsupported?"This is a local sample. Try example/docs or choose a listed example.":errors[err]||errors.unavailable,true);
+      blank("No card available for this repository.");
+    });
+  }
+
+  const dims = layout => size[layout].join(" × ");
+  function cardURL(v) {
+    return "/openpool/"+v.item.kind+"/"+v.item.slug+"."+v.format+"?layout="+v.layout+"&theme="+v.theme;
+  }
+  const fileName = v => ["openpool",v.item.slug.replace("/","-"),v.layout,v.theme].join("-")+"."+v.format;
+  const alt = m => "OpenPool "+(m.kind==="repo"?"repository":"contributor")+" stats for "+m.slug;
+  const metrics = m => m.kind==="repo"?fields.slice(0,4):["merged","projects"];
+  const issues=$("candidates");
+  let issueTimer;
+  function clearIssues() {
+    cancel("issues"); clearTimeout(issueTimer);
+    $("issue-list").replaceChildren();
+    text("issue-api",""); show("issue-api",false); show("issue-refresh",false);
+    text("issue-note",""); text("issue-repo","");
+  }
+  function dismissIssues() { clearIssues(); issues.close() }
+  issues.oncancel=clearIssues;
+  issues.onclose=()=>{ if (!issues.open) clearIssues() };
+  $("issue-close").onclick=dismissIssues;
+  $("issue-refresh").onclick=()=>{ dismissIssues(); render(); $("name").focus() };
+  window.addEventListener("pagehide",dismissIssues);
+  document.addEventListener("visibilitychange",()=>{ if (document.hidden) dismissIssues() });
+
+  function inspectIssues(item) {
+    const path="/v1/repos/"+item.slug+"/candidates", start=performance.now(), wall=Date.now();
+    const current=revision;
+    clearIssues();
+    text("issue-repo",item.slug);
+    text("issue-note","Checking the current list…");
+    issues.showModal();
+    function unavailable() {
+      $("issue-list").replaceChildren(); show("issue-api",false);
+      text("issue-note","This list may have changed. Refresh the repository to check again.");
+      show("issue-refresh",true);
+    }
+    run("issues",async(signal,active)=>{
+      const data=await json(path,signal);
+      if (!active() || !issues.open || current!==revision || !same(item,selected)) return;
+      const numbers=data?.issues, life=data?.validFor;
+      if (data?.schema!==1 || Object.keys(data).length!==7 || data.slug!==item.slug ||
+          data.asOf!==item.asOf || data.claimed!==item.claimed || data.discovery!==mode ||
+          !Number.isInteger(life) || life<1 || life>(data.claimed===null?3600:120) ||
+          !Array.isArray(numbers) || numbers.length!==item.available || numbers.length>200 ||
+          numbers.some((n,i)=>!Number.isSafeInteger(n) || n<1 || (i && numbers[i-1]>=n))) return unavailable();
+      // The registry clock has whole-second precision. Include transit and sleep.
+      const left=()=>(life-1)*1000-Math.max(performance.now()-start,Date.now()-wall);
+      if (left()<=0) return unavailable();
+      const sample=mode==="fixture" || item.slug.toLowerCase().startsWith("example/");
+      text("issue-note",(sample?"Local sample. Links disabled. ":"View issues on GitHub. ")+
+        (data.claimed===null?"Holds are unknown. ":"Known holds excluded. ")+
+        "Confirm with the maintainer before starting.");
+      for (const n of numbers) {
+        const li=document.createElement("li"), entry=document.createElement(sample?"span":"a");
+        entry.textContent="#"+n;
+        if (!sample) {
+          entry.href="https://github.com/"+item.slug+"/issues/"+n;
+          entry.target="_blank"; entry.rel="noopener noreferrer";
+          entry.setAttribute("aria-label","Issue "+n+" on GitHub, opens in a new tab");
+          entry.onclick=event=>{if (left()<=0) { event.preventDefault(); unavailable() }};
+        }
+        li.append(entry); $("issue-list").append(li);
+      }
+      text("issue-api","GET "+path); show("issue-api",true);
+      issueTimer=setTimeout(unavailable,left());
+    },err=>{
+      if (!issues.open || current!==revision) return;
+      if (err==="missing") { lost(item); $("name").focus() }
+      else unavailable();
+    });
+  }
+
+  function facts(item) {
+    const labels={available:"Candidates",claimed:"Claimed",merged:"Merged PRs",contributors:"Contributors",projects:"Projects"};
+    const counts=$("counts");
+    counts.replaceChildren();
+    for(const key of metrics(item)) {
+      const group=document.createElement("div"), term=document.createElement("dt"), result=document.createElement("dd");
+      term.textContent=labels[key]; result.textContent=fmt(item[key]);
+      if (key==="available" && item.available>0) {
+        const button=document.createElement("button");
+        button.type="button"; button.textContent=labels[key];
+        button.setAttribute("aria-label","View "+item.available+" candidate issues for "+item.slug);
+        button.setAttribute("aria-haspopup","dialog");
+        button.onclick=()=>inspectIssues(item);
+        group.className="inspect"; term.replaceChildren(button);
+      }
+      group.append(term,result); counts.append(group);
+    }
+    const date=new Date(item.asOf).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+    text("stamp",(mode==="fixture"?"Sample data":"Metrics")+" · "+date+" · "+item.asOf.slice(11,16)+" UTC");
+    text("definitions",(item.kind==="repo"?
+      "Candidates are open, unassigned issues with matching labels, excluding pull requests and known holds. Claimed counts known holds. Other holds may exist. Listing grants no permission to work. Merged PRs are verified OpenPool contributions. Contributors are their distinct authors.":
+      "Merged PRs are verified OpenPool contributions. Projects counts distinct opted-in public repositories with those contributions.")+
+      " Unknown means unverified or incomplete.");
+    show("facts",true);
+  }
+  function hideToast() { clearTimeout(toastTimer); show("toast",false) }
+  function toast(value) {
+    hideToast(); text("toast",value); show("toast",true);
+    toastTimer=setTimeout(hideToast,2500);
+  }
+  function blank(message,busy=false,retry=null) {
+    dismissIssues();
+    cancel("art"); cancel("file"); resetKit();
+    revision++; codeVersion++;
+    preview=null; hideToast();
+    $("large").close(); $("large-frame").replaceChildren();
+    $("frame").replaceChildren();
+    text("hint",message); text("size","");
+    $("stage").setAttribute("aria-busy",String(busy));
+    show("blank",true); show("retry",!!retry); $("retry").onclick=retry;
+    ["copy","download","zoom","variant"].forEach(id=>$(id).disabled=true);
+    $("share").disabled=true;
+    $("manual-link").value=""; show("manual-link",false);
+    text("name",selected?.schema===1?selected.slug:"Card preview");
+    text("feedback",""); show("facts",false); $("counts").replaceChildren();
+    show("instructions",false); text("code",busy?"Waiting for preview…":"Choose a result to get your embed code.");
+  }
+  function pick(item,focus=false) {
+    if (jobs.has("directory") && focus && $("check").disabled) return;
+    if (focus) requested=null;
+    selected=item;
+    for (const [i,row] of Array.from($("results").children).entries())
+      row.setAttribute("aria-pressed",String(!!same(rows[i],item)));
+    render();
+    if (focus && $("studio").getBoundingClientRect().top>innerHeight*.5) {
+      $("studio").scrollIntoView({block:"start"}); $("name").focus({preventScroll:true});
+    }
+  }
+  function loadImage(v,signal) {
+    return new Promise((resolve,reject)=>{
+      const img=new Image();
+      [img.width,img.height]=size[v.layout];
+      img.alt=alt(v.item)+". "+metrics(v.item).map(k=>(k==="available"?"candidates":k)+" "+fmt(v.item[k])).join(", ")+".";
+      img.referrerPolicy="no-referrer";
+      img.onload=()=>resolve(img);
+      img.onerror=()=>reject(Error("render"));
+      signal.addEventListener("abort",()=>{img.removeAttribute("src");reject(Error("aborted"))},{once:true});
+      img.src=cardURL(v);
+    });
+  }
+  function lost(item) {
+    requested=item;
+    selected=null; remove(item);
+    note(errors.missing,true);
+    blank(errors.missing,false,()=>search(0,item));
+  }
+  function render(notice) {
+    const layout=checked("layout"), theme=checked("theme"), format=checked("format");
+    $("stage").dataset.layout=layout;
+    if (!selected) return;
+    const subject=selected;
+    blank("Loading card…",true);
+    run("art",async(signal,active)=>{
+      const item=await detail(subject,signal);
+      if (!active()) return;
+      facts(item);
+      const v={item,layout,theme,format};
+      let img;
+      try { img=await loadImage(v,signal) }
+      catch(error) {
+        // An img error hides HTTP status. Recheck once to distinguish withdrawal.
+        if (active()) await detail(item,signal);
+        throw error;
+      }
+      if (!active()) return;
+      preview=v; selected=item;
+      text("name",item.slug);
+      text("share",ownOrigin || mode==="fixture"?"Copy local preview link":"Copy preview link");
+      $("share").disabled=false;
+      const i=rows.findIndex(r=>same(r,item));
+      if (i!==-1) {
+        rows[i]=item;
+        const row=$("results").children[i];
+        if (row) row.querySelector("small").textContent=resultRow(item).querySelector("small").textContent;
+      }
+      $("frame").replaceChildren(img); show("blank",false);
+      $("stage").setAttribute("aria-busy","false");
+      text("size",dims(layout)+" px");
+      ["download","zoom","variant"].forEach(id=>$(id).disabled=false);
+      snippet();
+      if (typeof notice==="string") text("feedback",notice);
+    },err=>{
+      if (err==="missing") return lost(subject);
+      blank(errors[err]||errors.unavailable,false,render);
+    });
+  }
+  const alternate = v => ({...v,theme:["dark","midnight"].includes(v.theme)?"light":"dark"});
+  function snippet() {
+    codeVersion++;
+    text("feedback",""); hideToast();
+    const kind=checked("snippet"), v=preview;
+    const linked=kind==="url" || $("target").value==="host";
+    show("target",kind!=="url");
+    if (!v) return;
+    const source=x=>linked?location.origin+cardURL(x):"./"+fileName(x);
+    const html=x=>source(x).replaceAll("&","&amp;");
+    const other=alternate(v);
+    const desc=alt(v.item);
+    const output=kind==="md"?"!["+desc+"]("+source(v)+")":kind==="url"?source(v):[
+      "<picture>",
+      '  <source media="(prefers-color-scheme: '+other.theme+')" srcset="'+html(other)+'">',
+      '  <img src="'+html(v)+'" alt="'+desc+'" width="'+size[v.layout][0]+'" style="max-width:100%;height:auto">',
+      "</picture>"
+    ].join("\n");
+    text("code",output);
+    $("copy").disabled=false;
+    const local=ownOrigin || mode==="fixture" || !mode;
+    const pair=kind==="html" && !linked;
+    let help=pair?"Save both theme files beside README.md. Use Download card above for "+v.theme+".":
+      "Download the "+v.format.toUpperCase()+" and put it beside README.md.";
+    if (linked) help=local?
+      "Local preview only. This link won’t work in a public README until hosted. Choose Markdown or HTML with Static file.":
+      "Uses this server’s card URL. The image depends on continued public listing.";
+    text("use",help); $("use").classList.toggle("warn",linked && local);
+    resetKit(); show("kit",!linked);
+    show("instructions",true); show("variant",pair);
+    $("variant").querySelector("span").textContent="Download "+other.theme+" "+v.format.toUpperCase();
+  }
+  function resetKit() {
+    cancel("kit");
+    kitBusy(false);
+  }
+  function kitBusy(busy) {
+    $("kit").setAttribute("aria-busy",String(busy));
+    $("kit").setAttribute("aria-disabled",String(busy));
+    text("kit-label",busy?"Preparing ZIP…":"Download README kit");
+  }
+  function downloadKit() {
+    const v=preview;
+    if (!v || jobs.has("kit")) return;
+    kitBusy(true);
+    text("feedback","Preparing your README and theme images…");
+    run("kit",async(signal,active)=>{
+      const canonical=JSON.stringify(v.item,Object.keys(v.item).sort());
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical));
+      if (!active()) return;
+      const stamp=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+      const url=cardURL(v).replace("?layout=",".zip?layout=");
+      const res=await fetch(url,{...options,signal,headers:{"X-OpenPool-Snapshot":stamp}});
+      if (res.status===404) throw Error("missing");
+      if (res.status===409) throw Error("changed");
+      if (!res.ok || res.headers.get("content-type")!=="application/zip") throw Error("render");
+      const blob=await res.blob();
+      if (!active() || v!==preview) return;
+      if (!blob.size) throw Error("render");
+      saveFile(blob,fileName(v)+".zip");
+      kitBusy(false);
+      text("feedback","Unzip the kit. Put its image folder beside your README and copy a snippet from OpenPool.md.");
+    },err=>{
+      kitBusy(false);
+      if (err==="missing") return lost(v.item);
+      if (err==="changed") return render("Data changed. Check the new preview before downloading.");
+      text("feedback",errors[err]||"Could not prepare the kit. Try again.");
+    });
+  }
+  function saveFile(blob,name) {
+    const href=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=href; a.download=name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(href),30000);
+  }
+  function download(secondary=false) {
+    if (!preview) return;
+    const v=secondary?alternate(preview):preview;
+    const enable=()=>{ $("download").disabled=false; $("variant").disabled=false };
+    $("download").disabled=true; $("variant").disabled=true;
+    text("feedback","Preparing "+v.format.toUpperCase()+"…");
+    run("file",async(signal,active)=>{
+      const data=await detail(v.item,signal);
+      if (!active()) return;
+      if (fields.some(k=>data[k]!==v.item[k])) {
+        render("Metrics changed. Review the new card before downloading.");
+        return;
+      }
+      const res=await fetch(cardURL(v),{...options,signal});
+      if (res.status===404) throw Error("missing");
+      if (!res.ok || res.headers.get("content-type")?.split(";")[0].trim()!==types[v.format]) throw Error("render");
+      const blob=await res.blob();
+      if (!blob.size) throw Error("render");
+      if (!active()) return;
+      saveFile(blob,fileName(v)); enable(); text("feedback",""); toast("Download started · "+fileName(v));
+    },err=>{
+      if (err==="missing") return lost(v.item);
+      enable(); text("feedback",errors[err]||"Download failed. Please retry.");
+    });
+  }
+  async function copy(id,msg) {
+    const version=codeVersion, el=$(id), content=el.textContent;
+    const status=id==="code"?"feedback":"setup-note";
+    text(status,"");
+    try {
+      await navigator.clipboard.writeText(content);
+      if (id!=="code" || version===codeVersion) toast(msg);
+    } catch {
+      if (id==="code" ? version!==codeVersion : content!==el.textContent || !el.getClientRects().length) return;
+      el.focus();
+      const range=document.createRange(); range.selectNodeContents(el);
+      const selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      text(status,"Clipboard unavailable. Copy the selected text manually.");
+    }
+  }
+  function pasteLink() {
+    query.value=""; search(); query.placeholder="https://github.com/owner/repo";
+    $("explore").scrollIntoView({block:"start"}); query.focus({preventScroll:true});
+  }
+  query.addEventListener("input",()=>search(220));
+  $("search-form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const term=parse();
+    if (term?.candidate && !$("check").hidden && !rows.some(r=>r.slug.toLowerCase()===term.candidate.toLowerCase())) checkRepo();
+    else if (rows.length) pick(rows[0],true);
+    else search();
+  });
+  $("refresh").onclick=()=>search(0,requested || selected);
+  $("clear").onclick=()=>{query.value=""; query.placeholder=placeholder; search();query.focus()};
+  $("more").onclick=()=>{expanded=!expanded; list()};
+  $("check").onclick=checkRepo;
+  $("help").onclick=pasteLink;
+  $("jump").onclick=()=>{
+    pasteLink();
+    if ($("profile").checked) query.placeholder="PR project (owner/repo)";
+  };
+  document.addEventListener("keydown",e=>{
+    if(e.key==="/" && !e.altKey && !e.ctrlKey && !e.metaKey && !$("large").open && document.activeElement!==query) {
+      e.preventDefault(); query.focus(); query.select();
+    } else if(e.key==="Escape" && document.activeElement===query && query.value) $("clear").click();
+  });
+  function setupHint() {
+    const profile=$("profile").checked, handle=parse()?.handle;
+    const where=profile?(handle?handle+"/"+handle:"login/login")+" repo":"project";
+    const hint=profile && !handle?" Replace login with your GitHub username.":"";
+    text("add-intro","Unzip at the root of your public "+where+"."+hint+" Commit on the default branch.");
+    $("jump").querySelector("span").textContent=(profile?"Recheck":"Check")+(mode==="fixture"?" sample project":" project");
+  }
+  function setup() {
+    const role=checked("setup"), profile=role==="profile";
+    if (profile) $("minimum").replaceChildren('{"openpool":1,',document.createElement("wbr"),'"profile":true}');
+    else text("minimum",'{"openpool":1}');
+    show("credit",profile); show("labels",!profile);
+    text("setup-note","");
+    for (const [id,label] of [
+      ["save-zip","Download "+role+" ZIP with .github/openpool.json"],
+      ["save-config","Raw JSON · Download "+role+" openpool.json"],
+      ["copy-config","Copy "+role+" config"]
+    ]) {
+      $(id).title=label;
+      $(id).setAttribute("aria-label",label);
+    }
+    setupHint();
+  }
+  $("setup").onchange=setup;
+  $("profile-help").onclick=()=>{
+    $("profile").checked=true;
+    setup();
+    $("profile").focus({preventScroll:true});
+    $("add").scrollIntoView({block:"start"});
+  };
+  setup();
+
+  // One stored ASCII path, fixed DOS epoch. No manifest, directories or user data.
+  function configZip(config) {
+    const utf8=new TextEncoder(), path=utf8.encode(".github/openpool.json"), data=utf8.encode(config);
+    let crc=-1;
+    for (const b of data) {
+      crc^=b;
+      for(let i=0;i<8;i++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    const central=30+path.length+data.length, end=central+46+path.length;
+    const bytes=new Uint8Array(end+22), view=new DataView(bytes.buffer);
+    const u16=(at,n)=>view.setUint16(at,n,true), u32=(at,n)=>view.setUint32(at,n,true);
+    u32(0,0x04034b50); u32(central,0x02014b50); u16(central+4,20);
+    for(const h of [4,central+6]) { // Shared fields starting at version needed
+      u16(h,20); u16(h+8,0x21); u32(h+10,~crc);
+      u32(h+14,data.length); u32(h+18,data.length); u16(h+22,path.length);
+    }
+    bytes.set(path,30); bytes.set(data,30+path.length); bytes.set(path,central+46);
+    u32(end,0x06054b50); u16(end+8,1); u16(end+10,1);
+    u32(end+12,end-central); u32(end+16,central);
+    return new Blob([bytes],{type:"application/zip"});
+  }
+  $("save-zip").onclick=()=>{
+    saveFile(configZip($("minimum").textContent),"openpool-"+checked("setup")+".zip");
+    toast("Unzip at the repository root. Check existing files before committing.");
+  };
+  $("copy-config").onclick=()=>copy("minimum",checked("setup")==="profile"?"Profile config copied":"Project config copied");
+  $("copy-extended").onclick=()=>copy("extended","Config with labels copied");
+  $("save-config").onclick=()=>{
+    saveFile(new Blob([$("minimum").textContent],{type:"application/json"}),"openpool.json");
+    toast("Place openpool.json in .github/ on the default branch.");
+  };
+  for(const id of ["format","layout","theme"]) $(id).onchange=render;
+  for(const id of ["snippet","target"]) $(id).onchange=snippet;
+  $("download").onclick=()=>download();
+  $("variant").onclick=()=>download(true);
+  $("kit").onclick=downloadKit;
+  $("copy").onclick=()=>{ if (preview) copy("code","Copied "+({md:"Markdown",html:"HTML",url:"link"})[checked("snippet")]) };
+  $("zoom").onclick=()=>{
+    if (!preview) return;
+    text("zoom-title",preview.item.slug+" · "+dims(preview.layout));
+    $("large-frame").replaceChildren($("frame").firstElementChild.cloneNode());
+    $("large").showModal();
+  };
+  $("dismiss").onclick=()=>$("large").close();
+  $("large").onclose=()=>$("large-frame").replaceChildren();
+  $("share").onclick=async()=>{
+    const v=preview;
+    if (!v) return;
+    const fragment=["#preview",v.item.kind,v.item.slug,v.layout,v.theme,v.format].join("/");
+    const link=location.origin+"/"+fragment;
+    try {
+      await navigator.clipboard.writeText(link);
+      if (preview!==v) return;
+      show("manual-link",false);
+      toast(ownOrigin || mode==="fixture"?"Local preview link copied · Open on this server":"Preview link copied");
+    } catch {
+      if (preview!==v) return;
+      const field=$("manual-link");
+      field.value=link; field.hidden=false; field.focus(); field.select();
+      toast("Clipboard unavailable. Copy the selected preview link.");
+    }
+  };
+  function navigate(initial=false) {
+    const hash=location.hash;
+    if (hash==="#add" && !initial) return;
+    query.value=""; query.placeholder=placeholder;
+    if (!hash || hash==="#add") return search();
+    const parts=hash.length<=190?hash.split("/"):[];
+    const [format,theme,layout]=parts.splice(-3).reverse();
+    const [prefix,kind,...path]=parts, slug=path.join("/");
+    if (prefix!=="#preview" || !(kind==="repo"?repo(slug):kind==="contributor" && login(slug)) ||
+        path[0].includes("--") || slug.toLowerCase().endsWith(".git") || !Object.hasOwn(size,layout) ||
+        !["light","dark","midnight","mono"].includes(theme) || !Object.hasOwn(types,format)) {
+      clearTimeout(debounce); cancel("directory");
+      requested=selected=null; rows=[]; list();
+      $("check").disabled=false;
+      for (const id of ["clear","profile-help","check","help"]) show(id,false);
+      setupHint(); note("Invalid preview link. Search for a project or contributor.",true);
+      blank("This preview link is invalid.");
+      if (!mode) text("mode","Invalid link");
+      return;
+    }
+    for (const [id,value] of Object.entries({layout,theme,format}))
+      $(id).querySelector('input[value="'+value+'"]').checked=true;
+    search(0,{kind,slug},true);
+  }
+  window.addEventListener("hashchange",()=>navigate());
+  window.addEventListener("pageshow",e=>{ if (e.persisted && location.hash.startsWith("#preview/")) navigate() });
+  navigate(true);
+})();

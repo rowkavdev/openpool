@@ -1,0 +1,20 @@
+{
+  "run_id": "example-3",
+  "source": "openai-responses",
+  "ended_at": "2026-01-03T10:00:00Z",
+  "issue": "example/core#7",
+  "model": "example-a",
+  "effort": "medium",
+  "usage": {
+    "input_tokens": 800,
+    "input_tokens_details": {
+      "cached_tokens": 300,
+      "cache_write_tokens": 0
+    },
+    "output_tokens": 100,
+    "output_tokens_details": {
+      "reasoning_tokens": 60
+    },
+    "total_tokens": 900
+  }
+}

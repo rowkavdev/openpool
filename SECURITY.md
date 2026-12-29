@@ -1,0 +1,21 @@
+# Security model
+
+OpenPool helps you decide what to review. It cannot authorise a job. Treat every public repository, issue, label, image and model reply as untrusted data.
+
+## What runs
+
+The Python selector reads structured values and returns a suggestion or a hold. The ledger reads selected usage counters and a caller-chosen local SQLite file. Neither module launches programs, connects to GitHub, calls a model or inspects a checkout. Neither requires an SSH agent, token or shell.
+
+The optional studio serves the loopback interface. It launches a fixed local Node renderer without a shell for card generation. The renderer receives validated fields. `--open` can launch your browser. Public mode contacts GitHub and may use optional operator credentials. Install dependencies from a trusted checkout. Keep the local server private and do not forward its port.
+
+## What the host must do
+
+- Keep approvals, budget, clock, snapshot, file paths and credentials under host control. Never pass a complete agent-generated request to the selector. Pass only a returned issue ID through the second check.
+- Keep the ledger outside target repositories and sync folders. Protect its directory with local permissions. It is unencrypted. Never send receipts or private estimates to public endpoints.
+- Treat stale, missing or contradictory evidence as a reason to stop. Re-read maintainer instructions, open work and scope before acting. Even a fresh suggestion may miss edits, transfers or simultaneous work.
+- Use a separate review and authorisation process for any subsequent edits, execution or submission. Keep untrusted issue descriptions out of scripts, workflows and command strings. See [GitHub's guidance on script injection](https://docs.github.com/en/actions/concepts/security/script-injections).
+- Treat token totals as local observations. There is no account enforcement, lock on the provider budget or cross-machine reservation.
+
+## Reporting
+
+If private vulnerability reporting is available on GitHub, use it. Otherwise ask for a private contact through a minimal issue without technical details. Never include credentials, machine paths, personal usage records or an exploit in a public report.

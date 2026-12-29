@@ -1,0 +1,15 @@
+{
+  "run_id": "example-1",
+  "source": "codex-cli",
+  "ended_at": "2026-01-01T10:00:00Z",
+  "issue": "example/core#7",
+  "model": "example-a",
+  "effort": "high",
+  "usage": {
+    "input_tokens": 1000,
+    "cached_input_tokens": 750,
+    "cache_write_input_tokens": 10,
+    "output_tokens": 200,
+    "reasoning_output_tokens": 100
+  }
+}

@@ -1,0 +1,130 @@
+[
+  {
+    "version": 2,
+    "enabled": true,
+    "repository": "example/docs",
+    "lease_minutes": 12,
+    "authority": "delegated-users",
+    "approver_ids": [
+      "U_fixture_docs"
+    ],
+    "approved_after": "2026-12-29T08:15:00Z",
+    "exclude_issues": [
+      77
+    ],
+    "exclude_labels": [
+      "openpool:blocked",
+      "security",
+      "wontfix"
+    ],
+    "categories": {
+      "guide": {
+        "label_id": "LA_docs_guide",
+        "paths": [
+          "docs/guide.md"
+        ],
+        "max_changed_lines": 20,
+        "ranking": {
+          "need": 5,
+          "impact": 3,
+          "size": "small"
+        },
+        "criteria": [
+          "Correct one broken local link in the guide.",
+          "Preserve the heading and verify the target exists."
+        ]
+      },
+      "examples": {
+        "label_id": "LA_docs_examples",
+        "paths": [
+          "docs/examples.md"
+        ],
+        "max_changed_lines": 45,
+        "ranking": {
+          "need": 2,
+          "impact": 4,
+          "size": "medium"
+        },
+        "criteria": [
+          "Add one example using an existing public function.",
+          "Keep the example self-contained."
+        ]
+      }
+    }
+  },
+  {
+    "version": 2,
+    "enabled": true,
+    "repository": "example/core",
+    "lease_minutes": 12,
+    "authority": "delegated-users",
+    "approver_ids": [
+      "U_fixture_core"
+    ],
+    "approved_after": "2026-12-29T08:15:00Z",
+    "exclude_issues": [
+      77
+    ],
+    "exclude_labels": [
+      "openpool:blocked",
+      "security",
+      "wontfix"
+    ],
+    "categories": {
+      "regression": {
+        "label_id": "LA_core_regression",
+        "paths": [
+          "tests/calendar.py",
+          "tests/cases.json"
+        ],
+        "max_changed_lines": 120,
+        "ranking": {
+          "need": 3,
+          "impact": 4,
+          "size": "large"
+        },
+        "criteria": [
+          "Add a failing case for the reported calendar boundary.",
+          "Cover the adjacent day without new dependencies."
+        ]
+      }
+    }
+  },
+  {
+    "version": 1,
+    "enabled": true,
+    "repository": "example/docs",
+    "label": "openpool:ready",
+    "lease_minutes": 15,
+    "issues": {
+      "8": {
+        "recipe": "manual-v1",
+        "criteria": [
+          "Reach every station using the keyboard.",
+          "Keep focus visible after closing a station."
+        ],
+        "ranking": {
+          "need": 5,
+          "size": "medium",
+          "impact": 2
+        }
+      }
+    }
+  },
+  {
+    "version": 1,
+    "enabled": true,
+    "repository": "example/ledger",
+    "label": "openpool:ready",
+    "lease_minutes": 15,
+    "issues": {
+      "42": {
+        "recipe": "readme-anchor-v1",
+        "link_text": "Export CSV",
+        "document": "docs/export.md",
+        "old_anchor": "csv-files",
+        "heading": "Export as CSV"
+      }
+    }
+  }
+]

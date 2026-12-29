@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "reviewedAt": 1798541400,
+  "expiresAt": 1798545600,
+  "trusted": [
+    "example/core",
+    "example/tools"
+  ],
+  "scopes": [
+    "docs",
+    "tests",
+    "code"
+  ],
+  "efforts": [
+    "small",
+    "medium",
+    "large"
+  ],
+  "issues": [
+    {
+      "id": "example/core#3",
+      "scope": "docs",
+      "effort": "medium",
+      "cost": 2000,
+      "need": 2,
+      "impact": 2,
+      "optIn": true
+    },
+    {
+      "id": "example/core#4",
+      "scope": "tests",
+      "effort": "medium",
+      "cost": 2000,
+      "need": 5,
+      "impact": 3,
+      "optIn": true
+    },
+    {
+      "id": "example/core#5",
+      "scope": "docs",
+      "effort": "small",
+      "cost": 1000,
+      "need": 1,
+      "impact": 1,
+      "optIn": true
+    },
+    {
+      "id": "example/core#6",
+      "scope": "code",
+      "effort": "medium",
+      "cost": 3000,
+      "need": 3,
+      "impact": 5,
+      "optIn": true
+    },
+    {
+      "id": "example/tools#2",
+      "scope": "tests",
+      "effort": "large",
+      "cost": 4000,
+      "need": 4,
+      "impact": 4,
+      "optIn": true
+    }
+  ]
+}

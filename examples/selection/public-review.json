@@ -1,0 +1,65 @@
+{
+  "approvals": {
+    "schema": 1,
+    "fixture": false,
+    "reviewedAt": 1798541400,
+    "expiresAt": 1798545600,
+    "trusted": [
+      "example/core"
+    ],
+    "scopes": [
+      "docs",
+      "tests",
+      "code"
+    ],
+    "efforts": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "issues": [
+      {
+        "id": "example/core#4",
+        "scope": "tests",
+        "effort": "medium",
+        "cost": 2000,
+        "need": 5,
+        "impact": 3,
+        "optIn": true
+      }
+    ],
+    "allowUnknownHolds": true
+  },
+  "observations": [
+    {
+      "requestedAt": 1798542000,
+      "candidates": {
+        "schema": 1,
+        "slug": "example/core",
+        "discovery": "unconfigured",
+        "asOf": "2026-12-29T11:00:00Z",
+        "claimed": null,
+        "validFor": 3600,
+        "issues": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      }
+    }
+  ],
+  "budget": {
+    "allowed": true,
+    "remaining": 4000,
+    "checkedAt": 1798542000,
+    "expiresAt": 1798542120
+  },
+  "now": 1798542000,
+  "mode": "manual",
+  "choice": "example/core#4"
+}
