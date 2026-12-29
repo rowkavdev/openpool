@@ -2,6 +2,8 @@
 
 Use `python -B start.py --help` for the full list. This is a single-user loopback server. Keep it on the machine where you run it. The default data directory is `~/.openpool`. Use `--data` to choose a trusted private directory outside the checkout. The default port is chosen at startup. `--open` asks your operating system to open the local page.
 
+For an anonymous public preview without a persistent directory, use the [quick launcher](quick.md). To host only the public pages, [build the website](hosting.md). You can offer direct repository checks or add a [small directory](catalog.md). Never publish the studio itself.
+
 ## Find projects
 
 - With no flags, work with offline samples. The self-test `--check` uses temporary data and exits.
@@ -55,6 +57,14 @@ Both methods sample up to 30 repositories ordered by recent push. Each probes up
 Open a public project in **Explore**. **List an issue** expands automatically at zero candidates. For a recognized default file it shows the exact labels. For a customized file, use **View config** to inspect the default branch. **Match local file** checks a supported simple configuration in the browser against the Git file identifier in the current listing. Even a line-ending difference can prevent a match. The browser does not upload your file. Follow the actual project policy for advanced rules.
 
 On GitHub, choose an open, unlocked, unassigned issue that you genuinely welcome help with. Add a qualifying label if you have permission. Return to the studio and choose **Recheck project**. A missing count can mean an incomplete check. An unknown claim count means you still need to confirm availability. The studio cannot apply labels or assign anyone.
+
+## Preview issue labels
+
+Open the setup editor and expand **Which issues would qualify?**. **Try a sample** compares your draft with the default labels. Editing an existing file compares against that file, including its enabled state.
+
+For your own project, choose **Use public issues from GitHub**. Enter the public owner and repository. Follow the link on GitHub, save the JSON and choose the file or paste the JSON back in the editor. Check the owner, repository and issue numbers before changing your labels. A single page can contain up to 100 rows, including pull requests. The editor accepts up to 4 MiB and compares labels in your tab.
+
+Use the numbers to check what would change in that sample. The next page could contain different matches. Assignments, claims and the actual issue state can change. The editor cannot publish a change or verify who is working on an issue.
 
 ## Edit an existing file
 

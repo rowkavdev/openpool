@@ -1,21 +1,24 @@
 # OpenPool
 
-Give your coding agent a shortlist of open-source issues before your allowance resets. Choose projects you trust, set a reserve and decide how to pick the next issue.
+Turn spare coding allowance into an open-source contribution. Keep a reserve, compare issues from projects you trust and choose one yourself or ask your coding agent to pick.
 
-**[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** and extract the whole folder. No signup or installation is needed for these two pages.
+**[Download the ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** · [Add your project](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
 
-| Open in your browser | Try it |
+Extract the ZIP and open `website/index.html` in a browser. **No install or signup.** Drag the divider to keep 1,250 of the 4,000 example tokens. Choose **Compare combinations with this reserve** to take the same five issues into the planner.
+
+![OpenPool with a 1,000-token reserve and four of five sample issues within budget](docs/media/home.png)
+
+| I want to… | Start here |
 | --- | --- |
-| `examples/try/index.html` | Pick **Tools first**. Raise **Reserve** to 250 and watch a smaller issue take the lead. [Test an agent reply](examples/try/README.md) before and after another call uses tokens. |
-| `site/index.html` | Make a real [opt-in file](#add-a-project) or try editing a disabled project. Review exactly what would go into your repository. |
+| Plan real work | Choose **Plan a contribution**. Paste up to ten public GitHub issue links, one per line. Add an estimate after each link. The planner works locally without fetching the issues. |
+| Join as a maintainer | Choose **Set up a project** and compare labels. Commit one [small file](#add-a-project) on your default branch. |
+| Find a project | Enter `owner/repo` under **Find a project**. Select **Check file** to verify its public opt-in on GitHub. Try `rowkavdev/openpool`. |
+| Invite contributors | Use **README cards** to download a light and dark invitation with Markdown. For issue counts, contributor cards or different sizes, use the [studio](#try-the-studio). |
+| Connect a coding agent | [Try a reply offline](examples/try/README.md), [choose in a chat](docs/work.md#try-a-coding-chat) or use the optional [MCP integration](integrations/planner_mcp/README.md). |
 
-Both pages work offline. The picker replays fictional reviews. The editor downloads a file you can commit. [Run the studio](#try-the-studio) for public GitHub checks, README cards and your own shortlist.
+OpenPool suggests work for review. It cannot spend or transfer your allowance, run repository commands, claim an issue or submit a pull request. Estimates can be wrong. Recheck the issue and follow the maintainer’s contribution rules.
 
-[Work](docs/work.md) · [Agent setup](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
-
-![OpenPool studio showing a fictional project with six candidate issues, the issue review link and README card controls](docs/media/studio.png)
-
-**Local preview.** You run the directory on your own machine. The planner recommends an issue for review. It cannot start work, transfer account usage, claim issues or open pull requests. There is no shared hosted index.
+[Work](docs/work.md) · [Usage](docs/usage.md) · [Reset limits](docs/work.md#plan-around-a-reset) · [Safety](SECURITY.md)
 
 ## Add a project
 
@@ -31,9 +34,13 @@ OpenPool looks for open, unlocked and unassigned issues labelled `good first iss
 {"openpool":1,"labels":["docs help","agent candidate"]}
 ```
 
+Open **Which issues would qualify? → Try a sample** in the editor. Changing to the dedicated `agent candidate` label adds issue 43 and drops 41 and 42 in that example. You can [test your own labels](docs/directory.md#preview-issue-labels) against one saved page of public issues.
+
 To generate this file, open the offline editor or choose **Explore → Set up OpenPool** in the studio. Keep the defaults or choose up to eight issue labels. Extract the downloaded ZIP into a fresh folder. Review the file before copying it into your repository. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
 
-Paste the repository URL into a public-mode studio to check it straight away. An operator can also enable [limited automatic discovery](docs/directory.md). If the directory shows zero candidates, open [List an issue](docs/directory.md#list-an-issue) to see which labels qualify. A listing invites review. Maintainers still decide which contributions to accept.
+Use **Find a project** on the website to check your public file. A file check does not verify issues. Browsers can block GitHub requests from local files. In that case, use an HTTPS copy of the site or [run the studio](#try-the-studio) in public mode.
+
+For a searchable local directory, paste the repository URL into a public-mode studio. An operator can also enable [limited automatic discovery](docs/directory.md). If the directory shows zero candidates, open [List an issue](docs/directory.md#list-an-issue) to see which labels qualify. A listing invites review. Maintainers still decide which contributions to accept.
 
 Missing the file? **Set up this project** opens a [step-by-step guide](docs/directory.md#add-the-file-on-github). Copy the path and JSON, review the change on GitHub and return to check it.
 
@@ -41,7 +48,28 @@ To withdraw, remove the file or set `"enabled":false`. Directories must observe 
 
 ## Try the studio
 
-Use a trusted checkout, Python 3.11 or newer with SQLite, Node.js 24 and npm. Run from the repository root. The renderer install needs the npm registry or a populated cache.
+For the full local directory, card renderer, usage reports and private agent planner, start in a fresh, trusted source folder. With Python 3.11+ including SQLite and Node.js 24 on PATH, run this command.
+
+```sh
+python -I quick.py
+```
+
+On first use this downloads two pinned renderer packages directly from the npm registry, including a native binary. Later launches verify and reuse them. No npm command is needed. [Offline setup and supported platforms](docs/quick.md).
+
+Open the printed `http://127.0.0.1` address. Select `example/core` to inspect six fictional issues. Choose a project or contributor, switch size and theme, then download SVG or PNG. For a public README, choose **Static file → Download README kit**. Copy the images and example markup into your repository. A card for a verified public listing opens its project or contributor profile on GitHub. Samples have no destination. [Refresh the same paths later](docs/directory.md#refresh-a-readme-kit). A localhost preview link works only on your computer.
+
+![Studio showing a fictional project with six candidate issues and README card controls](docs/media/studio.png)
+
+Press Ctrl+C to stop. The quick launcher uses temporary data by default. For real public repositories, start a separate session.
+
+```sh
+python -I quick.py --public
+```
+
+<details>
+<summary>Prefer npm or already using the studio?</summary>
+
+Use a separate checkout for this method. If npm dependencies are already installed, skip the first command. These commands use the regular studio's persistent data directory. To check public projects add `--public` to the last command.
 
 ```sh
 npm ci --prefix renderer --ignore-scripts --no-audit --no-fund
@@ -49,13 +77,9 @@ python -B start.py --check
 python -B start.py
 ```
 
-Open the printed `http://127.0.0.1` address. Select `example/core` to inspect six fictional issues. Choose a project or contributor, switch size and theme, then download SVG or PNG. For a public README, choose **Static file → Download README kit**. Copy the images and example markup into your repository. A card for a verified public listing opens its project or contributor profile on GitHub. Samples have no destination. [Refresh the same paths later](docs/directory.md#refresh-a-readme-kit). A localhost preview link works only on your computer.
+For operator discovery, data locations and other flags, see [Run a directory](docs/directory.md).
 
-Press Ctrl+C to stop. To check real public repositories, start a separate session.
-
-```sh
-python -B start.py --public
-```
+</details>
 
 Paste `https://github.com/rowkavdev/openpool` into the search box and select **Check**. On an empty directory, **Try rowkavdev/openpool** fills in the address for you. Search by name after it has been added. Open **How projects appear** to see whether discovery is running and check a missing repository by `owner/name`. If you only know the organization or user, try [**Find by owner**](docs/directory.md#look-under-one-owner). A search can cost 25 anonymous GitHub reads. Selecting a result only fills the form. Choose **Check** to verify the project again and list it. Samples and public records are kept separately. [How discovery, credit and refresh work](docs/directory.md).
 

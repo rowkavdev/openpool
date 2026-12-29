@@ -3,6 +3,8 @@
 Use Python 3.11 or later and install the card renderer as described in the [quick start](README.md#try-the-studio). The test suite uses synthetic data. Card tests run the real Node CLI, compare single and batched images, and check both the visible and accessible names. No live GitHub credentials are needed.
 
 ```sh
+python -B -m unittest discover -s tests
+python -B tools/test_build_site.py
 python -B examples/try/test_try.py
 python -I -B -S examples/host/test_calls.py
 python -B start.py --check
@@ -16,7 +18,11 @@ python -I -B -S integrations/codex_meter/test_reading.py
 
 For [the offline picker](examples/try/README.md), regenerate the decision table after changing its fixtures or planner behavior. Use the [adapter environment](integrations/planner_mcp/README.md#offline-check) for the optional MCP and preflight tests.
 
+The repository-level tests use synthetic GitHub responses and inert archives. The real renderer check runs inside the studio. For the public website, use [the static build instructions](docs/hosting.md) and test the extracted source links as well as the generated pages.
+
 ### Optional browser checks
+
+With a recent Playwright Python release supporting WebSocket routing and Google Chrome, run `python -B gateway/check_site.py`. It builds a temporary static export, walks the seven-page experience on disk and under a nested HTTP path, simulates the GitHub responses and checks invitation and policy ZIPs. Run `python -B gateway/check_impact.py` for additional label comparison cases.
 
 With the Python `playwright` package and Google Chrome installed, run `python -B gateway/check_work.py` from the repository root. This starts a temporary sample server on loopback, intercepts the clipboard and blocks off-site requests. It tests local budget combinations, the separate check for a picked issue, a local chat reply, stale and malformed replies, policy download and restoring only one confirmed rating. No model or account is required.
 

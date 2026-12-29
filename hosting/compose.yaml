@@ -1,0 +1,31 @@
+services:
+  web:
+    # Cached nginx:stable-alpine. Review the digest before each release.
+    image: nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    pull_policy: never
+    entrypoint: ["/usr/sbin/nginx"]
+    command: ["-g", "daemon off;"]
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - "/tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777"
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+    ports:
+      - "127.0.0.1:${OPENPOOL_PORT:-48749}:8080"
+    volumes:
+      - type: bind
+        source: ../dist
+        target: /srv/public
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false

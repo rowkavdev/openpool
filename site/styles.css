@@ -123,6 +123,17 @@ kbd{border:1px solid var(--line);padding:0 6px;border-radius:4px}
 #add #label-examples button{color:var(--accent);font-weight:550;gap:2px}
 #add #label-examples button:enabled:hover{text-decoration:underline;text-underline-offset:3px}
 #add #label-credit{margin:4px 0}
+#add #impact{margin-top:6px}
+#add #impact>summary{color:var(--accent)}
+#add #impact[open]{background:#fff;padding:2px 12px 8px;border:1px solid var(--line);border-radius:8px}
+#add #impact .row{gap:6px;flex-wrap:wrap}
+#add #impact :is(.btn,.text,summary){min-height:40px;text-align:left}
+#add #impact-project,#add #impact-paste{display:block;width:100%;min-width:0;padding:8px;font:inherit;font-size:1rem;background:white;border:1px solid #bbbdb7;border-radius:6px}
+#add #impact-paste{flex:1 1 120px;resize:vertical}
+#add #impact-status{margin-top:6px;padding:10px;border-radius:6px;background:#edf1ff;color:#233665;font-weight:560}
+#add #impact-change{font-size:.89rem;white-space:pre-line;max-height:10rem;overflow:auto}
+#add #impact-change:not(:empty){margin:7px 0}
+#add #impact-change a{display:inline-block;color:var(--accent);text-decoration:underline;text-underline-offset:2px;line-height:1.95}
 #add .config{border:1px solid var(--line);border-radius:7px;background:#fff}
 #add .config .row{padding:0 10px;gap:6px;background:#f3f3f0;border-bottom:1px solid var(--line);border-radius:7px 7px 0 0}
 #add #copy-config{min-height:40px;flex:none}
@@ -440,3 +451,6 @@ dialog::backdrop{background:#111312a6}
  #listing-guide :is(.text,.btn,summary){min-height:42px}
  #listing-guide .listing-actions{gap:4px 12px}
 }
+
+#headline,#check-project{overflow-wrap:anywhere}
+.welcome>div{min-width:0}

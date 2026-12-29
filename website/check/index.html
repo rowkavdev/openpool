@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <title>Check a repository · OpenPool</title>
+  <link rel="stylesheet" href="check.css">
+  <script src="check.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to check</a>
+<header>
+  <a class="brand" href="../index.html" aria-label="OpenPool home">
+    <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        <path d="M3 16a13.5 13.5 0 0 0 27 0"/>
+        <path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+      </g>
+      <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+    </svg>OpenPool
+  </a>
+  <nav aria-label="OpenPool">
+    <a href="../../site/index.html">Setup</a>
+    <a href="index.html" aria-current="page">Check</a>
+    <a href="../cards/index.html">Cards</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <h1>Check a repository</h1>
+  <p class="intro">See whether a public project has opted into OpenPool on its default branch.</p>
+  <form id="form" autocomplete="off">
+    <label for="url">GitHub repository URL</label>
+    <div class="line">
+      <input id="url" inputmode="url" placeholder="https://github.com/owner/repo" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="privacy error">
+      <button id="submit" type="submit" disabled>Check file</button>
+    </div>
+    <p id="error" role="alert"></p>
+    <p id="privacy">Checking sends the repository path to GitHub. No sign-in or uploads.</p>
+  </form>
+  <noscript>Enable JavaScript to check a public file. You can also inspect <code>.github/openpool.json</code> on GitHub.</noscript>
+  <p role="status" id="status" aria-atomic="true"></p>
+  <section id="result" aria-labelledby="verdict" hidden>
+    <p id="slug"></p>
+    <h2 id="verdict" tabindex="-1" aria-describedby="reason"></h2>
+    <p id="reason"></p>
+    <div id="next" hidden>
+      <h3>Find a candidate issue</h3>
+      <p>Look for an open, unlocked issue with no assignee. A maintainer can apply any one of these labels.</p>
+      <ul id="labels" aria-label="Matching issue labels"></ul>
+    </div>
+    <div id="actions"></div>
+    <p id="stamp"></p>
+  </section>
+  <aside id="starter">
+    <div><h2>Setting up a project?</h2>
+      <p>Start with <code>.github/openpool.json</code>.</p></div>
+    <a href="../../site/index.html">Create a config <span aria-hidden="true">→</span></a>
+  </aside>
+  <details>
+    <summary>What does this check verify?</summary>
+    <p>Check file makes up to eight anonymous GitHub API requests to verify the repository, default branch and exact file at one commit. GitHub receives your connection details. This page saves no history.</p>
+    <p>Only active, public repositories that are neither forks nor mirrors qualify. The checker understands simple project and profile files up to 64 KiB. It leaves advanced policies unverified.</p>
+    <p>This is a snapshot. It never registers a project, checks individual issues or claims, or grants permission. Recheck after changes.</p>
+  </details>
+</main>
+</body>
+</html>

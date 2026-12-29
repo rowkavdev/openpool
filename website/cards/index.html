@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Invitation cards · OpenPool</title>
+  <link rel="stylesheet" href="cards.css">
+  <script defer src="invitation.js"></script>
+  <script defer src="cards.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to designer</a>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="../index.html" aria-label="OpenPool home">
+        <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+            <path d="M3 16a13.5 13.5 0 0 0 27 0"/><path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+          </g>
+          <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+        </svg>OpenPool
+      </a>
+      <a href="#install">How to add it <span aria-hidden="true">↓</span></a>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <h1>Invite contributors</h1>
+    <p class="lead">Make an OpenPool button for your GitHub README. No tracking or live stats.</p>
+    <p id="load">Open this page with JavaScript enabled and its companion files in the same folder.</p>
+    <div id="designer" hidden>
+      <div class="layout">
+        <div class="project">
+          <label for="repo">Public GitHub repository</label>
+          <input id="repo" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="owner/name" aria-describedby="repoHint repoError">
+          <p class="hint" id="repoHint">Paste a URL or owner/name. No lookup.</p>
+          <p class="error" aria-live="polite" id="repoError"></p>
+        </div>
+        <section class="preview" aria-labelledby="previewTitle">
+          <div class="row"><h2 id="previewTitle">Preview</h2><span id="dimensions"></span></div>
+          <div id="stage">
+            <div id="light" class="paper">
+              <div class="art"></div>
+              <div class="caption"><span>Light</span><div>
+                <button data-asset="svg" aria-label="SVG, download light image">SVG</button>
+                <button data-asset="png" aria-label="PNG 3×, download light image">PNG 3×</button>
+              </div></div>
+            </div>
+            <div id="dark" class="paper">
+              <div class="art"></div>
+              <div class="caption"><span>Dark</span><div>
+                <button data-asset="svg" aria-label="SVG, download dark image">SVG</button>
+                <button data-asset="png" aria-label="PNG 3×, download dark image">PNG 3×</button>
+              </div></div>
+            </div>
+          </div>
+          <p id="empty" hidden>Check the highlighted field to make your invitation.</p>
+        </section>
+        <div class="settings">
+          <fieldset>
+            <legend>Style</legend>
+            <div class="options">
+              <label><input type="radio" name="look" value="solid" checked><span>Solid</span></label>
+              <label><input type="radio" name="look" value="outline"><span>Outline</span></label>
+              <label><input type="radio" name="look" value="project"><span>Project</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Size</legend>
+            <div class="options">
+              <label><input type="radio" name="size" value="standard" checked><span>Standard</span></label>
+              <label><input type="radio" name="size" value="tiny"><span>Tiny</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Theme</legend>
+            <div class="options">
+              <label><input type="radio" name="theme" value="auto" checked><span>Auto</span></label>
+              <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+              <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+            </div>
+          </fieldset>
+          <div class="destination">
+            <label class="check"><input type="checkbox" id="hosted" aria-controls="address">Link to an OpenPool check</label>
+            <div id="address" hidden>
+              <label for="base">Published OpenPool site</label>
+              <input type="text" id="base" placeholder="https://owner.github.io/openpool/" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="siteHint siteError">
+              <p class="hint" id="siteHint">Use the published home folder on GitHub Pages or Cloudflare Pages, including any subfolder. Confirm you trust it and the checker is live.</p>
+              <p class="error" aria-live="polite" id="siteError"></p>
+            </div>
+            <p id="target" class="hint"></p>
+          </div>
+        </div>
+        <section class="output" aria-labelledby="codeTitle">
+          <div class="row actions">
+            <h2 id="codeTitle">Add to your README</h2>
+            <button id="kit" class="primary">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+              Download kit
+            </button>
+          </div>
+          <fieldset>
+            <legend class="sr">Snippet format</legend>
+            <div class="options">
+              <label><input type="radio" name="format" value="markdown" checked><span>Markdown</span></label>
+              <label><input type="radio" name="format" value="html"><span>HTML</span></label>
+              <label><input type="radio" name="format" value="text"><span>Text</span></label>
+            </div>
+          </fieldset>
+          <textarea id="code" readonly rows="6" aria-label="Invitation snippet" spellcheck="false"></textarea>
+          <div class="row copy"><p id="tip" class="hint"></p><button id="copy">Copy</button></div>
+        </section>
+      </div>
+      <p id="result" role="status"></p>
+    </div>
+    <section id="install" tabindex="-1">
+      <h2>How to add it</h2>
+      <ol>
+        <li>Check where the button leads. Making a card doesn’t register a project or check its status.</li>
+        <li>Download the kit. Put the extracted <code>openpool-invite</code> folder beside your README. Review existing files before replacing them.</li>
+        <li>Paste the Markdown snippet into your README and preview it before committing. For a message, copy just the text.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

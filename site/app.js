@@ -1247,6 +1247,168 @@
   };
   $("listing-enabled").onchange=updateFile;
 
+  // Read one saved public GET /repos/{owner}/{repo}/issues?state=open page.
+  // Keep only a slug, counts, numbers and matching labels. Never follow row URLs.
+  const issuePageLimit=4*1024*1024, issueProject=$("impact-project"), issueFile=$("impact-file");
+  let issuePage=null, issueRead=0;
+  // Non-ASCII case folds that can match a printable ASCII policy in the registry.
+  const folds={"ß":"ss","ſ":"s","ﬀ":"ff","ﬁ":"fi","ﬂ":"fl","ﬃ":"ffi","ﬄ":"ffl","ﬅ":"st","ﬆ":"st"};
+  // In valid JSON every colon outside strings introduces one object member.
+  // Count members again after parsing to catch overwritten keys at any depth.
+  function issueRows(raw) {
+    let fields=0, depth=0, quoted=false;
+    for (let i=0; i<raw.length; i++) {
+      const c=raw[i];
+      if (quoted && c==="\\") { i++; continue; }
+      if (c==='"') quoted=!quoted;
+      if (quoted) continue;
+      if ((c==="[" || c==="{") && ++depth>32) throw Error();
+      if (c==="]" || c==="}") depth--;
+      if (c===":") fields++;
+    }
+    const rows=JSON.parse(raw, (key,value)=>{
+      if (value && typeof value==="object" && !Array.isArray(value))
+        fields-=Object.keys(value).length;
+      return value;
+    });
+    if (fields) throw Error();
+    return rows;
+  }
+  function issueFacts(rows,example) {
+    if (!Array.isArray(rows) || !rows.length || rows.length>100) throw Error();
+    const seen=new Set(), issues=[];
+    let project="";
+    for (const row of rows) {
+      if (typeof row.repository_url!=="string") throw Error();
+      const slug=/^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)$/.exec(row.repository_url)?.[1];
+      if (!repo(slug) || slug.split("/")[0].includes("--") || slug.toLowerCase().endsWith(".git") ||
+          (project && slug!==project) || !Number.isSafeInteger(row.number) ||
+          row.number<1 || seen.has(row.number) || row.state!=="open" || typeof row.locked!=="boolean" ||
+          !Array.isArray(row.assignees) || !Array.isArray(row.labels)) throw Error();
+      seen.add(row.number);
+      project=slug;
+      const names=row.labels.map(label=>label.name);
+      if (names.some(name=>typeof name!=="string" || !name) || new Set(names).size!==names.length) throw Error();
+      if (row.locked || row.assignee!=null || row.assignees.length || Object.hasOwn(row,"pull_request")) continue;
+      const keys=names.map(name=>name.toLowerCase().replace(/[ßſﬀ-ﬆ]/g,c=>folds[c]));
+      issues.push({number:row.number, keys:new Set(keys)});
+    }
+    const expected=parse(issueProject)?.candidate;
+    if (!example && issueProject.value.trim() && expected?.toLowerCase()!==project.toLowerCase()) throw Error();
+    return {project:example?"":project, total:rows.length, issues};
+  }
+  function clearIssues(message="") {
+    ++issueRead;
+    issuePage=null;
+    text("impact-status",message);
+    text("impact-change","");
+    show("impact-report",false);
+    show("impact-clear",!!message);
+  }
+  function showImpact(pending) {
+    if (!issuePage) return;
+    const {project,total,issues}=issuePage;
+    const source=(project || "Fictional sample")+" · "+total+(total===1?" row":" rows");
+    show("impact-report",!pending);
+    show("impact-clear",true);
+    if (pending) {
+      text("impact-change","");
+      return text("impact-status",source+". Finish editing the labels to compare.");
+    }
+    const before=imported?.data.enabled===false?[]:imported?.data.labels ?? defaults;
+    const disabled=imported && !$("listing-enabled").checked;
+    const after=disabled?[]:labels;
+    const added=[], retained=[], removed=[];
+    for (const {number,keys} of issues) {
+      const matches=name=>keys.has(name.toLowerCase());
+      const was=before.some(matches), now=after.some(matches);
+      if (now) (was?retained:added).push(number);
+      else if (was) removed.push(number);
+    }
+    const count=added.length+retained.length;
+    text("impact-status",source+" · "+(disabled?"Listing disabled":count+" eligible in draft")+
+      " · "+(retained.length+removed.length)+(imported?" in original file":" with defaults"));
+    const groups=[["Newly included",added],["Still included",retained],["Removed",removed]];
+    const change=$("impact-change");
+    change.replaceChildren();
+    for (const [title,items] of groups) {
+      if (!items.length) continue;
+      change.append((change.childNodes.length?"\n":"")+title+" ");
+      items.forEach((number,index)=>{
+        if (index) change.append(", ");
+        if (!project) return change.append("#"+number);
+        const link=document.createElement("a");
+        link.href="https://github.com/"+project+"/issues/"+number;
+        link.textContent="#"+number;
+        link.target="_blank"; link.rel="noopener noreferrer";
+        change.append(link);
+      });
+    }
+    if (!change.childNodes.length) change.append(disabled?"No issues listed.":
+      "No matches here. Check the spelling and whether any unassigned issues carry these labels.");
+    const dedicated=labels.length===1 && labels[0]==="agent candidate";
+    show("impact-narrow",!disabled && (dedicated || JSON.stringify(labels)===JSON.stringify(defaults)));
+    text("impact-narrow",dedicated?"Restore default labels":"Use only “agent candidate”");
+  }
+  $("impact-narrow").onclick=()=>{
+    if ($("impact-narrow").hidden || !issuePage || draft.value) return;
+    labels=labels.length===1?defaults.slice():["agent candidate"];
+    showLabels(labels.length===1?"Using only agent candidate.":"Restored default labels.");
+  };
+  $("impact-try").onclick=()=>{
+    resetIssues();
+    const rows=[["good first issue"],["help wanted","good first issue"],["agent candidate","docs"],
+      ["help wanted"],["agent candidate"],["help wanted"]].map((labels,i)=>({
+        repository_url:"https://api.github.com/repos/example/fiction",number:41+i,state:"open",
+        labels:labels.map(name=>({name})),locked:i===3,assignees:i===4?[{}]:[]
+      }));
+    rows[5].pull_request={};
+    issuePage=issueFacts(rows,true);
+    showImpact($("copy-config").disabled);
+  };
+  $("impact-clear").onclick=()=>{resetIssues(); $("impact-try").focus()};
+  issueProject.oninput=()=>{
+    clearIssues();
+    const candidate=parse(issueProject)?.candidate, link=$("impact-link");
+    const name=candidate && !candidate.split("/")[0].includes("--") && !candidate.toLowerCase().endsWith(".git") ? candidate : null;
+    if (name) link.href="https://api.github.com/repos/"+name+"/issues?state=open&per_page=100";
+    else link.removeAttribute("href");
+    show("impact-link",!!name);
+  };
+  function resetIssues() { issueProject.value=""; issueProject.oninput() }
+  window.addEventListener("pagehide",resetIssues);
+  async function readIssues(file,value) {
+    clearIssues("Checking this page…");
+    const ticket=issueRead;
+    try {
+      if (file) {
+        if (file.size>issuePageLimit) throw Error();
+        const bytes=await file.arrayBuffer();
+        if (ticket!==issueRead) return;
+        value=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+      } else if (value.length>issuePageLimit || new TextEncoder().encode(value).length>issuePageLimit) throw Error();
+      const rows=issueRows(value);
+      if (Array.isArray(rows) && !rows.length) return clearIssues("Empty page. No rows to compare.");
+      issuePage=issueFacts(rows,false);
+      showImpact($("copy-config").disabled);
+    } catch {
+      if (ticket!==issueRead) return;
+      clearIssues("Use one unmodified page of open GitHub issues for this repository. Check the repository name and the 4 MiB limit.");
+    }
+  }
+  $("impact-choose").onclick=()=>issueFile.click();
+  issueFile.onchange=()=>{
+    const file=issueFile.files[0];
+    issueFile.value="";
+    if (file) readIssues(file);
+  };
+  $("impact-paste").onpaste=event=>{
+    event.preventDefault();
+    readIssues(null,event.clipboardData.getData("text/plain"));
+  };
+  $("impact-paste").oninput=event=>{event.target.value=""; clearIssues("Paste public GitHub JSON or choose a file.")};
+  $("impact-paste").ondrop=event=>event.preventDefault();
+
   function updateFile() {
     const role=checked("setup"), project=role==="project";
     const value=draft.value;
@@ -1276,6 +1438,7 @@
     text("label-pending",oversize?"Above 64 KiB. Reduce the edit or shorten whitespace in the original first.":!value?"Choose a label to create the file.":error?
       "Fix or clear the label to export.":"Press Enter or Add to include this label.");
     for (const id of ["copy-config","save-zip","save-config","copy-project"]) $(id).disabled=pending;
+    if (project) showImpact(pending);
     text("project-note","");
     text("setup-note","");
   }
@@ -1326,8 +1489,21 @@
     showLabels("Default labels restored.");
     draft.focus();
   };
+  function checkTarget() {
+    // A URL fragment only offers a shortcut. It cannot verify a repository
+    // or identify a file selected later from the user's computer.
+    const back=$("check-project");
+    if (!back) return;
+    const hint=location.hash.slice(1);
+    const slug=!imported && checked("setup")==="project" && repo(hint) &&
+      !hint.split("/")[0].includes("--") && !hint.toLowerCase().endsWith(".git") ? hint : "";
+    back.href="../check/index.html"+(slug?"#"+slug:"");
+    back.textContent=slug?"Check "+slug:"Check the public file";
+  }
   function setup() {
+    checkTarget();
     const role=checked("setup"), project=role==="project";
+    resetIssues();
     if (!project || imported) {
       clearProject();
       $("github-setup").open=false;
@@ -1410,6 +1586,10 @@
     link.href="../examples/try/index.html";
     link.textContent="Try the issue picker →";
     show("offline-steps",true);
+    if ($("check-project")) {
+      window.addEventListener("hashchange",checkTarget);
+      checkTarget();
+    }
     show("example-config",true);
     $("example-config").onclick=()=>{
       $("open-config").click();

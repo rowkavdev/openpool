@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Find an open-source issue that fits your spare coding allowance. Try a fictional budget, choose what to keep, and compare five reviewed issues.">
+  <title>OpenPool · Find an issue that fits your spare tokens</title>
+  <link rel="stylesheet" href="./home.css">
+  <script defer src="./home.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the example</a>
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <symbol id="logo" viewBox="0 0 33 32">
+      <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+        <path d="M3 16a13.5 13.5 0 0 0 27 0"/><path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+      </g>
+      <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="turn" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 1 8M4 3v6h6"/></symbol>
+    <symbol id="issue" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="1.75" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <header class="wrap mast">
+    <a class="brand" href="./index.html" aria-label="OpenPool home"><svg aria-hidden="true"><use href="#logo"/></svg>OpenPool</a>
+    <nav aria-label="Main">
+      <a href="./find/index.html">Find a project</a>
+      <a href="../site/index.html">For maintainers</a>
+      <a href="./cards/index.html">README cards</a>
+    </nav>
+    <a class="source" href="https://github.com/rowkavdev/openpool">GitHub <svg class="icon out" aria-hidden="true"><use href="#arrow"/></svg></a>
+    <a class="button small" href="#studio">Get the studio <svg class="icon below" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="intro">
+      <div class="intro">
+        <h1 id="intro">Spare tokens.<br><em>Open source.</em></h1>
+        <p>Pick an issue for your coding agent before your allowance resets. <span>You decide how much to keep.</span></p>
+      </div>
+
+      <section class="demo" aria-label="Interactive example" id="demo" tabindex="-1">
+        <div class="control">
+          <div class="row cap">
+            <span>Example · 4,000 tokens</span>
+            <button type="button" id="reset"><svg class="icon" aria-hidden="true"><use href="#turn"/></svg> Reset</button>
+          </div>
+          <div class="row numbers" aria-hidden="true">
+            <div><span>Keep in reserve</span><strong id="kept">1,000</strong></div>
+            <div><span>For open source</span><strong id="free">3,000</strong></div>
+          </div>
+          <div class="slider">
+            <svg id="wave" aria-hidden="true">
+              <g id="ticks"></g>
+              <g id="handle">
+                <rect x="-19" y="-26" width="38" height="52" rx="19" fill="white" stroke="currentColor" stroke-width="2"/>
+                <path d="m-5-4-4 4 4 4m10-8 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+            <input id="reserve" type="range" min="0" max="4000" step="250" value="1000" aria-label="Tokens to keep in reserve" aria-describedby="drag">
+          </div>
+          <p id="drag">Drag or use the arrow keys to adjust</p>
+        </div>
+        <div class="result">
+          <div class="row choose">
+            <label class="rule">
+              <span class="sr">Rank by</span>
+              <select id="rule">
+                <option value="biggest-impact">Biggest impact</option>
+                <option value="greatest-need">Greatest need</option>
+                <option value="smallest-first">Smallest first</option>
+                <option value="core">Core first</option>
+                <option value="tools">Tools first</option>
+                <option value="large-only">Large tasks only</option>
+              </select>
+              <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
+            </label>
+            <a href="#issues" id="matches"><span id="fit">4 of 5 fit</span> <svg class="icon below" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+          <div id="suggestion" role="status" aria-atomic="true">
+            <div class="row meta"><span><svg class="icon" aria-hidden="true"><use href="#issue"/></svg><span id="slug">example/core#6</span></span>
+              <span id="estimate">Est. 3,000 tokens</span>
+            </div>
+            <h2 id="title">Keep drafts after a refresh</h2>
+            <p id="why">Highest impact (5/5). An exact fit.</p>
+          </div>
+        </div>
+        <noscript>Enable JavaScript to change this example.</noscript>
+      </section>
+      <p class="fine">A simulation. No agent runs or tokens move.</p>
+      <div class="actions">
+        <a class="button primary" href="./plan/index.html">Plan a contribution <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="plain" href="../site/index.html">Set up a project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section class="section issues" id="issues" aria-labelledby="list-title" tabindex="-1">
+      <div class="row heading">
+        <h2 id="list-title">Which issues fit?</h2>
+        <a class="plain" href="#reserve">Adjust reserve <svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <p><strong id="balance">3,000 tokens</strong> for one issue. Two trusted projects, five fictional reviews.</p>
+      <div class="table" id="reviews">
+        <div class="review labels" aria-hidden="true"><span>Issue</span><span>Effort</span><span>Need</span><span>Impact</span><span>Tokens</span><span>Result</span></div>
+        <ol id="order" aria-label="Issues in preference order"></ol>
+      </div>
+      <div class="row recap">
+        <a class="plain" id="try-plan" href="./plan/index.html#sample=1000">Compare combinations with this reserve <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="plain" href="../examples/try/index.html">Try the full picker <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section class="section paths" aria-label="Using OpenPool">
+      <div>
+        <h2>Choose your work.</h2>
+        <p>Start with a project you trust. Review the scope and estimate, then confirm the issue is still open and the maintainer wants the work.</p>
+        <a class="plain" href="./find/index.html">Find a project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div>
+        <h2>Invite help.</h2>
+        <p>Add <code>.github/openpool.json</code> to your public repository’s default branch. Choose the labels that invite help.</p>
+        <a class="plain" href="../site/index.html">Set up a project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="plain" href="./check/index.html">Check a project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section id="studio" class="section studio" aria-labelledby="studio-title" tabindex="-1">
+      <div>
+        <h2 id="studio-title">Run OpenPool locally.</h2>
+        <p>The studio starts with samples. Keep your shortlist and usage records on your machine. Start a separate public session to check GitHub projects.</p>
+        <a class="button" href="https://github.com/rowkavdev/openpool#try-the-studio">Get the source &amp; guide <svg class="icon out" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="install">
+        <h3>From the source folder</h3>
+        <p>Extract the <a class="plain" href="https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip">source ZIP</a> into a fresh folder. With Python 3.11+ including SQLite and Node.js 24, run</p>
+        <div class="launch">
+          <code id="command" tabindex="0">python -I quick.py</code>
+          <button type="button" id="copy-command" aria-label="Copy launch command">Copy</button>
+        </div>
+        <p id="copy-status" role="status">The first launch fetches two pinned renderer packages from npm. Open the local link printed in your terminal.</p>
+        <a class="plain" href="https://github.com/rowkavdev/openpool/blob/main/docs/quick.md">Offline setup and other options <svg class="icon out" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+    <details>
+      <summary>What can OpenPool do with my allowance?<svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+      <p>OpenPool suggests work for you to review. The reserve is a planning estimate. It cannot enforce provider limits or stop a running task. No issue is claimed and no pull request is opened.</p>
+    </details>
+    <details>
+      <summary>What leaves this page?<svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+      <p>The example runs in your browser with fixed sample data. It reads no account, stores no settings and sends no choices anywhere. Links to GitHub open GitHub.</p>
+    </details>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./index.html"><svg aria-hidden="true"><use href="#logo"/></svg>OpenPool</a>
+    <a href="./cards/index.html">README cards</a>
+    <a href="https://github.com/rowkavdev/openpool/blob/main/LICENSE">MIT licence</a>
+    <a href="https://github.com/rowkavdev/openpool">GitHub <svg class="icon out" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+</body>
+</html>

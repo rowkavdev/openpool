@@ -1,0 +1,81 @@
+:root {
+  color-scheme: light;
+  --ink: #101217;
+  --muted: #535c6e;
+  --blue: #1749df;
+  --line: #dfe3eb;
+  font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: white;
+}
+* {box-sizing: border-box}
+[hidden], :is(#stamp,#actions):empty {display: none}
+body,h1,h2,h3,p,ul {margin: 0}
+input,button {font: inherit;color: inherit}
+a {color: var(--blue);text-decoration: none;font-weight: 600}
+a:hover,summary:hover {text-decoration: underline;text-underline-offset: 4px}
+:focus-visible {outline: 3px solid var(--blue);outline-offset: 4px}
+.sr,.skip:not(:focus) {position: absolute;width: 1px;height: 1px;overflow: hidden;clip-path: inset(50%)}
+.skip:focus {position: absolute;top: 12px;left: 14px;background: white;padding: 8px}
+header,nav,.brand,.line,aside,#actions,#labels {display: flex;align-items: center}
+header {justify-content: space-between;gap: 12px;flex-wrap: wrap;border-bottom: 1px solid var(--line);padding: 13px max(5vw, (100% - 1100px)/2)}
+.brand {gap: 7px;font-size: 1.32rem;font-weight: 730;letter-spacing: -.055em;color: var(--ink)}
+.brand svg {color: var(--blue)}
+nav {gap: clamp(12px,3vw,34px);font-size: .92rem}
+nav a {color: var(--muted);padding: 10px 0;font-weight: 510}
+nav [aria-current] {color: var(--blue);font-weight: 650}
+main {width: min(706px,90%);margin: clamp(42px,10vh,100px) auto 60px;overflow-wrap: anywhere}
+h1,h2,h3 {line-height: 1.15;font-weight: 680;letter-spacing: -.038em}
+h1 {font-size: clamp(2.1rem,5.5vw,3.25rem);letter-spacing: -.058em}
+.intro {color: var(--muted);margin-top: 12px;font-size: 1.08rem;text-wrap: pretty}
+form {margin: 34px 0}
+label {display: block;font-weight: 610;font-size: .92rem;margin-bottom: 8px}
+.line {gap: 10px}
+input,button {border-radius: 8px;min-height: 52px}
+input {flex: 1;min-width: 0;width: 100%;border: 1px solid #a6adbc;padding: 10px 14px}
+input::placeholder {color: #697182}
+input[aria-invalid] {border-color: #a32b20}
+button {cursor: pointer;background: var(--blue);color: white;border: 1px solid transparent;padding: 10px 21px;min-width: 131px;font-weight: 620}
+button:hover {background: #1039b6}
+#privacy,#error:not(:empty),#stamp,details p,aside p {font-size: .9rem;color: var(--muted);margin-top: 9px}
+#error {color: #a32b20}
+#status:not(.sr):not(:empty) {padding: 18px 0;border-top: 1px solid var(--line);font-weight: 560}
+aside,#result {border-top: 1px solid var(--line);padding: 24px 0}
+aside {justify-content: space-between;gap: 10px 20px;flex-wrap: wrap}
+aside h2,h3 {font-size: 1.03rem;letter-spacing: -.019em}
+aside p {margin-top: 6px}
+code,#slug,#labels {font-family: ui-monospace, "Cascadia Code", Consolas, monospace}
+code {font-size: .92em}
+#slug {font-size: .92rem;font-weight: 550;color: var(--muted);margin-bottom: 8px}
+#verdict {font-size: 1.65rem}
+#verdict:focus-visible {outline: none;border-left: 3px solid var(--blue);padding-left: 10px}
+[data-state="active"] #verdict,[data-state="profile"] #verdict {color: var(--blue)}
+#reason,#next p {margin-top: 8px;color: var(--muted);text-wrap: pretty}
+#next {margin-top: 24px}
+#next p {font-size: .95rem}
+#labels {gap: 6px;flex-wrap: wrap;padding: 0;margin-top: 12px;list-style: none;font-size: .9rem}
+#labels li {border-radius: 5px;padding: 5px 10px;white-space: pre-wrap;background: #eef3ff;color: #183d9c;max-width: 100%}
+#actions {margin-top: 16px;flex-wrap: wrap;gap: 0 22px}
+aside a,#actions a {display: inline-flex;gap: 6px;align-items: center;font-size: .94rem;min-height: 44px}
+#stamp {font-size: .82rem}
+details {border-top: 1px solid var(--line);font-size: .96rem;padding-bottom: 18px}
+summary {cursor: pointer;padding: 16px 0;font-weight: 570}
+details p {font-size: .95rem;max-width: 69ch}
+@media(max-width: 530px) {
+  main {margin-top: 36px}
+  header {padding-block: 8px}
+  .brand {font-size: 1.08rem;gap: 3px}
+  .brand svg {width: 26px}
+  nav {font-size: .85rem}
+  form {margin: 24px 0}
+  .line {display: grid;grid-template-columns: minmax(0,1fr)}
+  input,button {min-height: 47px;padding-inline: 10px}
+  .intro {font-size: 1rem}
+  #result,aside {padding: 20px 0}
+  aside {gap: 5px}
+}
+@media(max-width: 360px) {
+  nav {gap: 9px}
+  h1 {font-size: 1.88rem}
+  input::placeholder {font-size: .91rem}
+}

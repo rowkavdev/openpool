@@ -290,6 +290,33 @@
       </div>
       <p id="label-credit" hidden>On merged PRs, <code>openpool:accepted</code> records credit separately.</p>
       <p id="label-status" role="status" class="sr"></p>
+      <details id="impact">
+        <summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>Which issues would qualify?</summary>
+        <p>Check the reach of your labels before committing. Try a dedicated label to keep beginner issues separate.</p>
+        <div class="row">
+          <button type="button" class="btn" id="impact-try">Try a sample</button>
+          <button type="button" class="text" id="impact-clear" hidden>Clear</button>
+        </div>
+        <details id="impact-import">
+          <summary><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>Use public issues from GitHub</summary>
+          <p>Choose or paste one saved page of public issues, up to 100 rows and 4 MiB. The comparison runs in this tab. Only the GitHub link leaves OpenPool.</p>
+          <label for="impact-project">Public owner/repo</label>
+          <input type="text" id="impact-project" placeholder="owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="140">
+          <a id="impact-link" class="text" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Open issue JSON on GitHub ↗</a>
+          <p>Save the raw JSON from GitHub or copy it here. One page of up to 100 rows, 4 MiB. Use public data only. This check runs in this tab.</p>
+          <input id="impact-file" type="file" accept=".json,application/json" hidden>
+          <div class="row">
+            <button type="button" class="btn" id="impact-choose">Choose JSON</button>
+            <textarea id="impact-paste" aria-label="Paste public issue JSON" placeholder="Paste JSON" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
+        </details>
+        <p id="impact-status" role="status"></p>
+        <div id="impact-report" hidden>
+          <div id="impact-change"></div>
+          <button type="button" class="text" id="impact-narrow">Use only “agent candidate”</button>
+          <p>Only these rows count here. Pull requests, locked and assigned issues are excluded. Check the live issue and ask before starting.</p>
+        </div>
+      </details>
     </div>
     <div class="file-output">
       <p id="file-guide"></p>

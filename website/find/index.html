@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Find a project · OpenPool</title>
+<link rel="stylesheet" href="find.css">
+<script defer src="find.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to search</a>
+<header>
+  <a class="brand" href="../index.html" aria-label="OpenPool home">
+    <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round">
+        <path d="M3 16a13.5 13.5 0 0 0 27 0"/>
+        <path d="M9.9 16a6.6 6.6 0 0 0 13.2 0"/>
+      </g>
+      <circle cx="16.5" cy="7" r="4.5" fill="currentColor"/>
+    </svg>OpenPool
+  </a>
+  <a href="../check/index.html">Check a project <span aria-hidden="true">→</span></a>
+</header>
+<main id="main" tabindex="-1">
+  <h1>Find a project</h1>
+  <p class="intro">Look for a project that has opted in to OpenPool. This list is partial. If you know the repository, you can check it directly.</p>
+  <section aria-label="Project search" id="search" hidden>
+    <label for="query">Project name or GitHub URL</label>
+    <div class="field">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+      </svg>
+      <input type="text" id="query" placeholder="owner/name" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="local">
+      <button id="clear" type="button" hidden>Clear</button>
+    </div>
+    <p class="muted" id="local">Search stays in this tab. A project check starts only when you ask on the next page.</p>
+    <a id="direct" class="primary" hidden><span id="target"></span><span aria-hidden="true">→</span></a>
+  </section>
+  <section aria-labelledby="heading">
+    <div class="bar"><h2 id="heading">Project directory</h2><span id="date"></span></div>
+    <p id="status" role="status">Open the checker to verify a repository.</p>
+    <ul id="list" hidden></ul>
+    <a id="fallback" class="primary" href="../check/index.html">Check a project directly <span aria-hidden="true">→</span></a>
+  </section>
+  <p class="muted">Want a working example? <a href="../check/index.html#rowkavdev/openpool">Check OpenPool’s own file <span aria-hidden="true">→</span></a></p>
+  <details>
+    <summary>How does a project appear?</summary>
+    <p>Maintainers can add a simple <code>.github/openpool.json</code> file to the default branch of a public project. No registration is needed.</p>
+    <p>A site operator can publish a small sample of verified names. Search indexing can miss a project. Entries expire within an hour of the start of a check. A removal may take until the next update or expiry to disappear here. Saved copies can still contain the names.</p>
+    <p>The file can change. A listing does not guarantee open work or permission to start.</p>
+    <a href="../../site/index.html">Prepare the file <span aria-hidden="true">→</span></a>
+  </details>
+</main>
+<template id="catalog">null</template>
+</body>
+</html>
