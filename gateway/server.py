@@ -236,12 +236,18 @@ def check_image(data, layout, fmt):
         raise ValueError
 
 
-def render(node, renderer, record, layout, theme, fmt, timeout=7):
+def _style(layout, theme, fmt):
     # A closed argument vocabulary is enforced even for in-process callers.
     if not all(type(x) is str for x in (layout, theme, fmt)) or layout not in SIZES or theme not in THEMES or fmt not in {"svg", "png"}:
         raise ValueError("Unsupported card format")
+    return f"{layout}:{theme}:{fmt}"
+
+
+def _invoke(node, renderer, record, args, limit, timeout):
+    if type(record) is not bytes or not 0 < len(record) <= 4096:
+        raise ValueError("Invalid renderer input")
     env = {"SystemRoot": os.environ["SystemRoot"]} if os.name == "nt" else {}
-    with subprocess.Popen([str(node), str(renderer), layout, theme, fmt], cwd=renderer.parent, shell=False,
+    with subprocess.Popen([str(node), str(renderer), *args], cwd=renderer.parent, shell=False,
                           env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as child:
         timer = threading.Timer(timeout, child.kill)
@@ -249,37 +255,90 @@ def render(node, renderer, record, layout, theme, fmt, timeout=7):
         try:
             child.stdin.write(record)
             child.stdin.close()
-            data = child.stdout.read(IMAGE_LIMIT + 1)
-            if len(data) > IMAGE_LIMIT or child.wait() != 0:
+            data = child.stdout.read(limit + 1)
+            if len(data) > limit or child.wait() != 0:
                 raise ValueError
+            return data
         finally:
             timer.cancel()
             if child.poll() is None:
                 child.kill()
             timer.join()
+
+
+def render(node, renderer, record, layout, theme, fmt, timeout=7):
+    _style(layout, theme, fmt)
+    data = _invoke(node, renderer, record, (layout, theme, fmt), IMAGE_LIMIT, timeout)
     check_image(data, layout, fmt)
     return data
 
 
+FRAME = struct.Struct(">I32s")
+
+
+def render_batch(node, renderer, keys, timeout=7):
+    """One short-lived renderer. Bind each frame to its exact input and position."""
+    if not 2 <= len(keys) <= 6:
+        raise ValueError
+    record, _, _, fmt = keys[0]
+    styles = [_style(layout, theme, kind) for _, layout, theme, kind in keys]
+    if len(set(styles)) != len(keys) or any(k[0] != record or k[3] != fmt for k in keys):
+        raise ValueError
+    raw = _invoke(node, renderer, record, ["--batch-v1", *styles],
+                  len(keys) * (FRAME.size + IMAGE_LIMIT), timeout)
+    images, pos = [], 0
+    for style, (_, layout, _, _) in zip(styles, keys):
+        if pos + FRAME.size > len(raw):
+            raise ValueError
+        size, digest = FRAME.unpack_from(raw, pos)
+        pos += FRAME.size
+        if not 0 < size <= IMAGE_LIMIT or pos + size > len(raw):
+            raise ValueError
+        image = raw[pos:pos+size]
+        pos += size
+        proof = hashlib.sha256(record + b"\0" + style.encode("ascii") + b"\0")
+        proof.update(image)
+        if proof.digest() != digest:
+            raise ValueError
+        check_image(image, layout, fmt)
+        images.append(image)
+    if pos != len(raw):
+        raise ValueError
+    return images
+
+
 class Cards:
     """One writer. A second equal request reuses the first successful render."""
-    def __init__(self, renderer):
+    def __init__(self, renderer, batch=None):
         self.render = renderer
+        self.batch = batch
         self.lock = threading.Lock()
         self.entries = OrderedDict()
         self.size = 0
 
     def get(self, key):
+        return self.many([key])[0]
+
+    def many(self, keys):
+        if not 1 <= len(keys) <= 6 or len(set(keys)) != len(keys):
+            raise ValueError
         with self.lock:
-            if key in self.entries:
-                self.entries.move_to_end(key)
-                return self.entries[key]
-            image = self.render(*key)
-            self.entries[key] = image
-            self.size += len(image)
-            while len(self.entries) > 48 or self.size > 4 * 1024 * 1024:
-                self.size -= len(self.entries.popitem(last=False)[1])
-            return image
+            # Retain hits even if a large kit evicts them. Commit only after
+            # the complete miss set has passed validation.
+            images = {key: self.entries[key] for key in keys if key in self.entries}
+            missing = [key for key in keys if key not in images]
+            fresh = (self.batch(missing) if self.batch and len(missing) > 1 else
+                     [self.render(*key) for key in missing])
+            images.update(zip(missing, fresh, strict=True))
+            for key in keys:
+                if key in self.entries:
+                    self.entries.move_to_end(key)
+                    continue
+                self.entries[key] = images[key]
+                self.size += len(images[key])
+                while len(self.entries) > 48 or self.size > 4 * 1024 * 1024:
+                    self.size -= len(self.entries.popitem(last=False)[1])
+            return [images[key] for key in keys]
 
 
 def check_refresh(record, mode):
@@ -360,8 +419,8 @@ Open `openpool-kit.json` from the image folder. Review and download the replacem
 Replace the whole folder and the README block together to update the dated alternative text.
 """
         archive.writestr(zipfile.ZipInfo(folder + ".md" if refreshable else "OpenPool.md"), markdown.encode())
-        for (size, theme), path in paths.items():
-            image = cards.get((record, size, theme, fmt))
+        images = cards.many([(record, size, theme, fmt) for size, theme in paths])
+        for path, image in zip(paths.values(), images, strict=True):
             archive.writestr(zipfile.ZipInfo(path), image)
     return output.getvalue()
 
@@ -389,13 +448,13 @@ def discovery_summary(directory, enabled):
 
 
 class Gateway:
-    def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None):
+    def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None, batch=None):
         self.preview = preview
         self.refresh_known = refresh_known
         self.discover = discover
         self.busy = threading.Lock()
         self.registry = registry
-        self.cards = Cards(renderer)
+        self.cards = Cards(renderer, batch)
         self.assets = {}
         site = Path(site).resolve(strict=True)
         for path, mime in ASSETS.items():
@@ -683,4 +742,5 @@ def make_app(registry, site, renderer, node, db, *, public=False, discover=False
     finally:
         sys.path.pop(0)
     return Gateway(app, site, lambda *args: render(node, renderer, *args), discover,
-                   refresh_known=refresh_known, preview=workbench.preview)
+                   refresh_known=refresh_known, preview=workbench.preview,
+                   batch=lambda keys: render_batch(node, renderer, keys))

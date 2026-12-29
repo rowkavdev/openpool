@@ -1,6 +1,6 @@
 # Working on OpenPool
 
-Use Python 3.11 or later and install the card renderer as described in the [quick start](README.md#try-the-studio). The test suite uses synthetic data. No live GitHub credentials are needed.
+Use Python 3.11 or later and install the card renderer as described in the [quick start](README.md#try-the-studio). The test suite uses synthetic data. Card tests run the real Node CLI, compare single and batched images, and check both the visible and accessible names. No live GitHub credentials are needed.
 
 ```sh
 python -B examples/try/test_try.py

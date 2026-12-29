@@ -54,7 +54,7 @@ def admit(db, now, slug, scheduled, worst):
     reset = state(db, "service_reset")
     if reset > now and state(db, "service_remaining") < worst:
         raise Refusal("rate_limited", reset)
-    return lane
+    return lane, min(minute - short, hour - long) - worst
 
 
 class Session:
@@ -74,7 +74,7 @@ class Session:
         if tail:
             check(slug in self.public and ".." not in tail.split("/") and
                   (ref or re.fullmatch(r"git/(?:trees|blobs|commits)/[a-f0-9]{40}|pulls/[1-9][0-9]*"
-                                       r"|issues\?[a-zA-Z0-9=&%_-]+", tail)))
+                                       r"|issues\?[a-zA-Z0-9=&%_.~-]+|labels\?per_page=100&page=[12]", tail)))
         now = int(self.clock())
         check(state(self.db, "pause") <= now)
         self.db.execute("""INSERT INTO verification_load VALUES(?,?,1)
@@ -151,9 +151,13 @@ class Service:
             db.execute(DDL)
 
     def _reader(self, db, slug, now, scheduled):
-        worst = Reader.max_calls + (Observation.max_calls if isinstance(self, ObservedDirectory) else 0)
-        lane = admit(db, now, slug, scheduled, worst)
-        return ServiceReader(Session(db, lane, self.public, self.clock), self.clock, self.cache)
+        credit = Observation.max_calls if isinstance(self, ObservedDirectory) else 0
+        lane, spare = admit(db, now, slug, scheduled, Reader.base_calls + credit)
+        reader = ServiceReader(Session(db, lane, self.public, self.clock), self.clock, self.cache)
+        # Keep the original small-project admission threshold and credit headroom.
+        reader.extra_calls = min(reader.extra_calls, spare)
+        reader.reserve = 2 + credit
+        return reader
 
 
 class ServiceDirectory(Service, Directory):

@@ -6,6 +6,7 @@ import http.client
 import json
 import re
 import time
+from typing import NamedTuple
 from urllib.parse import quote, urlencode
 
 from openpool import categories
@@ -114,6 +115,9 @@ class PublicREST:
                          "Cache-Control": "no-cache", **extra})
             response = conn.getresponse()
             headers = {k.lower(): v for k, v in response.getheaders()}
+            # A repeated Link header must not hide a continuation.
+            if "link" in headers:
+                headers["link"] = response.getheader("Link")
             if response.status != 200:
                 return response.status, headers, None
             raw = response.read(MAX_RESPONSE + 1)
@@ -143,9 +147,73 @@ class CodeSearchREST:
             raise Refusal() from None
 
 
+def more_pages(headers, page, count):
+    """Use only relation names. Ambiguous pagination is never a terminal page."""
+    if "link" not in headers:
+        return False
+    link = headers["link"]
+    if not isinstance(link, str) or len(link) > 8192:
+        return None
+    rels = set()
+    for item in link.split(","):
+        match = re.fullmatch(r'<[^<>\s,]+>;\s*rel="(first|prev|next|last)"', item.strip())
+        if not match or match[1] in rels:
+            return None
+        rels.add(match[1])
+    if page == 1 and rels.intersection(("prev", "first")):
+        return None
+    if "next" in rels:
+        return True if count == 100 else None
+    return False if "last" not in rels else None
+
+
+class IssueFacts(NamedTuple):
+    labels: frozenset
+    pull: bool
+    locked: bool
+    assigned: bool
+    identity: int | None
+    updated: str | None
+
+
+def issue_facts(row):
+    # Compare only structured observations, never bodies, titles, links or people.
+    check(type(row) is dict and positive(row.get("number")) and row["number"] < 2**53
+          and row.get("state") == "open" and type(row.get("assignees")) is list
+          and type(row.get("locked")) is bool and type(row.get("labels")) is list
+          and all(type(x) is dict and type(x.get("name")) is str and x["name"] for x in row["labels"]))
+    names = frozenset(x["name"] for x in row["labels"])
+    check(len(names) == len(row["labels"]) and ("id" not in row or positive(row["id"]))
+          and ("updated_at" not in row or type(row["updated_at"]) is str))
+    return row["number"], IssueFacts(names, "pull_request" in row, row["locked"],
+                                     bool(row["assignees"]), row.get("id"), row.get("updated_at"))
+
+
+def eligible(number, facts, filters):
+    labels = {name.casefold() for name in facts.labels}
+    if facts.pull or facts.locked or facts.assigned or number in filters.get("deny", []):
+        return False
+    if "allow" in filters and number not in filters["allow"]:
+        return False
+    if "delegated" in filters and (not filters["delegated"] or
+            sum(s.startswith("openpool:") for s in labels) != 1):
+        return False
+    return bool(labels.intersection(x.casefold() for x in filters["labels"]) and
+                not labels.intersection(x.casefold() for x in filters.get("exclude", [])))
+
+
+def label_facts(row):
+    check(type(row) is dict and positive(row.get("id")) and type(row.get("name")) is str and row["name"])
+    return row["id"], row["name"]
+
+
 class Reader:
     """A single page or repository operation. The caller persists the cooldown."""
-    max_calls = 10
+    base_calls = 10
+    extra_calls = 10
+    max_calls = base_calls + extra_calls
+    # Final head and identity, plus a minimal optional credit pass.
+    reserve = 5
 
     def __init__(self, get, clock):
         self.get, self.clock = get, clock
@@ -176,6 +244,7 @@ class Reader:
                 raise Refusal("not_eligible")
             check(status == 200 and remaining >= 0 and reset > now
                   and headers.get("age", "0") == "0" and time.monotonic() <= self.until)
+            self.remaining = remaining
             return data, headers
         except (OSError, http.client.HTTPException, ValueError, TypeError, AttributeError,
                 OverflowError, RecursionError) as exc:
@@ -263,42 +332,85 @@ class Reader:
               "invalid_config")
         return sha(hits[0].get("sha")), hits[0].get("size")
 
-    def candidates(self, base, filters):
-        # The endpoint includes PRs. Never use counts or follow response-supplied links.
-        seen, result = set(), []
+    def _budget(self, needed):
+        # Never take reads already needed for final identity checks or credits.
+        check(needed <= min(self.extra_calls, self.max_calls - self.calls - 2,
+                            self.remaining - self.reserve) and time.monotonic() + 8 < self.until)
+
+    def _pages(self, path, parse, *, optional=False):
+        result = {}
         for page in (1, 2):
-            rows, headers = self.fetch(base + "/issues?state=open&sort=created&direction=asc&per_page=100&page=" + str(page))
+            if optional:
+                self._budget(1)
+                self.extra_calls -= 1
+            rows, headers = self.fetch(path + str(page))
             check(type(rows) is list and len(rows) <= 100)
             for row in rows:
-                check(type(row) is dict and positive(row.get("number")) and row["number"] not in seen)
-                n = row["number"]
-                seen.add(n)
-                if "pull_request" in row:
-                    continue
-                check(row.get("state") == "open" and type(row.get("assignees")) is list
-                      and type(row.get("locked")) is bool and type(row.get("labels")) is list
-                      and all(type(x) is dict and type(x.get("name")) is str for x in row["labels"]))
-                labels = {x["name"].casefold() for x in row["labels"]}
-                if row["locked"] or row["assignees"] or n in filters.get("deny", []):
-                    continue
-                if "allow" in filters and n not in filters["allow"]:
-                    continue
-                if "delegated" in filters and (not filters["delegated"] or
-                        sum(s.startswith("openpool:") for s in labels) != 1):
-                    continue
-                if labels.intersection(x.casefold() for x in filters["labels"]) and not (
-                        labels.intersection(x.casefold() for x in filters.get("exclude", []))):
-                    result.append(n)
-            link = headers.get("link", "")
-            if type(link) is not str:
-                return None
-            if link and not re.search(r'rel="(?:next|prev|last|first)"', link):
-                return None
-            if 'rel="next"' not in link:
-                return result
-            if len(rows) != 100:
-                return None
-        return None
+                key, value = parse(row)
+                check(key not in result)
+                result[key] = value
+            more = more_pages(headers, page, len(rows))
+            if page == 2 and not rows:
+                more = None
+            if more is not True:
+                break
+        return result, more, page
+
+    def _complete(self, path, parse):
+        # A deletion while paging can silently skip a row. Re-read both pages
+        # when split, without increasing the operation's fixed budget.
+        rows, more, pages = self._pages(path, parse, optional=True)
+        check(more is False)
+        if pages > 1:
+            check(self._pages(path, parse, optional=True) == (rows, False, pages))
+        return rows
+
+    def _by_label(self, base, query, filters, initial):
+        # GitHub accepts a comma-separated list. Use a union of individual
+        # names with GitHub's spelling, never an assumed OR or comma escape.
+        wanted = {name.casefold() for name in filters["labels"]}
+        check(not any("," in name for name in wanted))
+        path = base + "/labels?per_page=100&page="
+        self._budget(2)
+        catalog, more, pages = self._pages(path, label_facts, optional=True)
+        check(more is False)
+        names = [name for name in catalog.values() if name.casefold() in wanted]
+        check(len(names) == len({name.casefold() for name in names}))
+        self._budget(len(names) + pages)
+        found, membership = {}, {}
+        for name in names:
+            rows = self._complete(query + "&assignee=none&labels=" + quote(name, safe="") + "&page=", issue_facts)
+            membership[name] = set(rows)
+            for number, facts in rows.items():
+                check(name in facts.labels and not facts.assigned and initial.get(number, facts) == facts
+                      and found.get(number, facts) == facts)
+            found.update(rows)
+        # Require both directions of the overlap, even if the first query
+        # missed a row that appears under a later label.
+        for number, facts in (initial | found).items():
+            for label in facts.labels:
+                if not facts.assigned and label.casefold() in wanted:
+                    check(number in membership.get(label, ()))
+        # A rename or deletion must not turn an invalidated filter into a zero.
+        check(self._pages(path, label_facts, optional=True) == (catalog, False, pages))
+        return found
+
+    def candidates(self, base, filters):
+        query = base + "/issues?state=open&sort=created&direction=asc&per_page=100"
+        rows, more, _ = self._pages(query + "&page=", issue_facts)
+        result = [n for n in rows if eligible(n, rows[n], filters)]
+        if more is False:
+            return result
+        if more is None or len(result) >= 200:
+            return None
+        try:
+            rows = self._by_label(base, query, filters, rows)
+        except Refusal as exc:
+            if exc.code == "rate_limited":
+                raise
+            return None
+        result = sorted(n for n in rows if eligible(n, rows[n], filters))
+        return result if len(result) <= 200 else None
 
     def pinned_file(self, base, head):
         commit = self.obj(base + "/git/commits/" + head)

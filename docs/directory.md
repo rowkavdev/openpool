@@ -33,7 +33,11 @@ All editing happens in your tab. The studio never saves over your original or pu
 
 ## Interpret a card
 
-`GET /v1/repos/{owner}/{repo}/candidates` returns a snapshot of candidate numbers. On incomplete coverage a count may be unknown. In particular `claimed: null` means the directory cannot establish hold coverage. It does not mean zero claims. Neither a count nor a card can guarantee that another contributor is not already working on a task.
+`GET /v1/repos/{owner}/{repo}/candidates` returns a snapshot of candidate numbers. A zero means the check completed and found no eligible issues. An unknown count means the directory could not establish coverage. A separate `claimed: null` means the directory cannot verify holds. Always check the issue before starting work.
+
+The first two pages include open issues and pull requests. If more pages remain, the directory can instead check each configured label for unassigned items. It verifies the label catalogue before and after, checks overlapping results and counts each eligible issue once. For example, a repository with thousands of open items may still have just three matches.
+
+This second check can use up to ten extra requests. It stops if time or rate limits are tight. More than 200 labels in the catalogue, a configured name with a comma, results that exceed the limits or inconsistent pages can leave the count unknown. Separate reads can miss changes made during a check. See the GitHub APIs for [issues](https://docs.github.com/en/rest/issues/issues#list-repository-issues) and [labels](https://docs.github.com/en/rest/issues/labels#list-labels-for-a-repository).
 
 The studio offers static images. Saved files cannot reflect later opt-outs. A link to a local server is unsuitable for a public README. Commit a downloaded image using a relative path and replace it when it changes.
 
