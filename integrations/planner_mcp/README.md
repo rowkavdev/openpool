@@ -4,10 +4,35 @@ An optional two-tool MCP adapter for [the local planner](../../docs/planner.md).
 
 | Tool | Input | Result |
 | --- | --- | --- |
-| `openpool_offer` | `{}` | `offered` and up to ten approved options, replacing the previous offer |
-| `openpool_review` | `{"id":"example/core#4"}` | `suggested`, the exact ID and its hold coverage, after a fresh check |
+| `openpool_offer` | `{}` | `offered`, a fresh `offerId` and up to ten approved options |
+| `openpool_review` | `{"id":"example/core#4","offerId":"346f402be95a4d93a6746a387ef266b8"}` | `suggested`, the exact issue ID and its hold coverage, after a fresh check |
 
 Every response includes `authorized: false`. A failed check returns only `{"status":"held","authorized":false}`. Read `structuredContent.status` even on protocol success. Stop on a hold. Never automatically retry a paid model turn. A suggested issue is for human review only. No result grants permission, reserves an issue or starts work.
+
+## Upgrade to adapter 2
+
+Version 2 requires **both** fields on review. Refresh your client's tool definitions. Copy the 32-character `offerId` from the offer that produced the choice. The value in the table is illustrative. Keep the reference with that request from the start, including across asynchronous callbacks. Never attach the most recent reference to a delayed answer.
+
+This example uses an initialized Python MCP client and a trusted local function that returns one offered issue ID.
+
+```python
+async def choose(client, choose_one_id):
+    reply = await client.call_tool("openpool_offer", {})
+    offer = reply.structuredContent or {}
+    if reply.isError or offer.get("status") != "offered":
+        return None
+    original = offer["offerId"]
+    issue = await choose_one_id(offer["options"])
+    check = await client.call_tool("openpool_review", {"id": issue, "offerId": original})
+    result = check.structuredContent or {}
+    if check.isError or result.get("status") != "suggested":
+        return None
+    return result["id"]  # For human review only.
+```
+
+Suppose two consecutive lists both contain issue 4. When the first answer arrives after the second list, the adapter holds it. The attempt consumes the second offer too. Stop and let the user decide whether to request another list. An ID-only v1 client also gets a hold.
+
+An offer ID is public correlation data. It contains no budget, receipt, policy or clock data and grants no permissions. A client that deliberately substitutes the new reference can still choose an issue on the new list. The adapter cannot infer which list a person or model actually read. Keep requests serialized. The direct Python planner API is unchanged.
 
 ## Offline check
 
@@ -62,6 +87,6 @@ The first check pins the mode, expiry, resets and ceilings even if the reading f
 
 ## What the model sees
 
-Only the offered IDs and their local scope, effort, need, impact and hold coverage. Share those ratings only with a client you trust. The review tool accepts one string ID. The planner rechecks the policy, directory, clock, allowance and whole ledger. Any review attempt reaching the handler consumes the offer, even a bad reply. A new offer replaces the old one. An ID alone cannot distinguish two offers containing that same ID. Serialize the conversation and discard delayed replies.
+The client receives the public offer ID, issue IDs and their local scope, effort, need, impact and hold coverage. Share those ratings only with a client you trust. The adapter verifies the offer ID and forwards only the selected issue ID to the planner. The planner rechecks the policy, directory, clock, allowance and whole ledger. Any review attempt reaching the handler consumes the offer, even a bad reply. A new offer replaces the old one.
 
 Offer lifetime is at most 120 seconds. Recording the cost of a planning turn can invalidate the choice. An empty or changed shortlist can indirectly reveal that eligibility changed. No private snapshot, reason, budget, receipt or issue text is returned. Recheck the current issue and obtain permission yourself.

@@ -65,7 +65,9 @@ Five choices go in. One ID comes back. Four sample receipts leave only 610 token
 | Automatic | Rank your approved issues by trust, need, size or impact. You can also limit the list to large tasks. |
 | Agent | Give your model up to ten approved options. Return one offered ID to your host for a fresh check. |
 
-[Run the examples](docs/choosing.md) to see each mode. For MCP clients, the [optional local adapter](integrations/planner_mcp/README.md) exposes only `openpool_offer` and `openpool_review`. Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
+[Run the examples](docs/choosing.md) to see each mode. For MCP clients, the [optional local adapter](integrations/planner_mcp/README.md) exposes only `openpool_offer` and `openpool_review`. [Adapter 2](integrations/planner_mcp/README.md#upgrade-to-adapter-2) pairs each choice with the original `offerId` so a late reply cannot accidentally match a replacement list.
+
+Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
 
 ## Keep track of usage
 

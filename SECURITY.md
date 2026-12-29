@@ -17,6 +17,7 @@ The optional [MCP adapter](integrations/planner_mcp/README.md) speaks over stand
 ## What the host must do
 
 - Keep approvals, budget, clock, snapshot, file paths and credentials under host control. Never pass a complete agent-generated request to the selector. Pass only a returned issue ID through the second check.
+- Pair MCP review replies with the original `offerId`. It identifies a request and grants no authority. Keep the conversation serial. Replacing a stale reference with the latest one defeats the check.
 - Keep the ledger outside target repositories and sync folders. Protect its directory with local permissions. It is unencrypted. Never send receipts or private estimates to public endpoints.
 - Treat stale, missing or contradictory evidence as a reason to stop. Re-read maintainer instructions, open work and scope before acting. Even a fresh suggestion may miss edits, transfers or simultaneous work.
 - Use a separate review and authorisation process for any subsequent edits, execution or submission. Keep untrusted issue descriptions out of scripts, workflows and command strings. See [GitHub's guidance on script injection](https://docs.github.com/en/actions/concepts/security/script-injections).

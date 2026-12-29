@@ -52,6 +52,8 @@ The host-supplied `current_allowance()` returns, for example, `Allowance(4000, r
 
 `host.review("owner/repo#17")` consumes the outstanding offer, even on failure. It re-reads approvals, every trusted project's candidates, allowance and ledger. Changes in membership, policy or remaining tokens discard the old choice. Starting another choice replaces the previous offer. Do not interleave conversations on one planner. A stale or missing trusted project holds the whole offer. Fix the source, then start again. The window lasts at most 120 seconds and can end earlier.
 
+With this direct Python interface, keep the reply tied to the original call. An ID alone cannot distinguish two offers of the same issue. If using MCP, [adapter 2](../integrations/planner_mcp/README.md#upgrade-to-adapter-2) requires the original `offerId` alongside the issue ID.
+
 The model call itself may have a cost. If recording it changes the ledger before review, the old offer is deliberately held. Rebuild the list and use manual review of the returned ID if appropriate. Avoid an automatic paid retry loop.
 
 Use `host.manual("owner/repo#17")` or `host.automatic("greatest-need")` for a single local suggestion without a pending agent offer. See [all strategies](choosing.md#pick-a-mode).

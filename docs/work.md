@@ -49,4 +49,6 @@ The calculator has no access to your account. It keeps current percentages in th
 
 ## Hand off a decision
 
-Use the [trusted host interface](planner.md) or the [optional two-tool MCP adapter](../integrations/planner_mcp/README.md). Only the structured options go to the model. A selection is always advisory. The studio sends candidate numbers, local ratings, selection settings and the available amount to its loopback preview endpoint. No usage file or agent session is sent. The preview handler reads the directory without writing to it or contacting GitHub. Keep the studio on loopback.
+Use the [trusted host interface](planner.md) or the [optional two-tool MCP adapter](../integrations/planner_mcp/README.md). The MCP client receives structured options and a public `offerId`. [Return the original reference](../integrations/planner_mcp/README.md#upgrade-to-adapter-2) alongside the chosen issue ID. An old reply or an ID alone results in a hold. A selection is always advisory.
+
+The studio sends candidate numbers, local ratings, selection settings and the available amount to its loopback preview endpoint. No usage file or agent session is sent. The preview handler reads the directory without writing to it or contacting GitHub. Keep the studio on loopback.

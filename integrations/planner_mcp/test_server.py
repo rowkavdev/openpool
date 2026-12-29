@@ -49,16 +49,22 @@ class Boundary(unittest.TestCase):
         self.save()
         self.planner = server.connect(self.folder, self.store)
         self.adapter = server.Conversation(self.planner)
+        self.pick = PICK.copy()
 
     def save(self):
         for name, data in (("approvals", self.policy), ("allowance", self.limits)):
             (self.folder / (name+".json")).write_text(json.dumps(data), encoding="utf8")
 
     def offer(self):
-        self.assertEqual(self.adapter.call(server.OFFER, {}), OFFERED)
+        data = self.adapter.call(server.OFFER, {})
+        ref = data.get("offerId")
+        self.assertRegex(ref, r"^[0-9a-f]{32}$")
+        self.assertEqual(data, dict(OFFERED, offerId=ref))
+        self.pick = dict(PICK, offerId=ref)
+        return self.pick.copy()
 
     def review(self):
-        return self.adapter.call(server.REVIEW, PICK)
+        return self.adapter.call(server.REVIEW, self.pick)
 
     def files(self):
         return {p.name: p.read_bytes() for p in self.folder.iterdir()}
@@ -220,6 +226,8 @@ class Boundary(unittest.TestCase):
             for bad in (True, [], {"id": [ID]}, {"id": ID+"\n"}, {"id": ID, "limit": 99},
                         {"id": "example/core#7"}, {"id": "x"*500}, {}):
                 self.offer()
+                if type(bad) is dict:
+                    bad["offerId"] = self.pick["offerId"]
                 self.assertEqual(self.adapter.call(server.REVIEW, bad), HELD)
                 review.assert_called_with(None)
                 self.assertEqual(self.review(), HELD)
@@ -230,8 +238,41 @@ class Boundary(unittest.TestCase):
     def test_offer_is_session_local(self):
         self.offer()
         other = server.Conversation(server.connect(self.folder, self.store))
-        self.assertEqual(other.call(server.REVIEW, PICK), HELD)
+        self.assertEqual(other.call(server.REVIEW, self.pick), HELD)
         self.assertEqual(self.review(), SUGGESTED)
+
+    def test_identical_new_shortlist_does_not_accept_an_old_reply(self):
+        delayed = self.offer()
+        current = self.offer()
+        self.assertNotEqual(delayed["offerId"], current["offerId"])
+        with patch.object(self.planner, "review", wraps=self.planner.review) as review:
+            self.assertEqual(self.adapter.call(server.REVIEW, delayed), HELD)
+            review.assert_called_once_with(None)
+        self.assertEqual(self.review(), HELD)
+        self.offer()
+        self.assertEqual(self.review(), SUGGESTED)
+
+    def test_two_live_conversations_cannot_swap_the_same_issue(self):
+        a = self.offer()
+        other = server.Conversation(server.connect(self.folder, self.store))
+        b = other.call(server.OFFER, {})
+        self.assertEqual(b["options"], OFFERED["options"])
+        self.assertNotEqual(a["offerId"], b["offerId"])
+        self.assertEqual(other.call(server.REVIEW, a), HELD)
+        self.assertEqual(self.review(), SUGGESTED)
+
+    def test_missing_malformed_or_extra_offer_fields_consume_the_attempt(self):
+        for value in (None, True, [], {}, "", 1, "0"*32, "a"*500):
+            with self.subTest(value=value):
+                self.offer()
+                self.assertEqual(self.adapter.call(server.REVIEW, dict(PICK, offerId=value)), HELD)
+                self.assertEqual(self.review(), HELD)
+        self.offer()
+        self.assertEqual(self.adapter.call(server.REVIEW, PICK), HELD)
+        self.assertEqual(self.review(), HELD)
+        arg = self.offer()
+        self.assertEqual(self.adapter.call(server.REVIEW, dict(arg, note="do-not-share")), HELD)
+        self.assertEqual(self.review(), HELD)
 
     def test_disabled_expired_malformed_or_missing_limits(self):
         for change in ({"allowed": False}, {"allowed": 1}, {"expiresAt": self.now},
@@ -328,27 +369,49 @@ class Boundary(unittest.TestCase):
             async with stdio_client(params, errlog=diagnostics) as (reader, writer):
                 async with ClientSession(reader, writer) as client:
                     initialized = await client.initialize()
+                    self.assertEqual(initialized.serverInfo.version, "2.0.0")
                     self.assertIsNone(initialized.capabilities.resources)
                     self.assertIsNone(initialized.capabilities.prompts)
                     tools = (await client.list_tools()).tools
                     self.assertEqual([t.name for t in tools], [server.OFFER, server.REVIEW])
                     self.assertEqual(tools[0].inputSchema["properties"], {})
-                    self.assertEqual(tools[1].inputSchema["required"], ["id"])
+                    self.assertEqual(tools[1].inputSchema["required"], ["id", "offerId"])
                     for tool in tools:
                         self.assertTrue(tool.annotations.readOnlyHint)
                         self.assertFalse(tool.inputSchema["additionalProperties"])
 
+                    pick = PICK.copy()
+
                     async def call(name, arguments, expected):
                         reply = await client.call_tool(name, arguments)
                         self.assertFalse(reply.isError)
+                        ref = None
+                        if expected is OFFERED:
+                            ref = reply.structuredContent.get("offerId")
+                            self.assertRegex(ref, r"^[0-9a-f]{32}$")
+                            self.assertNotEqual(pick.get("offerId"), ref)
+                            pick["offerId"] = ref
+                            expected = dict(OFFERED, offerId=ref)
                         self.assertEqual(reply.structuredContent, expected)
                         self.assertEqual(len(reply.content), 1)
                         self.assertEqual(json.loads(reply.content[0].text), expected)
+                        wire = reply.model_dump_json()
+                        if ref:
+                            wire = wire.replace(ref, "")
                         for marker in ("do-not-share", "snapshot", "allowance", "reserved",
                                        "receipt", "954321", "12345", "weekly", "observedAt",
                                        "ceiling", "resetsAt", self.folder.name):
-                            self.assertNotIn(marker, reply.model_dump_json())
+                            self.assertNotIn(marker, wire)
 
+                    # Same issue, different offers, including an ID-only v1 reply.
+                    await call(server.OFFER, {}, OFFERED)
+                    earlier = pick.copy()
+                    await call(server.OFFER, {}, OFFERED)
+                    await call(server.REVIEW, earlier, HELD)
+                    await call(server.REVIEW, pick, HELD)
+                    await call(server.OFFER, {}, OFFERED)
+                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, pick, HELD)
                     if "windows" in self.limits:
                         self.reading(complete=False)
                         await call(server.OFFER, {}, HELD)
@@ -356,43 +419,43 @@ class Boundary(unittest.TestCase):
                         await call(server.OFFER, {}, OFFERED)
                         self.sample["windows"]["weekly"]["used"] = 46
                         self.reading()
-                        await call(server.REVIEW, PICK, SUGGESTED)
+                        await call(server.REVIEW, pick, SUGGESTED)
                         await call(server.OFFER, {}, OFFERED)
                         self.sample["windows"]["weekly"]["used"] = 47
                         self.reading()
-                        await call(server.REVIEW, PICK, HELD)
+                        await call(server.REVIEW, pick, HELD)
                         await call(server.OFFER, {}, HELD)
                         del self.limits["windows"]
                         self.save()
                         await call(server.OFFER, {}, HELD)
                         return
 
-                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, pick, HELD)
                     await call("unlisted_tool", {"path": "do-not-share"}, HELD)
                     await call(server.OFFER, {"ledger": "do-not-share"}, HELD)
                     await call(server.OFFER, {}, OFFERED)
-                    await call(server.REVIEW, PICK, SUGGESTED)
-                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, pick, SUGGESTED)
+                    await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, OFFERED)
-                    responses = await asyncio.gather(client.call_tool(server.REVIEW, PICK),
-                                                     client.call_tool(server.REVIEW, PICK))
+                    responses = await asyncio.gather(client.call_tool(server.REVIEW, pick),
+                                                     client.call_tool(server.REVIEW, pick))
                     self.assertCountEqual([r.structuredContent for r in responses], [HELD, SUGGESTED])
                     await call(server.OFFER, {}, OFFERED)
-                    await call(server.REVIEW, {**PICK, "override": "do-not-share"}, HELD)
-                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, {**pick, "override": "do-not-share"}, HELD)
+                    await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, OFFERED)
                     self.limits["limit"] -= 1
                     self.save()
-                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, OFFERED)
                     receipt = usage.decode((ROOT/"examples/usage/codex-cli.json").read_bytes())
                     receipt.update(issue=None, model="do-not-share-model", run_id="do-not-share-receipt")
                     usage.record(self.ledger, receipt)
-                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, OFFERED)
                     self.policy["issues"][0]["optIn"] = False
                     self.save()
-                    await call(server.REVIEW, PICK, HELD)
+                    await call(server.REVIEW, pick, HELD)
                     await call(server.OFFER, {}, HELD)
 
 

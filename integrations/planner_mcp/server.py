@@ -6,7 +6,9 @@ import os
 from pathlib import Path
 import stat
 import sys
+from threading import Lock
 import time
+from uuid import uuid4
 
 from mcp import types
 from mcp.server.lowlevel import Server
@@ -150,14 +152,20 @@ def _held():
 
 
 class Conversation:
-    """One serial stream per planner. Track only IDs actually exposed in this stream."""
+    """Pair each reply with the offer that prompted it, even for identical lists."""
 
     def __init__(self, planner):
         self.planner = planner
-        self.visible = set()
+        self._pending = None
+        self._lock = Lock()
 
     def call(self, name, arguments):
-        previous, self.visible = self.visible, set()
+        # Keep replacement and consumption in the same order as the planner calls.
+        with self._lock:
+            return self._call(name, arguments)
+
+    def _call(self, name, arguments):
+        previous, self._pending = self._pending, None
         try:
             if name == OFFER and type(arguments) is dict and not arguments:
                 rows = self.planner.offer()
@@ -167,14 +175,20 @@ class Conversation:
                 ids = {row["id"] for row in options}
                 if len(ids) != len(options):
                     return _held()
-                self.visible = ids
-                return {"status": "offered", "options": options, "authorized": False}
+                # A public correlation ID carries no host data or authority.
+                # A new process also gets fresh IDs, even for the same issue list.
+                offer_id = uuid4().hex
+                self._pending = (offer_id, ids)
+                return {"status": "offered", "offerId": offer_id, "options": options,
+                        "authorized": False}
             # Malformed attempts consume the outstanding offer too. Never pass a
             # policy, path, prompt, receipt or other client object to the host.
             choice = None
-            if name == REVIEW and type(arguments) is dict and set(arguments) == {"id"}:
+            if (name == REVIEW and previous is not None and type(arguments) is dict
+                    and set(arguments) == {"id", "offerId"}
+                    and type(arguments["offerId"]) is str and arguments["offerId"] == previous[0]):
                 value = arguments["id"]
-                if type(value) is str and value in previous:
+                if type(value) is str and value in previous[1]:
                     choice = value
             result = self.planner.review(choice)
             if (choice is not None and result["status"] == "suggested"
@@ -189,7 +203,7 @@ class Conversation:
 
 
 def make_server(planner):
-    app = Server("openpool-planner", version="1.0.0")
+    app = Server("openpool-planner", version="2.0.0")
     conversation = Conversation(planner)
     annotations = types.ToolAnnotations(readOnlyHint=True, destructiveHint=False,
                                         idempotentHint=False, openWorldHint=False)
@@ -198,15 +212,17 @@ def make_server(planner):
     async def tools():
         return [
             types.Tool(name=OFFER, annotations=annotations,
-                       description="Replace the shortlist with locally reviewed options. "
+                       description="Get a fresh offerId and locally reviewed options. Replaces any previous offer. "
                        "No permission to work. Unknown hold coverage means availability is unconfirmed.",
                        inputSchema={"type": "object", "properties": {}, "additionalProperties": False}),
             types.Tool(name=REVIEW, annotations=annotations,
-                       description="Return one exact ID from the current shortlist for advisory review. "
+                       description="Return one exact issue id and the offerId from that same offer. "
                        "One attempt consumes the offer. Never starts or claims work. Stop if held.",
-                       inputSchema={"type": "object", "properties": {"id": {
-                           "type": "string", "minLength": 5, "maxLength": 151}},
-                           "required": ["id"], "additionalProperties": False}),
+                       inputSchema={"type": "object", "properties": {
+                           "id": {"type": "string", "minLength": 5, "maxLength": 151},
+                           "offerId": {"type": "string", "minLength": 32, "maxLength": 32,
+                                       "pattern": "^[0-9a-f]{32}$"}},
+                           "required": ["id", "offerId"], "additionalProperties": False}),
         ]
 
     # Validate at the one-shot boundary. Automatic SDK validation can quote bad
