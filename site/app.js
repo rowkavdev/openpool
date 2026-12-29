@@ -250,7 +250,7 @@
   function clearIssues() {
     cancel("issues"); clearTimeout(issueTimer);
     $("issue-list").replaceChildren();
-    text("issue-api",""); show("issue-api",false); show("issue-refresh",false);
+    text("issue-api",""); show("issue-api",false); show("issue-work",false); $("issue-work").removeAttribute("href"); show("issue-refresh",false);
     text("issue-note",""); text("issue-repo","");
   }
   function dismissIssues() { clearIssues(); issues.close() }
@@ -269,7 +269,7 @@
     text("issue-note","Checking the current list…");
     issues.showModal();
     function unavailable() {
-      $("issue-list").replaceChildren(); show("issue-api",false);
+      $("issue-list").replaceChildren(); show("issue-api",false); show("issue-work",false); $("issue-work").removeAttribute("href");
       text("issue-note","This list may have changed. Refresh the repository to check again.");
       show("issue-refresh",true);
     }
@@ -301,6 +301,10 @@
         li.append(entry); $("issue-list").append(li);
       }
       text("issue-api","GET "+path); show("issue-api",true);
+      if ($("issue-list").children.length) {
+        $("issue-work").href="/work.html#repo/"+item.slug.toLowerCase();
+        show("issue-work",true);
+      }
       issueTimer=setTimeout(unavailable,left());
     },err=>{
       if (!issues.open || current!==revision) return;

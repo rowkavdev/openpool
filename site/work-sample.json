@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "runs": 4,
+  "first": "2026-01-01T10:00:00Z",
+  "last": "2026-01-04T10:00:00Z",
+  "counts": {
+    "input": 2700,
+    "output": 440,
+    "total": 3140,
+    "cached": 1450,
+    "cache_write": null,
+    "reasoning": null
+  },
+  "known": {
+    "input": 2700,
+    "output": 440,
+    "total": 3140,
+    "cached": 1450,
+    "cache_write": 110,
+    "reasoning": 160
+  },
+  "coverage": {
+    "input": 4,
+    "output": 4,
+    "total": 4,
+    "cached": 4,
+    "cache_write": 3,
+    "reasoning": 3
+  },
+  "by_model": [
+    {
+      "source": "codex-cli",
+      "provider": "codex",
+      "model": "example-a",
+      "effort": "high",
+      "runs": 1,
+      "first": "2026-01-01T10:00:00Z",
+      "last": "2026-01-01T10:00:00Z",
+      "counts": {
+        "input": 1000,
+        "output": 200,
+        "total": 1200,
+        "cached": 750,
+        "cache_write": 10,
+        "reasoning": 100
+      },
+      "known": {
+        "input": 1000,
+        "output": 200,
+        "total": 1200,
+        "cached": 750,
+        "cache_write": 10,
+        "reasoning": 100
+      },
+      "coverage": {
+        "input": 1,
+        "output": 1,
+        "total": 1,
+        "cached": 1,
+        "cache_write": 1,
+        "reasoning": 1
+      }
+    },
+    {
+      "source": "codex-app",
+      "provider": "codex",
+      "model": "example-a",
+      "effort": "low",
+      "runs": 1,
+      "first": "2026-01-02T10:00:00Z",
+      "last": "2026-01-02T10:00:00Z",
+      "counts": {
+        "input": 300,
+        "output": 90,
+        "total": 390,
+        "cached": 100,
+        "cache_write": null,
+        "reasoning": 0
+      },
+      "known": {
+        "input": 300,
+        "output": 90,
+        "total": 390,
+        "cached": 100,
+        "cache_write": 0,
+        "reasoning": 0
+      },
+      "coverage": {
+        "input": 1,
+        "output": 1,
+        "total": 1,
+        "cached": 1,
+        "cache_write": 0,
+        "reasoning": 1
+      }
+    },
+    {
+      "source": "openai-responses",
+      "provider": "openai",
+      "model": "example-a",
+      "effort": "medium",
+      "runs": 1,
+      "first": "2026-01-03T10:00:00Z",
+      "last": "2026-01-03T10:00:00Z",
+      "counts": {
+        "input": 800,
+        "output": 100,
+        "total": 900,
+        "cached": 300,
+        "cache_write": 0,
+        "reasoning": 60
+      },
+      "known": {
+        "input": 800,
+        "output": 100,
+        "total": 900,
+        "cached": 300,
+        "cache_write": 0,
+        "reasoning": 60
+      },
+      "coverage": {
+        "input": 1,
+        "output": 1,
+        "total": 1,
+        "cached": 1,
+        "cache_write": 1,
+        "reasoning": 1
+      }
+    },
+    {
+      "source": "anthropic-messages",
+      "provider": "anthropic",
+      "model": "example-b",
+      "effort": null,
+      "runs": 1,
+      "first": "2026-01-04T10:00:00Z",
+      "last": "2026-01-04T10:00:00Z",
+      "counts": {
+        "input": 600,
+        "output": 50,
+        "total": 650,
+        "cached": 300,
+        "cache_write": 100,
+        "reasoning": null
+      },
+      "known": {
+        "input": 600,
+        "output": 50,
+        "total": 650,
+        "cached": 300,
+        "cache_write": 100,
+        "reasoning": 0
+      },
+      "coverage": {
+        "input": 1,
+        "output": 1,
+        "total": 1,
+        "cached": 1,
+        "cache_write": 1,
+        "reasoning": 0
+      }
+    }
+  ],
+  "advisory": true,
+  "whole_ledger": true,
+  "budget": 4000,
+  "reserved": 250,
+  "remaining": 610,
+  "over_by": 0
+}

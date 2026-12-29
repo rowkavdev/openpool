@@ -1,0 +1,41 @@
+# Prepare a shortlist in the studio
+
+Start with [the studio quick start](../README.md#try-the-studio). Open **Work** in the local page. No model sign-in, remote worker or SSH connection is involved.
+
+## Try the example in under a minute
+
+1. With **Sample data** in the header, load `example/core`. Two known holds have already been excluded. Four of the six remaining issues have fictional reviews.
+2. Choose **My agent** and **Preview shortlist**. Four IDs fit the example balance of 4,000 tokens. Switch to **Automatic ranking** and choose **Biggest impact** to suggest `example/core#6`. **I choose** checks a single reviewed ID.
+3. Open **Usage**. The sample has four records from the bundled [usage examples](usage.md). Of 4,000 tokens, 3,140 have been reported and 250 reserved. Select **Use balance in Work**. With 610 left, none of the four reviewed issues fits.
+4. Review issue 8. Choose a kind, size and an estimate of 400 tokens. Verify the example and save the review. Select **My agent** again and preview the shortlist. Only issue 8 fits.
+5. Save a sample policy. The `fixture` flag and frozen clock keep it separate from public records.
+
+## Review a public listing
+
+Use `python -B start.py --public`. In **Cards**, check the project's full GitHub URL. Open the candidate count and choose **Review these issues**, or enter the existing `owner/repository` in **Work**.
+
+- Each review starts with the issue on GitHub. Check the work, maintainer intent and other contributors. Only include issues you want considered. Task size describes the work. Reasoning effort describes a model setting.
+- This editor covers one repository and up to 20 reviews. The [Python selector](choosing.md) also supports multiple repositories in trust order. The need and impact ratings are yours. Leave them blank when unknown. A rule that depends on a missing rating skips that issue.
+- If claim status is unknown, the default blocks a selection. You can explicitly include unconfirmed issues for review. Check their actual availability before proceeding.
+- Enter a balance **after** subtracting reported usage and a reserve. This previews what fits. A checked choice cannot start work or charge an account.
+- Save `approvals.json` in a private folder outside all checkouts and sync services. Keep it outside the model's reach. The download includes **all reviewed issues**, including those too costly at the current balance. The host independently reads the current allowance. The file contains no receipts, provider keys or token balance. A public policy lasts one hour. Revoke it sooner by removing the file or the relevant rows.
+
+The local preview and download re-read the studio's candidate data. A change to the visible numbers, timestamp or claim count blocks export. The preview expires within two minutes. The server does not re-fetch GitHub on each preview. Changes on GitHub may not yet be visible, including edits to an issue or a transfer. Recheck projects in Cards. A downloaded policy is never proof of identity or permission.
+
+## Inspect a private usage report
+
+Generate a report from one budget period using [the local ledger](usage.md). From `engine/`, set `$ledger` and `$report` to private absolute paths. The output is plain JSON. Choose a new output filename.
+
+```sh
+python -B -m agentkit.usage summary --ledger "$ledger" --by-model --budget 4000 --reserved 250 > "$report"
+```
+
+In Windows PowerShell 5.1, use `| Set-Content -LiteralPath $report -Encoding UTF8` instead of redirecting with `>`.
+
+Open **Usage → Open summary** and select that JSON file. The browser checks the totals, per-model sums and counter coverage. The view accepts UTF-8 summaries up to 128 KiB with up to 250 groups. A partial reasoning count shows how many records reported it. Extra fields and conflicting totals are refused.
+
+The report is parsed in the browser. The studio does not upload the file, persist it in web storage or look for provider logs. Changing the budget or reserve clears any previously applied balance. Filtered summaries are view-only. Even a whole-ledger summary is only as complete as the imported receipts. Check for other usage before applying its balance. These files are not authenticated.
+
+## Hand off a decision
+
+Use the [trusted host interface](planner.md) or the [optional two-tool MCP adapter](../integrations/planner_mcp/README.md). Only the structured options go to the model. A selection is always advisory. The studio sends candidate numbers, local ratings, selection settings and the available amount to its loopback preview endpoint. No usage file or agent session is sent. The preview handler reads the directory without writing to it or contacting GitHub. Keep the studio on loopback.

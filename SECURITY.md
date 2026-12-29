@@ -8,6 +8,10 @@ The Python selector reads structured values and returns a suggestion or a hold. 
 
 The optional studio serves the loopback interface. It launches a fixed local Node renderer without a shell for card generation. The renderer receives validated fields. `--open` can launch your browser. Public mode contacts GitHub and may use optional operator credentials. Install dependencies from a trusted checkout. Keep the local server private and do not forward its port.
 
+The **Usage** page parses a user-selected summary locally. A **Work** preview sends the remaining amount, candidate snapshot, settings and ratings to the loopback server. No usage files, approval paths or operator secrets are accepted by the preview protocol. A saved policy is sensitive. Store it separately from public project files.
+
+The optional [MCP adapter](integrations/planner_mcp/README.md) speaks over standard input and output. A trusted client starts a fixed Python process. Neither advertised tool runs model-selected commands. A model with independent filesystem or command access could still read or change host data. Use separate permissions and never attach the private directory to the model.
+
 ## What the host must do
 
 - Keep approvals, budget, clock, snapshot, file paths and credentials under host control. Never pass a complete agent-generated request to the selector. Pass only a returned issue ID through the second check.

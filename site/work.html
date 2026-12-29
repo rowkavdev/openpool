@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose work · OpenPool</title>
+<link rel="stylesheet" href="/work.css">
+<script defer src="/work.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="/">OpenPool</a>
+  <nav aria-label="Studio"><a href="/">Cards</a><a id="workNav" href="#work" aria-current="page">Work</a><a id="usageNav" href="#usage">Usage</a></nav>
+  <span id="mode" role="status">Connecting</span>
+</div></header>
+<noscript>Enable JavaScript to prepare a shortlist or view a local summary.</noscript>
+<main class="wrap">
+<section id="planPane" aria-labelledby="planTitle">
+  <div class="intro"><h1 id="planTitle">Choose work</h1>
+    <p>Review the issues you trust. Decide who picks one.</p></div>
+  <form id="lookup" autocomplete="off">
+    <label for="slug">Repository</label>
+    <div><input id="slug" type="text" spellcheck="false" maxlength="140" placeholder="owner/repository" required>
+      <button type="submit" class="secondary">Load issues</button></div>
+    <p id="sourceNote" role="status"></p>
+  </form>
+  <div class="split">
+    <section class="issues" aria-labelledby="reviewTitle">
+      <div class="topline"><h2 id="reviewTitle">Candidate issues</h2><span id="tally"></span></div>
+      <p id="reviewHelp">Load a project already checked in Cards.</p>
+      <button type="button" id="jump">Jump to selection ↓</button>
+      <ul id="rows" aria-label="Eligible issue numbers"></ul>
+      <label id="unknownWrap" hidden class="inline"><input type="checkbox" id="unknown"> Include issues with unknown claim status for review</label>
+    </section>
+    <aside id="controls" aria-labelledby="decisionTitle">
+      <div class="topline"><h2 id="decisionTitle">Selection</h2><a href="#usage">View usage</a></div>
+      <label for="remaining">Available after reserve</label>
+      <div class="field"><input type="number" id="remaining" min="0" max="10000000" step="1" inputmode="numeric" placeholder="Enter amount"><span>tokens</span></div>
+      <label for="picker">Who chooses?</label>
+      <select id="picker">
+        <option value="agent">My agent</option><option value="auto">Automatic ranking</option><option value="manual">I choose</option>
+      </select>
+      <div id="autoBox" hidden><label for="strategy">Rank by</label><select id="strategy">
+        <option value="trusted-first">Trusted project first</option><option value="greatest-need">Greatest need</option>
+        <option value="smallest-first">Smallest task</option><option value="biggest-impact">Biggest impact</option>
+        <option value="large-only">Large tasks only</option>
+      </select></div>
+      <div id="manualBox" hidden><label for="manual">Reviewed issue</label><select id="manual"></select></div>
+      <button type="button" id="preview" class="primary fill" disabled>Preview shortlist</button>
+      <div id="result" role="status"></div>
+      <div id="downloads" hidden>
+        <button type="button" id="download" class="secondary fill">Save private policy</button>
+        <p id="saveNote"></p>
+      </div>
+      <p class="foot">Previewing sends your ratings and balance to this local studio. No model call, claim or command. Keep the policy private.</p>
+    </aside>
+  </div>
+</section>
+<section id="usagePane" aria-labelledby="usageTitle" hidden>
+  <div class="intro usehead">
+    <div><h1 id="usageTitle">Token usage</h1><p id="origin">Fictional example</p></div>
+    <div class="actions"><button type="button" class="secondary" id="sample">Example</button>
+      <input id="summaryFile" type="file" accept=".json,application/json" hidden>
+      <button id="openFile" type="button" class="primary">Open summary</button></div>
+  </div>
+  <p id="fileNote" role="status"></p>
+  <div id="usageBody" hidden>
+    <section class="budget" aria-labelledby="budgetTitle">
+      <div><h2 id="budgetTitle">Available after reserve</h2>
+        <div class="amount"><strong id="balance"></strong> <span>tokens</span></div>
+        <p id="balanceNote"></p>
+        <div class="meter" aria-hidden="true"><svg viewBox="0 0 100 1" preserveAspectRatio="none">
+          <rect width="100" height="1" fill="#dfe4e8"></rect><rect id="spendBar" width="0" height="1" fill="#2956cb"></rect>
+          <rect id="heldBar" x="0" width="0" height="1" fill="#8ca8eb"></rect></svg></div>
+        <div class="legend"><span>Used <b id="spent"></b></span><span>Reserved <b id="saved"></b></span><span>Free <b id="free"></b></span></div>
+      </div>
+      <div><div class="pair"><div><label for="budget">Token budget</label><input type="number" id="budget" min="1" max="10000000" step="1" inputmode="numeric"></div>
+        <div><label for="reserve">Reserve</label><input type="number" id="reserve" min="0" max="10000000" step="1" inputmode="numeric"></div></div>
+        <button type="button" class="secondary fill" id="applyBudget">Use balance in Work →</button><p id="applyNote"></p>
+      </div>
+    </section>
+    <dl id="metrics"></dl>
+    <section class="models" aria-labelledby="modelsTitle">
+      <div class="topline"><h2 id="modelsTitle">Model and effort</h2><span id="runs"></span></div>
+      <div id="groups"></div>
+      <p>Effort is the configured setting. Cache reads are part of input. Reported reasoning tokens are part of output. The total counts each token once.</p>
+    </section>
+  </div>
+  <details><summary>How to open your own usage</summary>
+  <p>Use a private JSON summary exported by the OpenPool ledger with model groups. Import only a complete budget period. A filtered report can omit usage. Never load a transcript or an account file.</p>
+  <p>From <code>engine/</code> set the ledger and report paths to files in your private directory. Use <code>--by-model</code>. Open the UTF-8 JSON summary here.</p>
+  <pre>python -B -m agentkit.usage summary --ledger "$ledger" --by-model --budget 4000 --reserved 250 &gt; "$report"</pre>
+  <p>In Windows PowerShell 5.1 replace the final redirection with <code>| Set-Content -Encoding UTF8 -LiteralPath $report</code>.</p>
+  <p>Your summary stays in this tab. Only the remaining amount goes to the local preview when you choose to use it. This estimate cannot enforce a provider limit.</p></details>
+</section>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle">
+<form id="reviewForm" autocomplete="off">
+  <div class="topline"><h2 id="editorTitle">Review issue</h2><button type="button" id="cancel" aria-label="Cancel review">×</button></div>
+  <p id="editorHelp"></p>
+  <div class="pair"><div><label for="scope">Kind of work</label><select id="scope" required><option value="">Choose…</option>
+    <option value="docs">Documentation</option><option value="tests">Tests</option><option value="code">Code</option><option value="maintenance">Maintenance</option><option value="design">Design</option>
+  </select></div><div><label for="effort">Task size</label><select id="effort" required><option value="">Choose…</option>
+    <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
+  </select></div></div>
+  <label for="cost">Estimated tokens</label><input id="cost" type="number" min="1" max="10000000" step="1" inputmode="numeric" required>
+  <div class="pair"><div><label for="need">Need · 1 to 5</label><input id="need" type="number" min="1" max="5" step="1" inputmode="numeric" placeholder="Unknown"></div>
+    <div><label for="impact">Impact · 1 to 5</label><input id="impact" type="number" min="1" max="5" step="1" inputmode="numeric" placeholder="Unknown"></div></div>
+  <label class="inline"><input id="consent" type="checkbox" required> I reviewed this issue and want it considered.</label>
+  <div class="actions"><button type="button" class="secondary" id="remove">Remove</button><button type="submit" class="primary">Save review</button></div>
+</form>
+</dialog>
+</body>
+</html>

@@ -278,7 +278,8 @@ def summary(path, *, issue=None, budget=None, reserved=0, since=None, until=None
             for (s, m, e), g in groups.items()
         ]
     balance = None if budget is None else budget - reserved - result["counts"]["total"]
-    return dict(schema=1, **result, advisory=True, budget=budget, reserved=reserved,
+    return dict(schema=1, **result, advisory=True, whole_ledger=issue is None and since is None and until is None,
+                budget=budget, reserved=reserved,
                 remaining=None if balance is None else max(0, balance),
                 over_by=None if balance is None else _int(max(0, -balance)))
 
@@ -296,9 +297,10 @@ def main(argv=None):
     parser = _Parser(prog="python -B -m agentkit.usage", allow_abbrev=False, description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("normalize", help="validate one usage envelope from stdin")
+    init = commands.add_parser("init", allow_abbrev=False, help="create or validate an explicit private ledger")
     add = commands.add_parser("record", allow_abbrev=False, help="append one envelope from stdin")
     report = commands.add_parser("summary", allow_abbrev=False, help="report selected token counts")
-    for cmd in (add, report):
+    for cmd in (init, add, report):
         cmd.add_argument("--ledger", required=True, help="dedicated private local .sqlite path")
     for key in ("issue", "since", "until"):
         report.add_argument("--" + key)
@@ -307,7 +309,10 @@ def main(argv=None):
     report.add_argument("--reserved", type=_number, default=0)
     try:
         a = parser.parse_args(argv)
-        if a.command == "summary":
+        if a.command == "init":
+            initialize(a.ledger)
+            result = {"status": "ready"}
+        elif a.command == "summary":
             result = summary(a.ledger, issue=a.issue, since=a.since, until=a.until,
                              budget=a.budget, reserved=a.reserved, by_model=a.by_model)
         else:

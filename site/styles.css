@@ -32,6 +32,8 @@ code,pre,kbd,.tiny{font:.88rem/1.52 var(--mono)}
 .tint{color:var(--accent)}
 header{border-bottom:1px solid var(--line)}
 .bar{min-height:72px;gap:18px}
+.work-link{color:inherit}
+@media(max-width:380px){header .bar{flex-wrap:wrap;padding:9px 0}header .bar #mode{order:3;margin:0;max-width:none;flex-basis:100%}header .work-link{margin-left:auto}}
 .brand{font-size:1.58rem;font-weight:750;line-height:1;letter-spacing:-.06em}
 h1{display:flex;align-items:center;gap:18px;color:var(--muted);font-weight:470;font-size:1rem;letter-spacing:-.014em}
 h1:before{content:"/";color:#aeafa8;font-size:1.1rem}

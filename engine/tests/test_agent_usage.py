@@ -185,6 +185,21 @@ class UsageTests(unittest.TestCase):
         r = self.cli(["summary", "--ledger", str(self.db), "--budget", "2000", "--reserved", "100"])
         self.assertEqual(r["remaining"], 700)
 
+    def test_cli_initialize_preserves_prior_receipts(self):
+        args = ["init", "--ledger", str(self.db)]
+        self.assertEqual(self.cli(args), {"status": "ready"})
+        self.assertEqual(u.summary(self.db)["runs"], 0)
+        u.record(self.db, sample())
+        self.assertEqual(self.cli(args), {"status": "ready"})
+        self.assertEqual(u.summary(self.db)["counts"]["total"], 1200)
+
+    def test_filtered_reports_cannot_represent_the_whole_ledger(self):
+        u.record(self.db, sample())
+        self.assertTrue(u.summary(self.db, by_model=True)["whole_ledger"])
+        for values in ({"issue": "example/core#7"}, {"since": "2026-01-01T00:00:00Z"},
+                       {"until": "2027-01-01T00:00:00Z"}):
+            self.assertFalse(u.summary(self.db, **values)["whole_ledger"])
+
     def test_cli_does_not_echo_or_store_rejected_input(self):
         for args, data in [(["record", "--ledger", str(self.db)], json.dumps(dict(sample(), text="marker")).encode()),
                            (["normalize"], b"marker"), (["marker"], b""),

@@ -9,10 +9,12 @@ python -B -m agentkit
 
 The example uses a frozen directory, a temporary ledger and a deterministic stand-in for a model. Manual and ranked choices work without a model. Five choices reach the stand-in. It picks `example/core#6` for impact. Four synthetic receipts count once each despite eight imports. The earlier choice is held. Of 4,000 tokens, 3,140 were reported and 250 reserved. The remaining 610 are below the cheapest estimate. All temporary files are removed.
 
+For a client that speaks MCP, use the [optional local adapter](../integrations/planner_mcp/README.md). It keeps the host files out of tool arguments.
+
 ## Connect an existing studio
 
 1. Use [public mode](directory.md) to check the projects you care about. A separate local process can read candidate numbers even after the studio stops, until the snapshot expires.
-2. Keep [your approval policy](choosing.md) in a private folder you control. Start with the `approvals` object in the [public example](../examples/selection/public-review.json). Replace the fictional repository, issue numbers, scope, costs and Unix timestamps with values you reviewed. Keep `fixture` false. Do not use the sample timestamps.
+2. Keep [your approval policy](choosing.md) in a private folder you control. Save it from [Work](work.md) or start with the `approvals` object in the [public example](../examples/selection/public-review.json). Replace the fictional repository, issue numbers, scope, costs and Unix timestamps with values you reviewed. Keep `fixture` false. Do not use the sample timestamps.
 3. Use a dedicated, private `.sqlite` ledger for each budget period. On first use only, call `usage.initialize(ledger)` to start at zero if you have verified that baseline. Otherwise import existing usage first. Opening an existing ledger this way preserves its rows. Do not automatically create a missing ledger when you start the planner.
 4. Use one planner instance per independent conversation. The trusted host chooses the files, budget and directory. Give the model only the value of `options`.
 

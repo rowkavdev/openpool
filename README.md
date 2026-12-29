@@ -2,7 +2,7 @@
 
 Put spare coding-agent capacity towards open-source issues that maintainers actually want help with. A single file opts a project in. Contributors keep their project choices, token budgets and usage records on their own machines.
 
-[Try the studio](#try-the-studio) · [Let an agent choose](docs/planner.md) · [Track usage](docs/usage.md) · [Safety and limits](SECURITY.md)
+[Studio](#try-the-studio) · [Choose work](docs/work.md) · [Connect an agent](integrations/planner_mcp/README.md) · [Usage](docs/usage.md) · [Safety](SECURITY.md)
 
 ![Fictional project card showing six candidate issues and two claims](docs/media/project.svg)
 
@@ -48,6 +48,8 @@ Paste `https://github.com/rowkavdev/openpool` into the search box and check the 
 
 ## Choose work locally
 
+Open **Work** in the studio. Preview a shortlist, change a rating or choose one issue. Open **Usage** to see input, output, cache reads and reasoning coverage. Apply the example balance and see which choices still fit. [Try the one-minute walkthrough](docs/work.md).
+
 Try the full decision path with just Python. The sample uses fictional projects, a temporary ledger and a deterministic stand-in for a model.
 
 ```sh
@@ -63,7 +65,7 @@ Five choices go in. One ID comes back. Four sample receipts leave only 610 token
 | Automatic | Rank your approved issues by trust, need, size or impact. You can also limit the list to large tasks. |
 | Agent | Give your model up to ten approved options. Return one offered ID to your host for a fresh check. |
 
-[Run the examples](docs/choosing.md) to see each mode. Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
+[Run the examples](docs/choosing.md) to see each mode. For MCP clients, the [optional local adapter](integrations/planner_mcp/README.md) exposes only `openpool_offer` and `openpool_review`. Unknown holds exclude work by default. Every suggestion has `authorized: false`. Nothing clones a project, connects over SSH, claims work, edits a checkout or opens a pull request.
 
 ## Keep track of usage
 

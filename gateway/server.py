@@ -20,7 +20,10 @@ from urllib.parse import parse_qsl
 from xml.etree import ElementTree
 
 HOST = "127.0.0.1"
-ASSETS = {"/index.html": "text/html", "/styles.css": "text/css", "/app.js": "text/javascript"}
+ASSETS = {"/index.html": "text/html", "/styles.css": "text/css", "/app.js": "text/javascript",
+          "/work.html": "text/html", "/work.css": "text/css", "/work.js": "text/javascript",
+          "/work-sample.json": "application/json"}
+PREVIEW = "/studio/preview"
 SIZES = {"badge": (256, 40), "compact": (420, 156), "wide": (720, 168), "poster": (640, 360)}
 THEMES = {"light", "dark", "midnight", "mono"}
 OWNER = r"[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?"
@@ -115,7 +118,7 @@ def request_body(env, origin):
     length = env.get("CONTENT_LENGTH") or "0"
     guard(re.fullmatch(r"[0-9]{1,9}", length))
     length = int(length)
-    guard(length <= BODY_LIMIT, 413)
+    guard(length <= (16384 if env.get("PATH_INFO") == PREVIEW else BODY_LIMIT), 413)
     if env["REQUEST_METHOD"] != "POST":
         guard(not length)
         return b"", None
@@ -125,6 +128,8 @@ def request_body(env, origin):
     guard(length > 0)
     raw = env["wsgi.input"].read(length)
     guard(len(raw) == length)
+    if env.get("PATH_INFO") == PREVIEW:
+        return raw, None
     try:
         obj = decode(raw)
     except (ValueError, RecursionError):
@@ -339,7 +344,8 @@ Unknown counts are unverified. A listing grants no permission to work.
 
 
 class Gateway:
-    def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False):
+    def __init__(self, registry, site, renderer, discover=False, *, refresh_known=False, preview=None):
+        self.preview = preview
         self.refresh_known = refresh_known
         self.discover = discover
         self.busy = threading.Lock()
@@ -364,9 +370,13 @@ class Gateway:
         guard(len(path) + len(query) <= 511 and re.fullmatch(r"/[A-Za-z0-9._/-]*", path))
         guard(re.fullmatch(r"[!-~]*", query) and "#" not in query)
         method = env["REQUEST_METHOD"]
-        if path == "/v1/check":
+        if path in ("/v1/check", PREVIEW):
             guard(method == "POST", 405)
             guard(not query)
+            if path == PREVIEW:
+                guard(self.preview is not None, 404, "not_found")
+                status, result = self.preview(self.registry, body)
+                return status, JSON, encode(result), None
         else:
             guard(method in ("GET", "HEAD"), 405)
             method = "GET"
@@ -432,7 +442,7 @@ class Gateway:
         if mime == "application/zip":
             headers.append(("Content-Disposition", 'attachment; filename="OpenPool-kit.zip"'))
         if status == 405:
-            headers.append(("Allow", "POST" if env.get("PATH_INFO") == "/v1/check" else "GET, HEAD"))
+            headers.append(("Allow", "POST" if env.get("PATH_INFO") in ("/v1/check", PREVIEW) else "GET, HEAD"))
         start_response(f"{status} {HTTPStatus(status).phrase}", headers)
         yield b"" if env.get("REQUEST_METHOD") == "HEAD" else data
         # HTTP has already flushed Content-Length bytes. No task outlives this request.
@@ -580,6 +590,9 @@ def make_app(registry, site, renderer, node, db, *, public=False, discover=False
     sys.path.insert(0, str(registry))
     try:
         from registry import api, fixture
+        from agentkit import workbench
+        if Path(workbench.__file__).resolve().parent != registry / "agentkit":
+            raise ValueError("Unexpected planner location")
         for module in (api, fixture):
             if Path(module.__file__).resolve().parent != registry / "registry":
                 raise ValueError("Unexpected registry location")
@@ -597,4 +610,4 @@ def make_app(registry, site, renderer, node, db, *, public=False, discover=False
     finally:
         sys.path.pop(0)
     return Gateway(app, site, lambda *args: render(node, renderer, *args), discover,
-                   refresh_known=refresh_known)
+                   refresh_known=refresh_known, preview=workbench.preview)
