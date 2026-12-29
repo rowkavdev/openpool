@@ -21,6 +21,7 @@
     [5,"docs","small",1000,1,1], [6,"code","medium",3000,3,5]
   ];
   const reviews = new Map();
+  let lastEstimate;
   let originMode, source, editing, sequence = 0, previewId = 0, policy, expiry, loading = false;
   let report, example = true, fileRevision = 0, balance, linked = false;
 
@@ -70,14 +71,19 @@
       queued() && changed() ? "Update the queue or discard your edits first." :
       queued() && stale.size ? "Open each flagged project to review it again, or remove it." :
       queued() && !total ? "Add a reviewed project first." :
+      !total && source ? (source.issues.length ? "Review an issue to start your shortlist." : "No issues to review.") :
       !total ? "Load a project and review an issue." :
       mixed ? reasons.mixed_coverage :
       blocked ? reasons.unknown_holds :
       summary+" · "+total+(total===1?" review":" reviews")+
       (queued() && source && reviews.size && indexOf(source.slug)<0 ? ". "+source.slug+" is outside this queue." : "");
-    text("included",message);
+    const balance = number("remaining");
+    const over = balance===null ? 0 : list.flatMap(g=>g.reviewed).filter(r=>r.cost>balance).length;
+    const hint = blocked || mixed ? "" : balance===null ? " · Enter your token balance." :
+      over ? " · "+over+" over balance" : "";
+    text("included",message+hint);
     $("included").classList.toggle("warn",Boolean(mixed || (queued() && (changed() || stale.size))));
-    $("compare").disabled = Boolean(paused || blocked || number("remaining") == null);
+    $("compare").disabled = Boolean(paused || blocked || balance===null);
     $("preview").disabled = Boolean($("compare").disabled ||
       ($("picker").value==="manual" && !$("manual").value));
   }
@@ -159,6 +165,7 @@
   }
 
   function restore(group) {
+    lastEstimate = null;
     reviews.clear();
     for (const r of group.reviewed) reviews.set(r.number,r);
     $("unknown").checked = group.allowUnknownHolds;
@@ -215,6 +222,8 @@
     const oldFocus = document.activeElement?.dataset?.review;
     $("rows").replaceChildren();
     text("tally", source ? reviews.size + " of " + source.issues.length + " reviewed" : "");
+    text("reviewCap",reviews.size>=20 && source.issues.length>reviews.size ?
+      "20 reviews reached. Remove a review to consider another issue." : "");
     for (const n of source?.issues || []) {
       const li = el("li");
       const id = originMode==="fixture" ? el("span","#"+n) : issueLink(source.slug,n);
@@ -227,7 +236,7 @@
         desc.append(el("p",fmt(row.cost)+" tokens"+(over ? " · Over balance" : "")+
           " · Need "+(row.need ?? "–")+" · Impact "+(row.impact ?? "–"),over ? "over" : ""));
       } else {
-        desc.append(el("p","Not reviewed"));
+        desc.append(el("p",reviews.size>=20 ? "Review limit reached" : "Not reviewed"));
       }
       const btn = el("button",row ? "Edit" : "Review");
       btn.dataset.review = String(n);
@@ -633,6 +642,40 @@
     ratingForm(n,reviews.get(n));
   }
 
+  function showGap() {
+    const balance = number("remaining"), cost = number("cost");
+    text("costGap",!ratingTarget && balance!==null && cost>balance ?
+      fmt(cost-balance)+" tokens over balance. A saved policy can still include this review." : "");
+  }
+
+  // Only a new, individually saved review from this listing can seed a blank
+  // form. Never use imported ratings, saved queue snapshots or sample defaults.
+  const reuse = $("reuseEstimate");
+  const estimateFields = ["scope","effort","cost"];
+  function canReuse() {
+    return !ratingTarget && lastEstimate && reviews.get(lastEstimate.number)===lastEstimate &&
+      !reviews.has(editing) && source?.issues.includes(editing) && reviews.size<20;
+  }
+  reuse.onclick = () => {
+    if (!$("editor").open || document.hidden || !canReuse() || reuse.disabled ||
+        estimateFields.some(id=>$(id).value)) return;
+    for (const id of estimateFields) $(id).value = lastEstimate[id];
+    reuse.disabled = true;
+    text("estimateFrom","Copied from #"+lastEstimate.number+" · Check below");
+    showGap();
+    $("consent").checked = false;
+    $("consent").focus();
+  };
+  $("reviewForm").oninput = event => {
+    if (ratingTarget) return;
+    if (estimateFields.includes(event.target.id)) {
+      reuse.disabled = true;
+      if (!reuse.hidden) text("estimateFrom","Previous estimate · #"+lastEstimate.number);
+      showGap();
+    }
+    if (event.target!==$("consent")) $("consent").checked = false;
+  };
+
   function ratingForm(n,info) {
     editing = n;
     const previous = ratingTarget;
@@ -643,6 +686,12 @@
     text("editorHelp",originMode === "fixture" ? "Fictional issue. Set your own sample ratings." :
       "Review the scope on GitHub first. Only include work you trust and have verified.");
     for (const key of ["scope","effort","cost","need","impact"]) $(key).value = info?.[key] ?? "";
+    showGap();
+    text("consentIssue","#"+n);
+    reuse.hidden = reuse.disabled = Boolean(info || !canReuse());
+    text("estimateFrom",reuse.hidden ? "" : "Reuse estimate from #"+lastEstimate.number);
+    text("estimateValues",reuse.hidden ? "" : names[lastEstimate.scope]+" · "+lastEstimate.effort+
+      " · "+fmt(lastEstimate.cost)+" tokens");
     $("consent").checked = false;
     show("remove",Boolean(info) && !previous);
     if (previous) {
@@ -652,19 +701,29 @@
         "I verified the current owner and permission to work on this issue.");
     }
     $("editor").showModal();
+    if (!reuse.hidden) reuse.focus();
   }
 
   $("reviewForm").onsubmit = event => {
     event.preventDefault();
     if (!$("editor").open || !$("consent").checked) return;
     if (ratingTarget) return keepRating();
-    if (!source || !source.issues.includes(editing)) return;
+    const isNew = !reviews.has(editing);
+    if (!source || !source.issues.includes(editing) || (isNew && reviews.size>=20)) return;
     reviews.set(editing, {number:editing, scope:$("scope").value, effort:$("effort").value,
                           cost:number("cost"), need:number("need"), impact:number("impact")});
+    if (isNew) lastEstimate = reviews.get(editing);
+    else if (lastEstimate?.number===editing) lastEstimate = null;
     $("editor").close();
     renderRows();
   };
-  $("remove").onclick = () => { if (ratingTarget) return; reviews.delete(editing); $("editor").close(); renderRows(); };
+  $("remove").onclick = () => {
+    if (ratingTarget) return;
+    if (lastEstimate?.number===editing) lastEstimate = null;
+    reviews.delete(editing);
+    $("editor").close();
+    renderRows();
+  };
   $("cancel").onclick = () => $("editor").close();
   $("editor").onclose = () => {
     if (!$("editor").open) ratingTarget = null;
@@ -692,6 +751,7 @@
 
   function reset() {
     source = original = null;
+    lastEstimate = null;
     reviews.clear();
     $("unknown").checked = false;
     show("unknownWrap",false);

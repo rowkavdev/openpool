@@ -360,7 +360,7 @@ def check_refresh(record, mode):
         guard(0 <= (datetime.now(timezone.utc) - stamp).total_seconds() < 3600, 409, "changed")
 
 
-def readme_kit(cards, record, layout, selected, fmt, sample, *, refreshable=False):
+def readme_kit(cards, record, layout, selected, fmt, sample, *, refreshable=False, github=False):
     """Keep original images and add phone variants from the same validated record."""
     from html import escape
 
@@ -395,10 +395,24 @@ def readme_kit(cards, record, layout, selected, fmt, sample, *, refreshable=Fals
               ("merged PRs", "merged"), ("contributors", "contributors")) if repo else (
                   ("Merged PRs", "merged"), ("projects", "projects"))
     summary = ", ".join(f"{name} {m[key] if m[key] is not None else 'unknown'}" for name, key in fields)
-    alt = escape(f"{label} for {subject}. {summary}. Snapshot {m['asOf']}.")
+    # Only a current public directory may supply a destination. Never read a URL
+    # from the repository, the request or a saved kit.
+    destination = ""
+    title = f"{label} for {subject}"
+    if github and not sample:
+        guard(valid(m["kind"], m["slug"]) and "--" not in m["slug"].split("/")[0], 422, "not_eligible")
+        destination = "https://github.com/" + m["slug"]
+        noun = "repository" if repo else "profile"
+        title = f"GitHub {noun} {subject}. OpenPool stats"
+    alt = escape(f"{title}. {summary}. Snapshot {m['asOf']}.")
     md_alt = alt.replace("_", r"\_")
     width = SIZES[layout][0] if layout == "badge" else "100%"
     picture = "\n".join(sources)
+    start = f'<a href="{destination}">\n' if destination else ""
+    end = "\n</a>" if destination else ""
+    single = f"![{md_alt}](./{paths[layout, selected]})"
+    if destination:
+        single = f"[{single}]({destination})"
     markdown = f"""# {label} · `{subject}`
 
 Static snapshot from {m['asOf']} · {layout} · {fmt.upper()}.
@@ -407,14 +421,14 @@ Unknown counts are unverified. A listing grants no permission to work.
 
 ## Light and dark
 
-<picture>
+{start}<picture>
 {picture}
   <img src="./{paths[small, selected]}" alt="{alt}" width="{width}" style="width:auto;max-width:100%;height:auto">
-</picture>
+</picture>{end}
 
 ## Single image · {selected}
 
-![{md_alt}](./{paths[layout, selected]})
+{single}
 """
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as archive:
@@ -608,7 +622,7 @@ class Gateway:
                     if refreshable:
                         check_refresh(record, mode)
                     data = readme_kit(self.cards, record, layout, theme, card[3], mode == "fixture",
-                                      refreshable=refreshable)
+                                      refreshable=refreshable, github=mode in ("limited", "unconfigured"))
                     guard(current() == record, 409, "changed")
                     if kit:
                         guard(self.registry.directory.mode == mode, 409, "changed")

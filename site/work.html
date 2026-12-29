@@ -59,6 +59,7 @@
       </section>
       <div class="topline"><h2 id="reviewTitle">Candidate issues</h2><span id="tally"></span></div>
       <p id="reviewHelp">Load a project already checked in Explore.</p>
+      <p class="warn" id="reviewCap" role="status"></p>
       <label id="unknownWrap" hidden class="inline"><input type="checkbox" id="unknown"> Include issues with unknown claim status for review</label>
       <div id="queueActions">
         <button id="addProject" class="secondary" type="button" disabled>Add to queue</button>
@@ -293,16 +294,20 @@
 <form id="reviewForm" autocomplete="off">
   <div class="topline"><h2 id="editorTitle">Review issue</h2><button type="button" id="cancel" aria-label="Cancel review">×</button></div>
   <p id="editorHelp"></p>
+  <button id="reuseEstimate" type="button" hidden>
+    <strong id="estimateFrom"></strong><span id="estimateValues"></span>
+  </button>
   <div class="pair"><div><label for="scope">Kind of work</label><select id="scope" required><option value="">Choose…</option>
     <option value="docs">Documentation</option><option value="tests">Tests</option><option value="code">Code</option><option value="maintenance">Maintenance</option><option value="design">Design</option>
   </select></div><div><label for="effort">Task size</label><select id="effort" required><option value="">Choose…</option>
     <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
   </select></div></div>
   <label for="cost">Estimated tokens</label><input id="cost" type="number" min="1" max="10000000" step="1" inputmode="numeric" required>
+  <p id="costGap" class="warn" role="status"></p>
   <div class="pair"><div><label for="need">Need · 1 to 5</label><input id="need" type="number" min="1" max="5" step="1" inputmode="numeric" placeholder="Unknown"></div>
     <div><label for="impact">Impact · 1 to 5</label><input id="impact" type="number" min="1" max="5" step="1" inputmode="numeric" placeholder="Unknown"></div></div>
   <label id="ownershipLine" class="inline" hidden><input type="checkbox" id="ownership"><span id="ownershipText"></span></label>
-  <label class="inline"><input id="consent" type="checkbox" required> I reviewed this issue and want it considered.</label>
+  <label class="inline"><input id="consent" type="checkbox" required><span>I reviewed <span id="consentIssue">this issue</span> and want it considered.</span></label>
   <div class="actions"><button type="button" class="secondary" id="remove">Remove</button><button type="submit" class="primary">Save review</button></div>
 </form>
 </dialog>

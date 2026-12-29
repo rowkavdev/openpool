@@ -106,6 +106,47 @@ class ReadmeKit(unittest.TestCase):
         self.assertEqual(len(files), 8)
         self.assertIn(b"@sampledev", next(data for name, data in files.items() if name.endswith(".md")))
 
+    def test_both_public_snippets_link_to_the_verified_project(self):
+        row = self.db.row = dict(CORE, slug="studio-day/_project_one_", claimed=None)
+        path = PATH.replace(CORE["slug"], row["slug"])
+        for mode in ("limited", "unconfigured"):
+            self.db.directory.mode = mode
+            for kit in (None, "v1.snapshot." + mode, "v1.refresh." + mode):
+                with self.subTest(mode=mode, kit=kit), patch.object(server, "datetime", wraps=datetime) as clock:
+                    clock.now.return_value = datetime(2026, 12, 29, 11, tzinfo=timezone.utc)
+                    files = unpack(self.get(path, kit=kit, row=row))
+                    md, = (v.decode() for k, v in files.items() if k.endswith(".md"))
+                    href = "https://github.com/" + row["slug"]
+                    self.assertEqual(md.count(href), 2)
+                    self.assertIn(f'<a href="{href}">\n<picture>', md)
+                    self.assertIn('</picture>\n</a>', md)
+                    self.assertIn(f')]({href})', md)
+                    self.assertIn(r'[![GitHub repository studio-day/\_project\_one\_', md)
+                    self.assertIn("claimed issues unknown", md)
+                    self.assertEqual(md.count(row["asOf"]), 3)
+                    for key in files:
+                        if key.endswith(".json"):
+                            self.assertNotIn(b"https:", files[key])
+
+    def test_public_contributor_link_uses_login_only(self):
+        self.db.directory.mode = "unconfigured"
+        path = "/openpool/contributor/sampledev.png.zip?layout=compact&theme=light"
+        files = unpack(self.get(path, kit="v1.snapshot.unconfigured", row=DEV))
+        guide = files["OpenPool.md"].decode()
+        self.assertEqual(guide.count("https://github.com/sampledev"), 2)
+        self.assertIn("GitHub profile @sampledev", guide)
+        self.assertNotIn("github.com/@", guide)
+
+    def test_sample_and_unknown_sources_never_link_out(self):
+        for mode in ("fixture", None):
+            self.db.directory.mode = mode
+            self.assertNotIn(b"https://", unpack(self.get(kit=None))["OpenPool.md"])
+
+    def test_project_link_rejects_ambiguous_owner(self):
+        self.db.directory.mode = "limited"
+        row = self.db.row = dict(CORE, slug="bad--name/demo")
+        self.get(PATH.replace(CORE["slug"], row["slug"]), kit=None, row=row, status=422)
+
     def test_unavailable_or_changed_during_render(self):
         self.db.row = dict(CORE, **dict.fromkeys(server.COUNTS))
         self.get(row=self.db.row, status=422)

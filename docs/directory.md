@@ -66,6 +66,14 @@ This second check can use up to ten extra requests. It stops if time or rate lim
 
 The studio offers static images. Saved files cannot reflect later opt-outs. A link to a local server is unsuitable for a public README. Commit a downloaded image using a relative path and replace it when it changes.
 
+### Share a project or contributor
+
+A public card in **Markdown** or **HTML** links to the GitHub project or profile shown in the preview. The destination comes from the verified listing. There is no destination setting. **Image URL** gives the image address alone. Loopback image addresses work only on your machine. Use **Static file** to keep a copy in a public README.
+
+The static examples describe the counts and snapshot date in the alternative text. Hosted examples omit dated numbers because the image can change. The local sample has no GitHub destination.
+
+An open public preview clears at the one-hour snapshot limit, including an enlarged image. **Fill check form** brings the repo name back. Choose **Check** to read GitHub again. For a contributor, recheck the project that credited the work. Issue availability and holds can change sooner. Files already saved stay as they were, even if the project moves or withdraws.
+
 ## Refresh a README kit
 
 1. Choose a project or contributor in **Explore**. Pick Markdown or HTML with **Static file**. Keep **Include refresh file and stable image paths** selected and choose **Download README kit**.

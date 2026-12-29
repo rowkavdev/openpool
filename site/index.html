@@ -159,6 +159,7 @@
       <div id="frame"></div>
       <button type="button" id="share" class="text" disabled>Copy preview link</button>
       <div id="blank"><p id="hint" role="status">Loading the directory…</p>
+        <button type="button" id="recheck" class="btn" hidden>Fill check form</button>
         <button type="button" id="try-public" class="btn" hidden>Try rowkavdev/openpool</button>
         <button class="btn" id="retry" hidden><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg> Try again</button>
       </div>
@@ -185,7 +186,7 @@
         <fieldset id="snippet"><legend class="sr">Embed code</legend>
           <label><input type="radio" name="snippet" value="md" checked><span>Markdown</span></label>
           <label><input type="radio" name="snippet" value="html"><span>HTML</span></label>
-          <label><input type="radio" name="snippet" value="url"><span>Link</span></label>
+          <label><input type="radio" name="snippet" value="url"><span>Image URL</span></label>
         </fieldset>
         <select id="target" aria-label="Image source"><option value="file">Static file</option><option value="host">Hosted URL</option></select>
       </div>

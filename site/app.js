@@ -51,7 +51,7 @@
     });
   }
   const options = {credentials:"omit", redirect:"error", cache:"no-store", referrerPolicy:"no-referrer"};
-  async function json(path, signal, body) {
+  async function json(path, signal, body, expectedMode) {
     const res = await fetch(path, {
       ...options, signal,
       ...(body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {})
@@ -62,6 +62,7 @@
       throw Error(typeof data?.error === "string" && Object.hasOwn(errors,data.error)
         ? data.error : res.status === 429 ? "rate_limited" : "unavailable");
     }
+    if (expectedMode && res.headers.get("X-OpenPool-Discovery")!==expectedMode) throw Error("malformed");
     return data;
   }
   const login = s => typeof s === "string" && /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(s);
@@ -74,13 +75,14 @@
     if (!m || Object.keys(m).length!==9 || m.schema!==1 ||
         !(m.kind==="repo" ? repo(m.slug) && m.projects===null :
           m.kind==="contributor" && login(m.slug) && [m.available,m.claimed,m.contributors].every(x=>x===null)) ||
+        m.slug.split("/")[0].includes("--") || m.slug.toLowerCase().endsWith(".git") ||
         !fields.every(key=>m[key]===null || (Number.isSafeInteger(m[key]) && m[key]>=0)) ||
         typeof m.asOf!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(m.asOf) ||
         !Number.isFinite(Date.parse(m.asOf)) || new Date(m.asOf).toISOString()!==m.asOf.replace("Z",".000Z")) throw Error("malformed");
     return m;
   }
   async function detail(item,signal) {
-    const fresh = metric(await json("/v1/"+(item.kind==="repo"?"repos/":"contributors/")+item.slug, signal));
+    const fresh = metric(await json("/v1/"+(item.kind==="repo"?"repos/":"contributors/")+item.slug, signal,null,mode));
     if (!same(fresh,item)) throw Error("malformed");
     return fresh;
   }
@@ -147,6 +149,12 @@
       statusFailed=true;
       progress("Progress unavailable","Automatic search can miss projects.");
     });
+  }
+  function prepareCheck(slug) {
+    closeOwner(); panel.open=true; direct.value=slug;
+    directHint("Check verifies "+slug+" again and lists it locally if eligible. Up to 55 more GitHub reads.");
+    $("direct-check").disabled=false;
+    $("direct-check").focus();
   }
   function directHint(message="",bad=false) {
     text("direct-note",message);
@@ -234,10 +242,7 @@
         btn.onclick=()=>{
           if (!current() || !btn.isConnected) return;
           if (Date.now()-start>=60000) return expire();
-          closeOwner(); panel.open=true; direct.value=slug;
-          directHint("Check verifies "+slug+" again and lists it locally if eligible. Up to 55 more GitHub reads.");
-          $("direct-check").disabled=false;
-          $("direct-check").focus();
+          prepareCheck(slug);
         };
         $("owner-results").append(btn);
       }
@@ -429,7 +434,22 @@
     return "/openpool/"+v.item.kind+"/"+v.item.slug+"."+v.format+"?layout="+v.layout+"&theme="+v.theme;
   }
   const fileName = v => ["openpool",v.item.slug.replace("/","-"),v.layout,v.theme].join("-")+"."+v.format;
-  const alt = m => "OpenPool "+(m.kind==="repo"?"repository":"contributor")+" stats for "+m.slug;
+  // A verified directory record supplies the entire identity. Never use the page URL,
+  // a pasted manifest, the image source or the search field as a destination.
+  const destination=m=>["limited","unconfigured"].includes(mode)?"https://github.com/"+m.slug:"";
+  const alt=m=>destination(m)?
+    "GitHub "+(m.kind==="repo"?"repository ":"profile @")+m.slug+". OpenPool stats":
+    "OpenPool sample for "+m.slug;
+  function description(m,live=false) {
+    const labels={available:"Candidate issues",claimed:"claimed issues",merged:m.kind==="repo"?"merged PRs":"Merged PRs"};
+    return alt(m)+(live?".":". "+metrics(m).map(k=>(labels[k]||k)+" "+(m[k]??"unknown")).join(", ")+
+      ". Snapshot "+m.asOf+".");
+  }
+  function cardMarkup(m,markup,picture) {
+    const href=destination(m);
+    if (!href) return markup;
+    return picture?'<a href="'+href+'">\n'+markup+'\n</a>':"["+markup+"]("+href+")";
+  }
   const metrics = m => m.kind==="repo"?fields.slice(0,4):["merged","projects"];
   const issues=$("candidates");
   let issueTimer;
@@ -665,7 +685,50 @@
     hideToast(); text("toast",value); show("toast",true);
     toastTimer=setTimeout(hideToast,2500);
   }
+  // A public snapshot is at most an hour old. Issue and claim checks have
+  // separate, often shorter lifetimes. Opening a tab must never renew either.
+  let snapshot, snapshotTimer;
+  function expireSnapshot() {
+    if (!snapshot) return false;
+    const {item,wall,start,life}=snapshot;
+    const now=Date.now();
+    if (now>=wall && Math.max(now-wall,performance.now()-start)<life) return false;
+    const repo=item.kind==="repo", focused=$("studio").contains(document.activeElement) ||
+      ["large","candidates","kit-dialog"].some(id=>$(id).open);
+    selected=requested=null;
+    remove(item);
+    blank("Snapshot expired. "+(repo?"Check the project again for current figures.":
+      "Recheck the projects that credited this contributor."),false,repo?null:()=>search(0,item));
+    note(item.slug+" needs a fresh check.");
+    if (repo) {
+      show("recheck",true);
+      $("recheck").onclick=()=>prepareCheck(item.slug);
+    }
+    if (focused && !document.hidden) $(repo?"recheck":"retry").focus({preventScroll:true});
+    return true;
+  }
+  function watchSnapshot(item) {
+    if (mode==="fixture") return;
+    const wall=Date.now(), age=wall-Date.parse(item.asOf);
+    const life=age<0?0:3600000-age;
+    snapshot={item,wall,start:performance.now(),life};
+    const tick=()=>{
+      if (snapshot && !expireSnapshot()) snapshotTimer=setTimeout(tick,Math.max(1,life-(Date.now()-wall)));
+    };
+    tick();
+  }
+  document.addEventListener("visibilitychange",expireSnapshot,true);
+  window.addEventListener("pageshow",expireSnapshot);
+  // Browser timers may be throttled while the tab is in the background.
+  document.addEventListener("click",event=>{
+    if (event.target instanceof Element && event.target.closest("#studio,#large,#candidates,#kit-dialog") &&
+        expireSnapshot()) {
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+  },true);
   function blank(message,busy=false,retry=null) {
+    clearTimeout(snapshotTimer); snapshot=null;
+    show("recheck",false); $("recheck").onclick=null;
     dismissIssues();
     resetListing(); listing=null; guide.open=false; guide.hidden=true;
     guide.querySelector("details").open=false;
@@ -702,7 +765,7 @@
     return new Promise((resolve,reject)=>{
       const img=new Image();
       [img.width,img.height]=size[v.layout];
-      img.alt=alt(v.item)+". "+metrics(v.item).map(k=>(k==="available"?"candidates":k)+" "+fmt(v.item[k])).join(", ")+".";
+      img.alt=description(v.item);
       img.referrerPolicy="no-referrer";
       img.onload=()=>resolve(img);
       img.onerror=()=>reject(Error("render"));
@@ -725,6 +788,8 @@
     run("art",async(signal,active)=>{
       const item=await detail(subject,signal);
       if (!active()) return;
+      watchSnapshot(item);
+      if (!active()) return;
       facts(item);
       const v={item,layout,theme,format};
       let img;
@@ -734,7 +799,7 @@
         if (active()) await detail(item,signal);
         throw error;
       }
-      if (!active()) return;
+      if (!active() || expireSnapshot()) return;
       preview=v; selected=item;
       text("name",item.slug);
       text("share",ownOrigin || mode==="fixture"?"Copy local preview link":"Copy preview link");
@@ -761,28 +826,31 @@
     codeVersion++;
     text("feedback",""); hideToast();
     const kind=checked("snippet"), v=preview;
+    const local=ownOrigin || mode==="fixture" || !mode;
+    $("target").querySelector('[value="host"]').disabled=local;
+    if (local) $("target").value="file";
     const linked=kind==="url" || $("target").value==="host";
     show("target",kind!=="url");
     if (!v) return;
     const source=x=>linked?location.origin+cardURL(x):"./"+fileName(x);
     const html=x=>source(x).replaceAll("&","&amp;");
     const other=alternate(v);
-    const desc=alt(v.item);
-    const output=kind==="md"?"!["+desc+"]("+source(v)+")":kind==="url"?source(v):[
+    const desc=description(v.item,linked);
+    const output=kind==="md"?"!["+desc.replaceAll("_","\\_")+"]("+source(v)+")":kind==="url"?source(v):[
       "<picture>",
       '  <source media="(prefers-color-scheme: '+other.theme+')" srcset="'+html(other)+'">',
       '  <img src="'+html(v)+'" alt="'+desc+'" width="'+size[v.layout][0]+'" style="max-width:100%;height:auto">',
       "</picture>"
     ].join("\n");
-    text("code",output);
+    text("code",kind==="url"?output:cardMarkup(v.item,output,kind==="html"));
     $("copy").disabled=false;
-    const local=ownOrigin || mode==="fixture" || !mode;
     const pair=kind==="html" && !linked;
     let help=pair?"Save both theme files beside README.md. Use Download card above for "+v.theme+".":
       "Download the "+v.format.toUpperCase()+" and put it beside README.md.";
     if (linked) help=local?
       "Local preview only. This link won’t work in a public README until hosted. Choose Markdown or HTML with Static file.":
       "Uses this server’s card URL. The image depends on continued public listing.";
+    if (kind!=="url") help+=(destination(v.item)?" The card opens "+v.item.slug+" on GitHub.":" Sample cards have no link.");
     text("use",help); $("use").classList.toggle("warn",linked && local);
     resetKit(); show("kit-options",!linked);
     show("instructions",true); show("variant",pair);
@@ -813,7 +881,8 @@
   }
   async function getKit(v,signal,managed) {
     if (managed) currentKit(v.item,v.item.asOf);
-    const stamp=await hexDigest(kitText.encode(JSON.stringify(v.item,Object.keys(v.item).sort())));
+    const record=JSON.stringify(v.item,Object.keys(v.item).sort());
+    const stamp=await hexDigest(kitText.encode(record));
     const url=cardURL(v).replace("?layout=",".zip?layout=");
     const request="v1."+(managed?"refresh":"snapshot")+"."+mode;
     const res=await fetch(url,{...options,signal,mode:"same-origin",
@@ -824,7 +893,7 @@
     if (res.status!==200 || res.headers.get("Content-Type")!=="application/zip" || res.headers.has("Content-Encoding") ||
         res.headers.get("X-OpenPool-Discovery")!==mode || !proof?.startsWith(request+":") ||
         !Number.isSafeInteger(length) || length<=0 || length>7*1024*1024) throw Error("kitProtocol");
-    // Save the gateway's exact bytes only for this version, listing and appearance.
+    // Download the exact archive pinned to this preview.
     const blob=await res.blob();
     const data=new Blob([JSON.stringify([request,stamp,url]),blob]);
     if (blob.size!==length || proof!==request+":"+(await hexDigest(await data.arrayBuffer()))) throw Error("kitProtocol");
@@ -1242,20 +1311,23 @@
   };
   setup();
 
-  // One stored ASCII path, fixed DOS epoch. No manifest or extra entries.
-  function configZip(config) {
-    const utf8=new TextEncoder(), path=utf8.encode(".github/openpool.json"), data=utf8.encode(config);
+  function crc32(data) {
     let crc=-1;
     for (const b of data) {
       crc^=b;
       for(let i=0;i<8;i++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
     }
-    const central=30+path.length+data.length, end=central+46+path.length;
+    return ~crc>>>0;
+  }
+  // One stored ASCII path, fixed DOS epoch. No manifest or extra entries.
+  function configZip(config) {
+    const utf8=new TextEncoder(), path=utf8.encode(".github/openpool.json"), data=utf8.encode(config);
+    const crc=crc32(data), central=30+path.length+data.length, end=central+46+path.length;
     const bytes=new Uint8Array(end+22), view=new DataView(bytes.buffer);
     const u16=(at,n)=>view.setUint16(at,n,true), u32=(at,n)=>view.setUint32(at,n,true);
     u32(0,0x04034b50); u32(central,0x02014b50); u16(central+4,20);
     for(const h of [4,central+6]) { // Shared fields starting at version needed
-      u16(h,20); u16(h+8,0x21); u32(h+10,~crc);
+      u16(h,20); u16(h+8,0x21); u32(h+10,crc);
       u32(h+14,data.length); u32(h+18,data.length); u16(h+22,path.length);
     }
     bytes.set(path,30); bytes.set(data,30+path.length); bytes.set(path,central+46);
@@ -1461,7 +1533,7 @@
   $("download").onclick=()=>download();
   $("variant").onclick=()=>download(true);
   $("kit").onclick=downloadKit;
-  $("copy").onclick=()=>{ if (preview) copy("code","Copied "+({md:"Markdown",html:"HTML",url:"link"})[checked("snippet")]) };
+  $("copy").onclick=()=>{ if (preview) copy("code","Copied "+({md:"Markdown",html:"HTML",url:"image URL"})[checked("snippet")]) };
   $("zoom").onclick=()=>{
     if (!preview) return;
     text("zoom-title",preview.item.slug+" · "+dims(preview.layout));
