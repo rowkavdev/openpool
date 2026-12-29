@@ -27,7 +27,7 @@ def parse_args(argv=None):
     parser.add_argument("--refresh-known", action="store_true", help="Recheck due listings after successful detail or card GETs. Requires --public.")
     parser.add_argument("--discover", action="store_true", help="Also use operator-authorized, opportunistic code search. Requires --public.")
     parser.add_argument("--service-reads", action="store_true", help="Use a server OAuth app's public-data allowance. Requires --public.")
-    parser.add_argument("--data", type=Path, default=Path.home() / ".openpool", help="Local state directory. Public and sample stores stay separate.")
+    parser.add_argument("--data", type=Path, help="Local state directory (default ~/.openpool). Public and sample stores stay separate.")
     parser.add_argument("--check", action="store_true", help="Check the bundled offline example and both image formats, then exit.")
     parser.add_argument("--open", action="store_true", help="Open your local studio in a browser.")
     a = parser.parse_args(argv)
@@ -71,7 +71,13 @@ def run(args):
                 raise ValueError("The sample database could not be verified.")
             print("Ready. The sample directory, six issues, SVG and PNG worked offline.")
         return
-    data = args.data.resolve()
+    data = args.data
+    if data is None:
+        try:
+            data = Path.home() / ".openpool"
+        except RuntimeError:
+            raise ValueError("No home directory. Choose a private directory with --data.") from None
+    data = data.resolve()
     if data.is_relative_to(ROOT):
         raise ValueError("Store local data outside the source directory.")
     data.mkdir(exist_ok=True, parents=True, mode=0o700)
@@ -95,7 +101,8 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         pass
     except ValueError as exc:
-        safe = {"Store local data outside the source directory.", "Expected local renderer files", "A local Node installation is required. Tested with Node 24.",
+        safe = {"Store local data outside the source directory.", "Expected local renderer files",
+                "No home directory. Choose a private directory with --data.", "A local Node installation is required. Tested with Node 24.",
                 "Extract all folders before starting the studio.",
                 "Could not render local cards. Check Node, the platform and the renderer dependencies in README.md.",
                 "The sample database could not be verified.",
