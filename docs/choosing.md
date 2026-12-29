@@ -2,6 +2,8 @@
 
 A choice is a **suggestion for review**. It cannot start work, reserve an issue, spend tokens or grant permission. Every result has `authorized: false`. Recheck the actual project, issue, maintainer permission, scope, availability and budget before deciding whether to work.
 
+For a complete host workflow, [connect to the local directory and usage ledger](planner.md). The following examples exercise the lower-level selector.
+
 ## Try it offline
 
 From `engine/` with Python 3.11 or newer, send one JSON object on stdin. No installation, credentials or configuration lookup. These examples contain fictional projects and a frozen clock.

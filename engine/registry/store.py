@@ -302,7 +302,8 @@ class Directory:
         return metric(kind, slug, at, merged=merged, contributors=authors, claimed=claimed,
                       available=None if issues is None else len(issues))
 
-    def _repo_snapshot(self, db, slug, now):
+    @staticmethod
+    def _repo_snapshot(db, slug, now):
         """One transaction and one candidate rule for cards and issue numbers."""
         project = db.execute("SELECT * FROM projects WHERE slug=? AND visible=1", (slug,)).fetchone()
         check(project and 0 <= now-project["checked"] < TTL, "not_found")
@@ -328,16 +329,21 @@ class Directory:
         issues = json.loads(project["issues"])
         return at, None if issues is None else set(issues) - active, claimed, accepted, until
 
+    @classmethod
+    def candidate_data(cls, db, slug, clock, mode):
+        """Read numbers and hold evidence inside a single caller-owned transaction."""
+        now = clock()
+        at, numbers, claimed, _, until = cls._repo_snapshot(db, slug, now)
+        check(numbers is None or (len(numbers) <= 200 and
+              all(positive(n) and n < 2**53 for n in numbers)))
+        end = clock()
+        check(now <= end < until, "unavailable")
+        return dict(schema=1, slug=slug, asOf=iso(at), claimed=claimed, discovery=mode,
+                    validFor=until-end, issues=None if numbers is None else sorted(numbers))
+
     def candidates(self, slug):
         with self.db() as db:
-            now = self.now()
-            at, numbers, claimed, _, until = self._repo_snapshot(db, slug, now)
-            check(numbers is None or (len(numbers) <= 200 and
-                  all(positive(n) and n < 2**53 for n in numbers)))
-            end = self.now()
-            check(now <= end < until, "unavailable")
-            return dict(schema=1, slug=slug, asOf=iso(at), claimed=claimed, discovery=self.mode,
-                        validFor=until-end, issues=None if numbers is None else sorted(numbers))
+            return self.candidate_data(db, slug, self.now, self.mode)
 
     def get(self, kind, slug):
         with self.db() as db:

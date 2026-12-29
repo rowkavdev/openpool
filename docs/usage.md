@@ -9,7 +9,7 @@ python -B -m unittest discover -s tests -p test_agent_usage.py
 
 The turn has 1,000 input and 200 output tokens. Its 750 cache reads, 10 cache writes and 100 reasoning tokens are already included. The total is **1,200**.
 
-To record the example, set `$ledger` to a fresh `.sqlite` path in a trusted, private local directory outside any repository or sync folder. Keep fictional and real records separate.
+To [connect the ledger to issue selection](planner.md), keep one dedicated ledger per budget period. To record the example, set `$ledger` to a fresh `.sqlite` path in a trusted, private local directory outside any repository or sync folder. Keep fictional and real records separate.
 
 ```powershell
 Get-Content -Raw ../examples/usage/codex-cli.json | python -B -m agentkit.usage record --ledger $ledger

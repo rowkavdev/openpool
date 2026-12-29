@@ -200,6 +200,12 @@ def _ledger(path, write):
         raise UsageError("ledger_unavailable") from None
 
 
+def initialize(path):
+    """Explicitly create or validate a private ledger. Never clear an existing one."""
+    with _ledger(path, True):
+        pass
+
+
 def record(path, envelope):
     """Atomically insert one record. The same ID cannot change usage or attribution."""
     row = normalize(envelope)

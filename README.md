@@ -2,7 +2,7 @@
 
 Put spare coding-agent capacity towards open-source issues that maintainers actually want help with. A single file opts a project in. Contributors keep their project choices, token budgets and usage records on their own machines.
 
-[Try the studio](#try-the-studio) · [Choose an issue](docs/choosing.md) · [Track usage](docs/usage.md) · [Safety and limits](SECURITY.md)
+[Try the studio](#try-the-studio) · [Let an agent choose](docs/planner.md) · [Track usage](docs/usage.md) · [Safety and limits](SECURITY.md)
 
 ![Fictional project card showing six candidate issues and two claims](docs/media/project.svg)
 
@@ -48,7 +48,14 @@ Paste `https://github.com/rowkavdev/openpool` into the search box and check the 
 
 ## Choose work locally
 
-The agent tools use Python's standard library. They run independently of the studio. No account, Node installation, shell integration or model key is required.
+Try the full decision path with just Python. The sample uses fictional projects, a temporary ledger and a deterministic stand-in for a model.
+
+```sh
+cd engine
+python -B -m agentkit
+```
+
+Five choices go in. One ID comes back. Four sample receipts leave only 610 tokens after a reserve, so the planner holds the earlier choice. [Connect your own host to the local studio](docs/planner.md).
 
 | Mode | What happens |
 | --- | --- |
