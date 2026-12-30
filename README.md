@@ -2,26 +2,30 @@
 
 **Before your weekly Codex reset, decide how much allowance to keep and find a contribution you can review.** With 19% left, you could offer 14 percentage points to open source and keep 5 for yourself. The planner uses the percentages you enter. It never converts them to tokens or money.
 
-**[Try a fix](https://openpool-cyan.vercel.app/run/#example) · [Plan your reset](https://openpool-cyan.vercel.app/codex/) · [Invite contributors](https://openpool-cyan.vercel.app/join/) · [OpenPool home](https://openpool-cyan.vercel.app/)**
+**[Find tagged issues](https://openpool-cyan.vercel.app/issues/) · [Community](https://openpool-cyan.vercel.app/community/) · [Plan your reset](https://openpool-cyan.vercel.app/codex/) · [Invite contributors](https://openpool-cyan.vercel.app/join/) · [OpenPool home](https://openpool-cyan.vercel.app/)**
 
-[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip) · [Invite a fix](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
+[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip) · [Add a project](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
 
-**Try a fix** opens a fictional project with two broken README links. Choose which links to repair, inspect the diff and save the patch. You can try it without an account, a terminal or an install. Nothing is committed to GitHub.
+**Maintainers** can invite help on any issue by tagging it `openpool` after [one-time setup](#add-a-project). **Contributors** can check a project or issue URL, review the work on GitHub and copy a task for their own coding agent. The task asks for a local patch for review.
 
-To work offline, extract the whole source ZIP and open **`website/index.html`** in your browser.
+For a browser-only demo, [try a README fix](https://openpool-cyan.vercel.app/run/#example). Choose which links to repair in a fictional project, inspect the diff and save a patch. To work offline, extract the whole source ZIP and open **`website/index.html`** in your browser. The [Next.js site](web/README.md) adds agent handoff, an opt-in directory and public participation counts.
 
 ![OpenPool home with a weekly allowance example and a link to try a README fix](docs/media/home.png)
 
 ## Make a contribution
 
-| From the home page | What happens |
+On the [issues page](https://openpool-cyan.vercel.app/issues/), enter `owner/repo` or a public GitHub issue URL. Choose **Find issues**, read the issue on GitHub, then select **Review task → Copy agent task**. Confirm the scope and your remaining allowance before you start a turn. Inspect the local changes and test results before deciding whether to contribute them.
+
+The static download includes these tools. Real public checks require an internet connection.
+
+| From the static home page | What happens |
 | --- | --- |
-| **Enter a project** | Enter `owner/repo` and choose **Find a fix**. OpenPool checks the public rule and an eligible issue, then shows a proposed change to `README.md`. |
+| **Enter a project** | For projects using the separate `openpool: readme` policy, enter `owner/repo` and choose **Find a fix**. OpenPool checks the rule and an eligible issue, then shows a proposed change to `README.md`. |
 | **Enter a project → Pick for me** | List two or three projects you trust. Rank by project order, changed lines, links fixed or issue age. Choose **Check and review** to verify the winner again. |
 | **Plan with my limits** | Enter your weekly reading and reset time, plus your five-hour limit if present. Choose how much to keep in each window. Review issue links and record actual tokens after a separate Codex turn. |
 | **Check a folder** | Inspect your own checkout offline. Review the suggested links and save a patch or a corrected README. Your files stay untouched. |
 | **Open activity** | Combine saved project checks and turn receipts in one tab. See which issues you already tried and how many tokens you recorded. |
-| **Find a project** | Check a public repository’s general OpenPool listing. A listing alone cannot enable README repairs. |
+| **Check a project** | Check the repository’s public file, then choose **Find issues** to see eligible work under the project’s labels. |
 | **README cards** | Download light and dark invitations with Markdown. The [studio](#try-the-studio) adds issue counts, contributor cards and more sizes. |
 
 For repeat use, [build a single offline HTML file](docs/portable.md) from a trusted checkout. To try your own folder, choose one without symlinks and check the preview before using any download.
@@ -32,24 +36,32 @@ The README rule runs in your browser and uses **zero model tokens**. A real proj
 
 ## Add a project
 
-Choose **Invite a fix** on the home page or open `website/join/index.html`.
+Open your public repository in Codex and paste this task, or use **Copy setup task** on [the maintainer page](https://openpool-cyan.vercel.app/join/). Your agent uses your own GitHub permissions. It leaves issue selection to you.
 
-1. Enter `owner/repo`. Choose **Review file on GitHub**. Check any existing rules before saving `.github/openpool.json` on the default branch.
-2. Create the label `openpool: readme` and apply it to one open, unlocked, unassigned issue inviting README link repairs.
-3. Choose **Open contributor view → Find a fix** to check the result. A valid invitation can have no links to fix.
-
-Use this exact rule for the guided path.
-
-```json
-{"openpool":1,"labels":["openpool: readme"]}
+```text
+Set up OpenPool in the current repo. Verify the exact GitHub upstream, default branch and my permissions. Continue only for one active public non-fork project with Issues enabled. Stop if the target, paths or permissions are unclear, either path is a link, an existing policy differs or the label is already used for something else.
+Create the GitHub label "openpool" if missing (color 87ABFF, description "Open to a reviewed contribution through OpenPool."). Never change existing labels or tag issues.
+If missing, add only .github/openpool.json with this JSON and a final newline:
+{"openpool":1,"labels":["openpool"]}
+Follow branch rules. Publish only this file if authorized, using a pull request when required. Never include unrelated changes, force push, run repo scripts or install anything. Verify the label and default-branch file on GitHub. Report any pending review or blocker. Leave issue selection to me.
 ```
 
-Keep the eligibility label under maintainer control. The [optional visitor form](docs/contribute.md#invite-reports) uses `openpool: request` for triage. Remove the eligibility label from an issue to withdraw it. Remove the file or set `"enabled":false` to pause the project. Existing downloads remain with their owners.
+Once the file is on the default branch and the label exists, **tag any open, unlocked, unassigned issue with `openpool`**. Bugs, features, tests and documentation all qualify. If your project requires a pull request, review and merge the setup change first.
+
+For [manual setup](docs/contribute.md#invite-a-contribution), create the GitHub label once and save this rule as `.github/openpool.json` with a final newline. Preserve existing policies.
+
+```json
+{"openpool":1,"labels":["openpool"]}
+```
+
+Keep the label under maintainer control. The [optional visitor form](docs/contribute.md#invite-reports) leaves requests unlabelled. Remove the label to withdraw an issue, or remove the file or set `"enabled":false` to pause the project. Existing downloads remain with their owners.
+
+The [browser README fixer](docs/contribute.md#check-a-project) is a separate tool for projects with the single-label `openpool: readme` policy. A standard `openpool` invitation can include README work through the same agent flow as any other issue.
 
 <details>
 <summary>List a project in the general directory or choose other issue labels</summary>
 
-For broader planning, a project can use the [general configuration](.github/openpool.json) instead. This enables the directory’s default labels. The guided README rule requires the dedicated configuration above.
+The general directory also accepts a shorter configuration. It enables the directory’s default labels. Use the explicit `openpool` rule above for the agent issue queue.
 
 ```json
 {"openpool":1}
@@ -65,7 +77,7 @@ Open **Which issues would qualify? → Try a sample** in the editor. Changing to
 
 To generate this file, choose **Advanced planning tools → Edit project labels** on the home page or choose **Explore → Set up OpenPool** in the studio. Keep the defaults or choose up to eight issue labels. Extract the downloaded ZIP into a fresh folder. Review the file before copying it into your repository. Already have the file? Choose **Open existing file** and **Edit a copy** to review a change before downloading. Editing labels on a disabled listing keeps it disabled. [Which files can I edit?](docs/directory.md#edit-an-existing-file)
 
-Use **Find a project** on the website to check your public file. The file check and optional issue lookup are separate steps. Browsers can block GitHub requests from local files. In that case, use an HTTPS copy of the site or [run the studio](#try-the-studio) in public mode.
+Use **Check a project** on the static website to check your public file. The file check and optional issue lookup are separate steps. Browsers can block GitHub requests from local files. In that case, use an HTTPS copy of the site or [run the studio](#try-the-studio) in public mode.
 
 For a searchable local directory, paste the repository URL into a public-mode studio. An operator can also enable [limited automatic discovery](docs/directory.md). If the directory shows zero candidates, open [List an issue](docs/directory.md#list-an-issue) to see which labels qualify. A listing invites review. Maintainers still decide which contributions to accept.
 

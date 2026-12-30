@@ -1,0 +1,81 @@
+{
+  "asOf": "2026-12-30T08:06:11Z",
+  "scope": "rowkavdev and public GitHub search · tagged projects",
+  "projects": [
+    {
+      "repo": "rowkavdev/.github",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:05:37Z"
+    },
+    {
+      "repo": "rowkavdev/arr-settings-exporter",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:05:40Z"
+    },
+    {
+      "repo": "rowkavdev/cs2-demo-skins",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:05:43Z"
+    },
+    {
+      "repo": "rowkavdev/lidarr-import-helper",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:05:49Z"
+    },
+    {
+      "repo": "rowkavdev/navidrome-playlist-repair",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:05:52Z"
+    },
+    {
+      "repo": "rowkavdev/nowplaying-youtube",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:05:56Z"
+    },
+    {
+      "repo": "rowkavdev/pipewire-phone-mic",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:06:00Z"
+    },
+    {
+      "repo": "rowkavdev/plasma-media-widgets",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:06:03Z"
+    },
+    {
+      "repo": "rowkavdev/spec2mcp",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:06:06Z"
+    },
+    {
+      "repo": "rowkavdev/studio-hub-flasher",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:06:09Z"
+    },
+    {
+      "repo": "rowkavdev/zsb-hub-source-mirror",
+      "ownerType": "Organization",
+      "issues": 0,
+      "verifiedAt": "2026-12-30T08:06:11Z"
+    }
+  ],
+  "profiles": 0,
+  "history": [
+    {
+      "date": "2026-12-30",
+      "projects": 11,
+      "profiles": 0,
+      "issues": 0
+    }
+  ]
+}

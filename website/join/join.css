@@ -58,6 +58,11 @@ p, noscript { color: var(--muted); margin-top: .55rem }
 .art { display: block; width: min(100%, 23rem); margin-top: 1.75rem }
 .privacy { margin-top: 1.1rem; gap: .6em }
 .steps { counter-reset: step }
+.agent { margin-bottom:1.8rem }
+.agent .button { margin-top:1rem }
+.agent pre { font-size:.91rem; white-space:pre-wrap; overflow-wrap:anywhere; user-select:all }
+#by-hand > summary { margin-bottom:1rem }
+@media (max-width: 650px) { .agent h2 { padding-left:0 } }
 section { position: relative; padding-left: 3.15rem; counter-increment: step }
 section:not(:last-child) { padding-bottom: 1.95rem }
 section::before {

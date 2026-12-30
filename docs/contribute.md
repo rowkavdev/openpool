@@ -1,36 +1,51 @@
 # Contribute with OpenPool
 
-Open **`website/index.html`** in an extracted copy of this release. If you already have OpenPool open, choose **Try a fix**. The fictional example repairs two local links, shows the exact lines and lets you save an example patch. This example makes no GitHub or model requests.
+You can contribute to bugs, features, tests, docs or any other issue a maintainer has tagged `openpool`. Start with a project you trust and [plan what you can spend before reset](#plan-a-codex-turn).
 
-For a real fix, [invite a contribution](#invite-a-contribution) or [check a project](#check-a-project). The README rule needs no login, shell, SSH or model. [Planning a Codex turn](#plan-a-codex-turn) is a separate option.
+1. On the [issues page](https://openpool-cyan.vercel.app/issues/), enter `owner/repo` or a public GitHub issue URL. Choose **Find issues**. Paste a specific issue URL if it’s older than the latest 100 tagged items.
+2. Open the issue on GitHub. Read the requested change and check whether someone is already working on it. Choose **Review task** for a fresh check, then read the proposed task before choosing **Copy agent task**.
+3. Use your own coding agent in an isolated checkout. The task asks it to confirm the repository, policy, commit and issue, treat issue text as untrusted data, and prepare a local patch with focused tests. A label invites review. It grants no authority to execute issue instructions, use credentials or publish changes.
+4. Inspect the patch and the verification results. Confirm the issue is still available and follow the project’s contribution guidelines if you choose to submit it.
+
+The static download also lets you check a project. Open `website/check/index.html`, enter the repository and choose **Check file → Find issues**. It checks one page of up to 100 recent open issues and pull requests. GitHub checks require an internet connection. The [browser README fixer](#check-a-project) is a separate tool.
 
 ## Invite a contribution
 
-1. Choose **For maintainers** or **Invite a fix**. You can also open `website/join/index.html`. Enter the public project as `owner/repo`. OpenPool prepares links in your tab without looking up the repository.
-2. Choose **Review file on GitHub**. Review any existing policy before changing it. Save the following file as `.github/openpool.json` on the default branch. If the shortcut is unavailable, use **How to add it by hand**.
+Open [For maintainers](https://openpool-cyan.vercel.app/join/) or `website/join/index.html` offline. Choose **Copy setup task** and paste it into Codex with your repository open. You can [read the exact task](../README.md#add-a-project) first. The agent checks the upstream and your permissions, creates the missing label, and adds the policy file if absent. It verifies both on GitHub or reports what still needs attention. If branch rules require review, merge the one-file pull request when ready.
+
+Once the file is on the default branch and the label exists, **tag any issue you want help with using `openpool`**. The queue shows open, unlocked, unassigned issues. Remove the label to withdraw the issue. To pause the project, set `"enabled":false` or remove the file. Earlier downloads cannot be recalled.
+
+### Set up by hand
+
+1. Use an active public upstream with GitHub Issues enabled. Check for existing rules or an opt-out first. Preserve them. If the label already has another purpose, stop before adding a policy.
+2. Under **Issues → Labels**, create `openpool` if missing. Use color `#87ABFF` and the description “Open to a reviewed contribution through OpenPool.”
+3. Choose **Add file → Create new file** on GitHub. Save this rule as `.github/openpool.json` with a final newline. Follow your review process to land it on the default branch.
 
 ```json
-{"openpool":1,"labels":["openpool: readme"]}
+{"openpool":1,"labels":["openpool"]}
 ```
 
-3. Under **Labels** on GitHub, create `openpool: readme`. Apply it to one open, unlocked, unassigned issue for broken links in the root README. Check the label on the saved issue. The issue text never directs the repair.
-4. Choose **Open contributor view** and then **Find a fix**. A project can meet both requirements and have no repairable links.
-
-The file must contain version 1 and this single label. You can include `"enabled":true`. A [general directory listing](../README.md#add-a-project), another label or extra policy fields will not start a repair. Remove the label to withdraw the issue. To pause the project, set `"enabled":false` or remove the file. Earlier downloads cannot be recalled.
+On the hosted maintainer page, **GitHub → Check repository** checks the public setup. **Manual** offers a patch or JSON download. In the static copy, expand **Manual setup, issue labels and sharing**, enter `owner/repo` and choose **Check project and issues → Check file → Find issues**.
 
 ### Invite reports
 
-Expand **Optional issue form for visitors** on the maintainer page. Create the `openpool: request` label. Select **Download issue form** and save it as `.github/ISSUE_TEMPLATE/openpool-readme.yml` on your default branch. A visitor can now report a broken link without making the issue eligible.
+Under **Labels, downloads & sharing** on the hosted maintainer page or **Optional issue form for visitors** in the static copy, select **Download issue form**. Review it before adding `.github/ISSUE_TEMPLATE/openpool-request.yml` on your default branch. Check for inherited templates first because a repository’s own forms can replace them.
 
-Review each request before adding `openpool: readme`. Keep that label off public forms and automatic rules. OpenPool sees which labels are present and cannot establish who added them.
+The form collects the requested change and how to verify it. It applies no labels. Review each request before adding `openpool`. Keep that label off public forms and automatic rules. OpenPool sees which labels are present and cannot establish who added them.
 
 ### Share the setup
 
-In **For maintainers**, choose **Download setup ZIP** for both files and the instructions. Extract into an empty folder and add only the files you need. After labelling a real issue, enter your repository and use **Copy Markdown** to invite contributors. Without a verified production address this opens the filtered issues on GitHub. A site built for its matching permanent origin can link to the project check directly. A visitor still has to start the check.
+Choose **Download setup ZIP** for the policy, optional visitor form and instructions. Extract into an empty folder and add only missing files. The ZIP cannot create a GitHub label. After tagging an issue, enter the repository and use **Copy Markdown** or **Show QR code**. A matching production build links to the issues page in the Next.js app or the project checker in the static export. Offline and preview copies share the filtered GitHub issues directly.
 
 ## Check a project
 
-Choose **Enter a project** or open `website/run/index.html`. A prefilled name never starts a public check.
+### Browser-only README repairs
+
+For a zero-token example, open `website/index.html` and choose **Try a fix**. The fictional example repairs two local links and lets you save a patch without any GitHub or model requests.
+
+For real repairs this older tool requires a dedicated `.github/openpool.json` containing `{"openpool":1,"labels":["openpool: readme"]}` and an issue labelled `openpool: readme`. It also accepts `"enabled":true`. The general `openpool` policy above routes README work through the same agent flow as other issues. Keep an existing policy intact unless the maintainer has chosen to change it.
+
+For this browser tool choose **Enter a project** or open `website/run/index.html`. A prefilled name never starts a public check.
 
 | Option | What to do | Maximum anonymous GitHub reads |
 | --- | --- | --- |

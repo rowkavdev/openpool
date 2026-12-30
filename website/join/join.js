@@ -2,14 +2,12 @@
 (() => {
   const $ = id => document.getElementById(id);
   const input = $("repo");
-  const config = $("json").textContent;
-  const label = $("label").textContent;
   const fields = ["draft", "root", "labels", "issue", "run"];
   let copyVersion = 0;
 
   function clearCopies() {
     copyVersion++;
-    for (const id of ["shared", "feedback", "label-feedback"]) $(id).textContent = "";
+    for (const id of ["shared", "feedback", "label-feedback", "agent-feedback"]) $(id).textContent = "";
     return copyVersion;
   }
 
@@ -47,19 +45,18 @@
       return;
     }
     const repo = "https://github.com/" + name;
-    const file = new URLSearchParams({filename:$("path").textContent, value:config});
-    const issue = new URLSearchParams({title:"Repair broken file links in README.md", labels:label});
     $("hint").textContent = "Links for "+name+" · GitHub opens in a new tab.";
-    $("draft").href = repo + "/new/HEAD?" + file;
+    // This offline page makes no branch guesses or API calls.
+    $("draft").href = repo;
     $("root").href = repo;
     $("labels").href = repo + "/labels";
-    $("issue").href = repo + "/issues/new?" + issue;
-    $("run").href = "../run/index.html#" + name;
+    $("issue").href = repo + "/issues";
+    $("run").href = "../check/index.html#" + name;
     if (window.PoolShare) {
-      const invite = PoolShare.invitation(name,location.href);
+      const invite = PoolShare.taggedInvitation(name,location.href);
       $("invite").textContent = invite.markdown;
       $("share-help").textContent = invite.hosted ?
-        "After setup, share this README link. Contributors choose when to check your project." :
+        "After setup, share this link. Contributors can check your project and find tagged issues." :
         "After setup, share this link to labelled issues on GitHub. No private preview address is included.";
       $("share-box").hidden = false;
     }
@@ -86,15 +83,17 @@
     const current = () => version === copyVersion && !document.hidden &&
       text === target.textContent && (source !== "invite" || !$("share-box").hidden);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(source === "json" ? text + "\n" : text);
       if (current()) $(status).textContent = success;
     } catch {
       if (!current()) return;
+      if (source === "agent-task") $("agent-details").open = true;
       target.focus();
       window.getSelection()?.selectAllChildren(target);
       $(status).textContent = fallback;
     }
   }
+  $("agent-copy").onclick = () => copy("agent-task", "agent-feedback", "Copied. Paste it in your repo’s agent chat.", "Copy the selected task manually.");
   $("copy").onclick = () => copy("json", "feedback", "JSON copied.", "Copy the selected JSON manually.");
   $("copy-label").onclick = () => copy("label", "label-feedback", "Label copied.", "Copy the selected label manually.");
   $("kit-box").hidden = !(window.PoolKit && window.PoolForm);
@@ -114,7 +113,7 @@
   $("share").onclick = event => {
     if (!event.isTrusted || document.hidden || $("share-box").hidden) return;
     const text = $("invite").textContent, name = slug(input.value);
-    if (!name || !text || text !== PoolShare.invitation(name,location.href).markdown) return;
+    if (!name || !text || text !== PoolShare.taggedInvitation(name,location.href).markdown) return;
     return copy("invite", "shared", "Invitation copied.", "Copy the selected invitation using your browser.");
   };
   $("show-qr").onclick = event => {
@@ -122,7 +121,7 @@
     if (!$("qr-box").hidden) return hideQR();
     const name = slug(input.value);
     if (!name) return;
-    const invite = PoolShare.invitation(name, location.href);
+    const invite = PoolShare.taggedInvitation(name, location.href);
     if (invite.markdown !== $("invite").textContent) return;
     drawQR($("qr"), invite.url);
     $("destination").href = $("destination").textContent = invite.url;
@@ -137,7 +136,7 @@
     const address = URL.createObjectURL(file);
     const save = document.createElement("a");
     save.href = address;
-    save.download = "openpool-readme.yml";
+    save.download = "openpool-request.yml";
     document.body.append(save);
     save.click();
     save.remove();

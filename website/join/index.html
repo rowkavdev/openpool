@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Invite a README fix · OpenPool</title>
+  <title>Set up OpenPool · Invite contributors</title>
   <link rel="icon" href="../openpool.svg">
   <link rel="stylesheet" href="join.css">
   <script defer src="form.js"></script>
@@ -21,12 +21,12 @@
   </svg>
   <header class="wrap">
     <a class="brand" href="../index.html" aria-label="OpenPool home"><img src="../openpool.svg" width="39" height="39" alt="">OpenPool</a>
-    <a href="../run/index.html#example">Try a sample <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    <a href="../run/index.html#example">Try a README fix <svg aria-hidden="true"><use href="#arrow"/></svg></a>
   </header>
   <main class="wrap">
     <div class="intro">
-      <h1>Invite a <em>README fix.</em></h1>
-      <p>Let contributors suggest fixes for broken links in your README. You decide which issues qualify.</p>
+      <h1>Set up <em>OpenPool.</em></h1>
+      <p>Invite help on any GitHub issue, from a bug fix to a new feature.</p>
       <svg class="art" viewBox="0 0 390 205" fill="none" aria-hidden="true">
         <defs>
           <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#d2defa"/></pattern>
@@ -53,6 +53,23 @@
       <p class="privacy"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Nothing is posted from this page.</p>
     </div>
     <div class="steps">
+      <div class="agent">
+        <h2>Let your agent set it up</h2>
+        <p>Paste this task into Codex with your repo open. Your agent creates the label, adds the file and checks both on GitHub. If a pull request needs review, merge it when ready.</p>
+        <button id="agent-copy" class="button primary" type="button">Copy setup task</button>
+        <p id="agent-feedback" role="status"></p>
+        <details id="agent-details">
+          <summary>View task</summary>
+          <pre id="agent-task" tabindex="-1">Set up OpenPool in the current repo. Verify the exact GitHub upstream, default branch and my permissions. Continue only for one active public non-fork project with Issues enabled. Stop if the target, paths or permissions are unclear, either path is a link, an existing policy differs or the label is already used for something else.
+Create the GitHub label "openpool" if missing (color 87ABFF, description "Open to a reviewed contribution through OpenPool."). Never change existing labels or tag issues.
+If missing, add only .github/openpool.json with this JSON and a final newline:
+{"openpool":1,"labels":["openpool"]}
+Follow branch rules. Publish only this file if authorized, using a pull request when required. Never include unrelated changes, force push, run repo scripts or install anything. Verify the label and default-branch file on GitHub. Report any pending review or blocker. Leave issue selection to me.</pre>
+        </details>
+        <p>Once setup is live, tag any issue with <code>openpool</code> to invite help. The setup task leaves issue selection to you.</p>
+      </div>
+      <details id="by-hand">
+        <summary>Manual setup, issue labels and sharing</summary>
       <section aria-labelledby="project">
         <h2 id="project"><label for="repo">Your public GitHub repository</label></h2>
         <input id="repo" placeholder="owner/repo" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="hint">
@@ -67,17 +84,18 @@
             <code id="path">.github/<wbr>openpool.json</code>
             <button id="copy" type="button" aria-label="Copy JSON"><svg aria-hidden="true"><use href="#duplicate"/></svg>Copy JSON</button>
           </div>
-          <code id="json" tabindex="-1">{"openpool":1,"labels":["openpool: readme"]}</code>
+          <code id="json" tabindex="-1">{"openpool":1,"labels":["openpool"]}</code>
         </div>
         <p id="feedback" role="status"></p>
         <div class="actions">
-          <a id="draft" class="button primary" target="_blank" rel="noopener noreferrer" aria-disabled="true">Review file on GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a id="draft" class="button primary" target="_blank" rel="noopener noreferrer" aria-disabled="true">Open repository on GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
           <div id="kit-box" hidden>
             <button id="kit" type="button" class="button">Download setup ZIP <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
             <span class="note">The ZIP includes the rule, an optional visitor form and instructions.</span>
           </div>
         </div>
         <p id="kit-status" role="status"></p>
+        <p>Use <strong>Add file → Create new file</strong> on the default branch and paste the path and JSON above. End the file with a newline. If GitHub asks you to fork, switch to your maintainer account.</p>
         <details>
           <summary>How to add the file by hand</summary>
           <p>In <a id="root" target="_blank" rel="noopener noreferrer">your repository</a>, choose Add file → Create new file. Check the path, JSON and branch before saving.</p>
@@ -85,18 +103,18 @@
         </details>
       </section>
       <section aria-labelledby="issueTitle">
-        <h2 id="issueTitle">Approve one issue</h2>
-        <p>Create this label in <a id="labels" target="_blank" rel="noopener noreferrer">GitHub Labels</a> if needed. Apply it to an open, unlocked, unassigned issue or <a id="issue" target="_blank" rel="noopener noreferrer">draft a new issue</a> and confirm the label before submitting.</p>
+        <h2 id="issueTitle">Tag the issues you choose</h2>
+        <p>If missing, create this label in <a id="labels" target="_blank" rel="noopener noreferrer">GitHub Labels</a> with color <code>#87ABFF</code> and the description “Open to a reviewed contribution through OpenPool.” If it already means something else, stop before adding the file.</p>
         <div class="row permission">
-          <code id="label" tabindex="-1">openpool: readme</code>
+          <code id="label" tabindex="-1">openpool</code>
           <button id="copy-label" type="button"><svg aria-hidden="true"><use href="#duplicate"/></svg>Copy label</button>
         </div>
         <p id="label-feedback" role="status"></p>
-        <p class="note"><strong>A request isn’t approval.</strong> Review issues marked <code>openpool: request</code> before adding <code>openpool: readme</code>. Remove the approval label to stop new checks.</p>
+        <p class="note"><a id="issue" target="_blank" rel="noopener noreferrer">Browse issues</a> and apply the label to any open, unlocked, unassigned issue after review. Remove it to withdraw the invitation. The separate README link fixer uses its own <code>openpool: readme</code> policy.</p>
         <details id="public-form">
           <summary>Optional issue form for visitors</summary>
-          <p>Create <code>openpool: request</code> first. The form only collects reports. Keep approval off forms and automatic rules. OpenPool can’t tell who added a label.</p>
-          <p>A local form replaces inherited templates in the chooser. Check for those and duplicate names before adding <code>.github/ISSUE_TEMPLATE/openpool-readme.yml</code> on the default branch.</p>
+          <p>The form accepts unlabelled requests for any type of issue. Keep the approval label off forms and automatic rules. OpenPool can’t tell who added a label.</p>
+          <p>A local form replaces inherited templates in the chooser. Check for those and duplicate names before adding <code>.github/ISSUE_TEMPLATE/openpool-request.yml</code> on the default branch.</p>
           <button id="form-file" type="button">Download issue form ↓</button>
           <p id="form-message" role="status"></p>
         </details>
@@ -117,8 +135,9 @@
             <a id="destination" target="_blank" rel="noopener noreferrer"></a>
           </div>
         </div>
-        <a id="run" hidden>Open contributor view <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a id="run" hidden>Check project and issues <svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </section>
+      </details>
     </div>
   </main>
 </body>

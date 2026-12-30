@@ -1,19 +1,20 @@
 "use strict";
 
 (() => {
-  // Keep this byte-for-byte identical to #json in join/index.html.
-  const rule = '{"openpool":1,"labels":["openpool: readme"]}';
-  const instructions = `OpenPool README link fixes
+  // Keep this byte-for-byte identical to the JSON download.
+  const rule = '{"openpool":1,"labels":["openpool"]}\n';
+  const instructions = `OpenPool setup
 
 Extract into an empty folder. Never overwrite existing files or rules.
 If .github/openpool.json exists, stop and review its policy first.
 
-1. In your public repository, create "openpool: readme" for approvals
-   and "openpool: request" for reports if these labels are missing.
+1. In your public repository, create the GitHub label "openpool" if missing.
+   Color 87ABFF. Description "Open to a reviewed contribution through OpenPool."
+   If the label has a different purpose, stop before adding the file.
 2. Review .github/openpool.json and the optional visitor form in
-   .github/ISSUE_TEMPLATE/openpool-readme.yml. Copy only missing files
+   .github/ISSUE_TEMPLATE/openpool-request.yml. Copy only missing files
    to the same paths and merge your changes into the default branch.
-3. After review, add "openpool: readme" by hand to an open, unlocked,
+3. After review, add "openpool" by hand to any open, unlocked,
    unassigned issue. Keep it off forms and automatic rules.
    Remove it to stop new checks.
 `;
@@ -26,7 +27,7 @@ If .github/openpool.json exists, stop and review its policy first.
     const utf8 = new TextEncoder();
     const entries = [
       [".github/openpool.json", rule],
-      [".github/ISSUE_TEMPLATE/openpool-readme.yml", form],
+      [".github/ISSUE_TEMPLATE/openpool-request.yml", form],
       ["OPENPOOL.txt", instructions]
     ].map(([path, text]) => [utf8.encode(path), utf8.encode(text)]);
 
