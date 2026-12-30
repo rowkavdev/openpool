@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="248" viewBox="0 0 1200 248" role="img" aria-labelledby="heading subtitle">
+  <title id="heading">OpenPool</title>
+  <desc id="subtitle">Open source before your next Codex reset.</desc>
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".9" r=".81"><stop stop-color="#151e34"/><stop offset="1" stop-color="#07090f"/></radialGradient>
+    <linearGradient id="blue" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#475995"/><stop offset=".56" stop-color="#9ecdff"/><stop offset="1" stop-color="#7289ef"/></linearGradient>
+    <clipPath id="clip"><rect width="1200" height="248" rx="19"/></clipPath>
+    <g id="waves" fill="none" stroke="url(#blue)" stroke-width="1.35">
+      <ellipse cx="30" cy="147.0" rx="80.0" ry="28.0" transform="rotate(-28 30 163)" stroke-opacity="0.69"/>
+      <ellipse cx="30" cy="147.2" rx="85.2" ry="30.1" transform="rotate(-28 30 163)" stroke-opacity="0.68"/>
+      <ellipse cx="30" cy="147.9" rx="90.4" ry="32.2" transform="rotate(-28 30 163)" stroke-opacity="0.64"/>
+      <ellipse cx="30" cy="149.0" rx="95.6" ry="34.4" transform="rotate(-28 30 163)" stroke-opacity="0.58"/>
+      <ellipse cx="30" cy="150.6" rx="100.8" ry="36.5" transform="rotate(-28 30 163)" stroke-opacity="0.51"/>
+      <ellipse cx="30" cy="152.4" rx="106.0" ry="38.6" transform="rotate(-28 30 163)" stroke-opacity="0.43"/>
+      <ellipse cx="30" cy="154.6" rx="111.2" ry="40.7" transform="rotate(-28 30 163)" stroke-opacity="0.35"/>
+      <ellipse cx="30" cy="157.1" rx="116.4" ry="42.8" transform="rotate(-28 30 163)" stroke-opacity="0.29"/>
+      <ellipse cx="30" cy="159.7" rx="121.6" ry="45.0" transform="rotate(-28 30 163)" stroke-opacity="0.24"/>
+      <ellipse cx="30" cy="162.3" rx="126.8" ry="47.1" transform="rotate(-28 30 163)" stroke-opacity="0.21"/>
+      <ellipse cx="30" cy="165.1" rx="132.0" ry="49.2" transform="rotate(-28 30 163)" stroke-opacity="0.21"/>
+      <ellipse cx="30" cy="167.7" rx="137.2" ry="51.3" transform="rotate(-28 30 163)" stroke-opacity="0.24"/>
+      <ellipse cx="30" cy="170.2" rx="142.4" ry="53.4" transform="rotate(-28 30 163)" stroke-opacity="0.29"/>
+      <ellipse cx="30" cy="172.5" rx="147.6" ry="55.6" transform="rotate(-28 30 163)" stroke-opacity="0.35"/>
+      <ellipse cx="30" cy="174.6" rx="152.8" ry="57.7" transform="rotate(-28 30 163)" stroke-opacity="0.43"/>
+      <ellipse cx="30" cy="176.3" rx="158.0" ry="59.8" transform="rotate(-28 30 163)" stroke-opacity="0.51"/>
+      <ellipse cx="30" cy="177.6" rx="163.2" ry="61.9" transform="rotate(-28 30 163)" stroke-opacity="0.58"/>
+      <ellipse cx="30" cy="178.5" rx="168.4" ry="64.0" transform="rotate(-28 30 163)" stroke-opacity="0.64"/>
+      <ellipse cx="30" cy="178.9" rx="173.6" ry="66.2" transform="rotate(-28 30 163)" stroke-opacity="0.68"/>
+      <ellipse cx="30" cy="178.9" rx="178.8" ry="68.3" transform="rotate(-28 30 163)" stroke-opacity="0.69"/>
+      <ellipse cx="30" cy="178.5" rx="184.0" ry="70.4" transform="rotate(-28 30 163)" stroke-opacity="0.68"/>
+      <ellipse cx="30" cy="177.6" rx="189.2" ry="72.5" transform="rotate(-28 30 163)" stroke-opacity="0.64"/>
+      <ellipse cx="30" cy="176.2" rx="194.4" ry="74.6" transform="rotate(-28 30 163)" stroke-opacity="0.58"/>
+      <ellipse cx="30" cy="174.5" rx="199.6" ry="76.8" transform="rotate(-28 30 163)" stroke-opacity="0.51"/>
+      <ellipse cx="30" cy="172.5" rx="204.8" ry="78.9" transform="rotate(-28 30 163)" stroke-opacity="0.43"/>
+      <ellipse cx="30" cy="170.1" rx="210.0" ry="81.0" transform="rotate(-28 30 163)" stroke-opacity="0.36"/>
+      <ellipse cx="30" cy="167.6" rx="215.2" ry="83.1" transform="rotate(-28 30 163)" stroke-opacity="0.29"/>
+      <ellipse cx="30" cy="165.0" rx="220.4" ry="85.2" transform="rotate(-28 30 163)" stroke-opacity="0.24"/>
+      <ellipse cx="30" cy="162.2" rx="225.6" ry="87.4" transform="rotate(-28 30 163)" stroke-opacity="0.21"/>
+      <ellipse cx="30" cy="159.5" rx="230.8" ry="89.5" transform="rotate(-28 30 163)" stroke-opacity="0.21"/>
+      <ellipse cx="30" cy="157.0" rx="236.0" ry="91.6" transform="rotate(-28 30 163)" stroke-opacity="0.24"/>
+      <ellipse cx="30" cy="154.5" rx="241.2" ry="93.7" transform="rotate(-28 30 163)" stroke-opacity="0.28"/>
+      <ellipse cx="30" cy="152.4" rx="246.4" ry="95.8" transform="rotate(-28 30 163)" stroke-opacity="0.35"/>
+      <ellipse cx="30" cy="150.5" rx="251.6" ry="98.0" transform="rotate(-28 30 163)" stroke-opacity="0.42"/>
+      <ellipse cx="30" cy="149.0" rx="256.8" ry="100.1" transform="rotate(-28 30 163)" stroke-opacity="0.50"/>
+      <ellipse cx="30" cy="147.9" rx="262.0" ry="102.2" transform="rotate(-28 30 163)" stroke-opacity="0.57"/>
+      <ellipse cx="30" cy="147.2" rx="267.2" ry="104.3" transform="rotate(-28 30 163)" stroke-opacity="0.62"/>
+      <ellipse cx="30" cy="147.0" rx="272.4" ry="106.4" transform="rotate(-28 30 163)" stroke-opacity="0.66"/>
+      <ellipse cx="30" cy="147.2" rx="277.6" ry="108.6" transform="rotate(-28 30 163)" stroke-opacity="0.67"/>
+      <ellipse cx="30" cy="148.0" rx="282.8" ry="110.7" transform="rotate(-28 30 163)" stroke-opacity="0.66"/>
+      <ellipse cx="30" cy="149.1" rx="288.0" ry="112.8" transform="rotate(-28 30 163)" stroke-opacity="0.62"/>
+      <ellipse cx="30" cy="150.6" rx="293.2" ry="114.9" transform="rotate(-28 30 163)" stroke-opacity="0.56"/>
+      <ellipse cx="30" cy="152.5" rx="298.4" ry="117.0" transform="rotate(-28 30 163)" stroke-opacity="0.49"/>
+      <ellipse cx="30" cy="154.7" rx="303.6" ry="119.2" transform="rotate(-28 30 163)" stroke-opacity="0.41"/>
+      <ellipse cx="30" cy="157.2" rx="308.8" ry="121.3" transform="rotate(-28 30 163)" stroke-opacity="0.33"/>
+      <ellipse cx="30" cy="159.8" rx="314.0" ry="123.4" transform="rotate(-28 30 163)" stroke-opacity="0.27"/>
+      <ellipse cx="30" cy="162.5" rx="319.2" ry="125.5" transform="rotate(-28 30 163)" stroke-opacity="0.22"/>
+      <ellipse cx="30" cy="165.2" rx="324.4" ry="127.6" transform="rotate(-28 30 163)" stroke-opacity="0.19"/>
+      <ellipse cx="30" cy="167.8" rx="329.6" ry="129.8" transform="rotate(-28 30 163)" stroke-opacity="0.18"/>
+      <ellipse cx="30" cy="170.3" rx="334.8" ry="131.9" transform="rotate(-28 30 163)" stroke-opacity="0.19"/>
+      <ellipse cx="30" cy="172.6" rx="340.0" ry="134.0" transform="rotate(-28 30 163)" stroke-opacity="0.23"/>
+      <ellipse cx="30" cy="174.7" rx="345.2" ry="136.1" transform="rotate(-28 30 163)" stroke-opacity="0.27"/>
+      <ellipse cx="30" cy="176.3" rx="350.4" ry="138.2" transform="rotate(-28 30 163)" stroke-opacity="0.31"/>
+      <ellipse cx="30" cy="177.6" rx="355.6" ry="140.4" transform="rotate(-28 30 163)" stroke-opacity="0.35"/>
+      <ellipse cx="30" cy="178.5" rx="360.8" ry="142.5" transform="rotate(-28 30 163)" stroke-opacity="0.38"/>
+      <ellipse cx="30" cy="179.0" rx="366.0" ry="144.6" transform="rotate(-28 30 163)" stroke-opacity="0.39"/>
+      <ellipse cx="30" cy="178.9" rx="371.2" ry="146.7" transform="rotate(-28 30 163)" stroke-opacity="0.38"/>
+      <ellipse cx="30" cy="178.4" rx="376.4" ry="148.8" transform="rotate(-28 30 163)" stroke-opacity="0.35"/>
+      <ellipse cx="30" cy="177.5" rx="381.6" ry="151.0" transform="rotate(-28 30 163)" stroke-opacity="0.30"/>
+      <ellipse cx="30" cy="176.2" rx="386.8" ry="153.1" transform="rotate(-28 30 163)" stroke-opacity="0.24"/>
+      <ellipse cx="30" cy="174.4" rx="392.0" ry="155.2" transform="rotate(-28 30 163)" stroke-opacity="0.17"/>
+      <ellipse cx="30" cy="172.4" rx="397.2" ry="157.3" transform="rotate(-28 30 163)" stroke-opacity="0.10"/>
+    </g>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1200" height="248" fill="url(#bg)"/>
+    <use xlink:href="#waves"/><use xlink:href="#waves" transform="translate(1200 248) scale(-1 -1)"/>
+    <g fill="#acd6ff">
+      <circle cx="341" cy="5" r="1.7" opacity="0.30"/>
+      <circle cx="979" cy="107" r="0.9" opacity="0.50"/>
+      <circle cx="99" cy="206" r="0.9" opacity="0.60"/>
+      <circle cx="737" cy="12" r="0.9" opacity="0.80"/>
+      <circle cx="1056" cy="207" r="0.9" opacity="0.30"/>
+      <circle cx="176" cy="190" r="0.9" opacity="0.40"/>
+      <circle cx="814" cy="8" r="0.9" opacity="0.60"/>
+      <circle cx="1133" cy="87" r="0.9" opacity="0.70"/>
+      <circle cx="253" cy="198" r="0.9" opacity="0.80"/>
+      <circle cx="11" cy="235" r="0.9" opacity="0.50"/>
+      <circle cx="330" cy="230" r="0.9" opacity="0.60"/>
+      <circle cx="649" cy="13" r="0.9" opacity="0.70"/>
+      <circle cx="968" cy="72" r="0.9" opacity="0.80"/>
+      <circle cx="88" cy="163" r="0.9" opacity="0.30"/>
+      <circle cx="1045" cy="140" r="0.9" opacity="0.60"/>
+      <circle cx="165" cy="115" r="0.9" opacity="0.70"/>
+      <circle cx="1122" cy="232" r="0.9" opacity="0.40"/>
+      <circle cx="242" cy="91" r="1.7" opacity="0.50"/>
+      <circle cx="561" cy="226" r="0.9" opacity="0.60"/>
+      <circle cx="0" cy="104" r="0.9" opacity="0.80"/>
+      <circle cx="957" cy="161" r="0.9" opacity="0.50"/>
+      <circle cx="77" cy="0" r="0.9" opacity="0.60"/>
+      <circle cx="715" cy="18" r="0.9" opacity="0.80"/>
+      <circle cx="1034" cy="197" r="0.9" opacity="0.30"/>
+      <circle cx="154" cy="164" r="0.9" opacity="0.40"/>
+      <circle cx="1111" cy="13" r="0.9" opacity="0.70"/>
+      <circle cx="231" cy="108" r="0.9" opacity="0.80"/>
+      <circle cx="550" cy="235" r="0.9" opacity="0.30"/>
+      <circle cx="1188" cy="97" r="0.9" opacity="0.50"/>
+      <circle cx="946" cy="130" r="0.9" opacity="0.80"/>
+      <circle cx="66" cy="205" r="0.9" opacity="0.30"/>
+      <circle cx="1023" cy="134" r="0.9" opacity="0.60"/>
+      <circle cx="143" cy="93" r="1.7" opacity="0.70"/>
+      <circle cx="1100" cy="162" r="0.9" opacity="0.40"/>
+      <circle cx="220" cy="5" r="0.9" opacity="0.50"/>
+      <circle cx="1177" cy="214" r="0.9" opacity="0.80"/>
+      <circle cx="297" cy="185" r="0.9" opacity="0.30"/>
+      <circle cx="935" cy="223" r="0.9" opacity="0.50"/>
+      <circle cx="55" cy="46" r="0.9" opacity="0.60"/>
+      <circle cx="1012" cy="195" r="0.9" opacity="0.30"/>
+      <circle cx="132" cy="146" r="0.9" opacity="0.40"/>
+      <circle cx="1089" cy="191" r="0.9" opacity="0.70"/>
+      <circle cx="209" cy="26" r="0.9" opacity="0.80"/>
+      <circle cx="1166" cy="211" r="0.9" opacity="0.50"/>
+      <circle cx="286" cy="174" r="0.9" opacity="0.60"/>
+      <circle cx="924" cy="196" r="0.9" opacity="0.80"/>
+      <circle cx="44" cy="11" r="1.7" opacity="0.30"/>
+      <circle cx="682" cy="225" r="0.9" opacity="0.50"/>
+      <circle cx="1001" cy="136" r="0.9" opacity="0.60"/>
+      <circle cx="121" cy="79" r="0.9" opacity="0.70"/>
+      <circle cx="1078" cy="100" r="0.9" opacity="0.40"/>
+      <circle cx="198" cy="171" r="0.9" opacity="0.50"/>
+      <circle cx="1155" cy="88" r="0.9" opacity="0.80"/>
+      <circle cx="275" cy="43" r="0.9" opacity="0.30"/>
+      <circle cx="913" cy="49" r="0.9" opacity="0.50"/>
+      <circle cx="33" cy="100" r="0.9" opacity="0.60"/>
+      <circle cx="990" cy="201" r="0.9" opacity="0.30"/>
+      <circle cx="110" cy="136" r="0.9" opacity="0.40"/>
+      <circle cx="1067" cy="133" r="0.9" opacity="0.70"/>
+      <circle cx="187" cy="196" r="0.9" opacity="0.80"/>
+    </g>
+    <g transform="translate(404,60) scale(2.45)" stroke="#abcaff" stroke-width="3.6" stroke-linecap="round" fill="none">
+      <path d="M3 16.3a15 15 0 0 0 30 0M10.7 16.3a7.3 7.3 0 0 0 14.6 0"/>
+      <circle cx="18" cy="6.8" r="4.8" fill="#e9f3ff" stroke="none"/>
+    </g>
+    <g font-family="Arial,Helvetica,sans-serif">
+      <text x="508" y="130" fill="#f5f8ff" font-size="75" font-weight="700" letter-spacing="-4">OpenPool</text>
+      <text x="600" y="186" fill="#c3cfe7" font-size="25" text-anchor="middle">Open source before your next Codex reset.</text>
+    </g>
+  </g>
+</svg>

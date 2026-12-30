@@ -1,6 +1,6 @@
 # Contribute with OpenPool
 
-You can contribute to bugs, features, tests, docs or any other issue a maintainer has tagged `openpool`. Start with a project you trust and [plan what you can spend before reset](#plan-a-codex-turn).
+You can contribute to bugs, features, tests, docs or any other issue a maintainer has tagged `openpool`. Start with a project you trust. Check [how much Codex allowance you can spare](#plan-a-codex-turn) before you start.
 
 1. On the [issues page](https://openpool-cyan.vercel.app/issues/), enter `owner/repo` or a public GitHub issue URL. Choose **Find issues**. Paste a specific issue URL if it’s older than the latest 100 tagged items.
 2. Open the issue on GitHub. Read the requested change and check whether someone is already working on it. Choose **Review task** for a fresh check, then read the proposed task before choosing **Copy agent task**.
@@ -11,7 +11,7 @@ The static download also lets you check a project. Open `website/check/index.htm
 
 ## Invite a contribution
 
-Open [For maintainers](https://openpool-cyan.vercel.app/join/) or `website/join/index.html` offline. Choose **Copy setup task** and paste it into Codex with your repository open. You can [read the exact task](../README.md#add-a-project) first. The agent checks the upstream and your permissions, creates the missing label, and adds the policy file if absent. It verifies both on GitHub or reports what still needs attention. If branch rules require review, merge the one-file pull request when ready.
+Open [For maintainers](https://openpool-cyan.vercel.app/join/) or `website/join/index.html` offline. Choose **Copy setup task** and paste it into Codex with your repository open. You can [read the exact task](reference.md#add-a-project) first. The agent checks the upstream and your permissions, creates the missing label, and adds the policy file if absent. It verifies both on GitHub or reports what still needs attention. If branch rules require review, merge the one-file pull request when ready.
 
 Once the file is on the default branch and the label exists, **tag any issue you want help with using `openpool`**. The queue shows open, unlocked, unassigned issues. Remove the label to withdraw the issue. To pause the project, set `"enabled":false` or remove the file. Earlier downloads cannot be recalled.
 

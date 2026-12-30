@@ -13,20 +13,22 @@ import './base.css'
 import './landing.css'
 import './workbench.css'
 import './setup.css'
+import './directory.css'
+import { getProjectData } from '@/lib/project-data'
 
 export const metadata: Metadata={
-  title:{default:'OpenPool · Open source before your Codex reset',template:'%s · OpenPool'},
-  description:'Put your remaining Codex allowance toward an open-source issue. Choose a project, keep a reserve and review every change.',
+  title:{default:'OpenPool · Open source issues for your spare Codex allowance',template:'%s · OpenPool'},
+  description:'Browse open source projects, find issues selected by maintainers and use spare Codex allowance to prepare a patch.',
   referrer:'no-referrer',
   robots:{index:process.env.VERCEL_ENV==='production',follow:true},
 }
 export default async function Layout({children}:{children:React.ReactNode}){
   const h=await headers()
   const available=!!config && new URL(config.origin).host===h.get('host')
-  const session=available ? await auth():null
+  const [session,feed]=await Promise.all([available?auth():null,getProjectData()])
   return <html lang="en" className={GeistSans.variable+' '+GeistMono.variable+' dark'}>
     <body><Surface>
-      <Navigation name={session?.user?.name??undefined} available={available}/>
+      <Navigation stars={feed.openpoolStars} name={session?.user?.name??undefined} available={available}/>
       <div id="op-main" tabIndex={-1}>{children}</div>
       <Footer/>
     </Surface></body>

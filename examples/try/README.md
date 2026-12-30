@@ -23,4 +23,4 @@ The tests compare the packaged table with a fresh generation, then check the sce
 
 After a fixture or engine change, regenerate with `python -B examples/try/build.py`, review the fixture changes and rerun the tests. Keep the display captions and selectors aligned with the five reviews, two orders, five strategies plus agent mode, five reserve levels and five receipt stages. The table shares identical results across settings. The browser only looks up precomputed results.
 
-Use the [full studio](../../README.md#try-the-studio) for editing reviews, live local decisions or your own data.
+Use the [full studio](../../docs/reference.md#try-the-studio) for editing reviews, live local decisions or your own data.

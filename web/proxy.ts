@@ -20,4 +20,4 @@ export function proxy(req:NextRequest){
   res.headers.set('Cache-Control','private, no-store')
   return res
 }
-export const config={matcher:['/((?!_next/static|_next/image|logic/|favicon.ico|icon.svg|openpool.svg|social.png|LICENSE.txt|robots.txt).*)']}
+export const config={matcher:['/((?!_next/static|_next/image|embed/|logic/|favicon.ico|icon.svg|openpool.svg|social.png|LICENSE.txt|robots.txt).*)']}

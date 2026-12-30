@@ -7,11 +7,11 @@ try{
   await ctx.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort())
   const page=await ctx.newPage()
   const cases=process.argv.length>2?process.argv.slice(2):['/','/signin','/docs','/projects','/explore/','/check/','/join/','/cards/','/cards/invite/','/history/','/find/','/local/','/plan/','/setup/','/try/','/run/','/run/#example','/codex/','/codex/#sample=14']
-  if(process.argv.length<=2)cases.push('/community','/issues/')
+  if(process.argv.length<=2)cases.push('/community','/issues/','/demo')
   for(const path of cases){
     await page.goto(base+path)
     if(path.split('/').length>2)await page.waitForSelector('html[data-tool-ready]')
-    if(path==='/')await page.locator('.op-horizon img').evaluate(img=>img.decode())
+    if(path==='/')await page.locator('.pool-water canvas').waitFor()
     await page.evaluate(()=>document.fonts.ready)
     const issues=(await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations
     if(issues.length)process.exitCode=1

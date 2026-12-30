@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { Command } from 'cmdk'
 import { toast } from 'sonner'
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { Activity, ArrowUpRight, BookOpen, CheckCircle2, ChevronDown, CodeXml, Compass, Download, FileCheck2, FolderOpen, Gauge, GitBranch, ListFilter, LogOut, Menu as MenuIcon, PanelsTopLeft, Search, Settings2, ShieldCheck, Terminal, UserRound } from 'lucide-react'
+import { Activity, ArrowUpRight, BookOpen, CheckCircle2, ChevronDown, CodeXml, Compass, Download, FileCheck2, FolderOpen, Gauge, GitBranch, ListFilter, LogOut, Menu as MenuIcon, PanelsTopLeft, Search, Settings2, ShieldCheck, Star, Terminal, UserRound } from 'lucide-react'
 import { Brand,Github,PoolMark } from './brand'
 import { Modal, SignInAction, Tip, Button } from './controls'
 import { projectUrl } from '@/lib/routes'
@@ -16,9 +16,9 @@ const tools=[
   ['Invitation cards','/cards/',PanelsTopLeft],['Advanced rules','/setup/',Settings2]
 ] as const
 const pages=[
-  ['Community','/community/',Activity],
-  ['Explore projects','/explore/',Compass],['For maintainers','/join/',CodeXml],['Documentation','/docs',BookOpen],
-  ['Interactive demo','/#demo',Terminal],['README badge','/cards/invite/',Download],
+  ['Browse projects','/#projects',FolderOpen],['Community','/community/',Activity],
+  ['Explore projects','/explore/',Compass],['For maintainers','/join/',CodeXml],['Guides','/docs/',BookOpen],
+  ['Interactive demo','/demo/',Terminal],['README badge','/cards/invite/',Download],
   ['Find projects by owner','/projects',UserRound],['Project directory','/find/',Search],['Selection simulator','/try/',CheckCircle2],['Source on GitHub',projectUrl,ArrowUpRight]
 ] as const
 
@@ -61,7 +61,7 @@ export function LoginContent({available}:{available:boolean}){
   </div>
 }
 
-export function Navigation({name,available}:{name?:string;available:boolean}){
+export function Navigation({name,available,stars}:{name?:string;available:boolean;stars:number}){
   const [dialog,setDialog]=useState<'search'|'login'|'mobile'|null>(null)
   const path=usePathname()
   useEffect(()=>{
@@ -80,19 +80,14 @@ export function Navigation({name,available}:{name?:string;available:boolean}){
     <header className="op-header"><div className="frame nav-inner">
       <Brand/>
       <nav className="op-nav" aria-label="Main">
-        <a href="/explore/" aria-current={path?.startsWith('/explore')?'page':undefined}>Explore</a>
-        <Menu.Root><Menu.Trigger className="op-nav-menu">Tools <ChevronDown size={14}/></Menu.Trigger>
-          <Menu.Portal><Menu.Content className="op-menu op-tools" sideOffset={14} align="start">
-            {tools.map(([label,url,Icon])=><Menu.Item key={url} className="op-menu-item" asChild>
-              <a href={url}><Icon size={17}/>{label}</a>
-            </Menu.Item>)}
-          </Menu.Content></Menu.Portal></Menu.Root>
-        <a href="/join/" aria-current={path?.startsWith('/join')?'page':undefined}>For maintainers</a>
+        <a href="/#projects" aria-current={path==='/'?'page':undefined}>Projects</a>
+        <a href="/issues/" aria-current={path?.startsWith('/issues')?'page':undefined}>Issues</a>
         <a href="/community/" aria-current={path?.startsWith('/community')?'page':undefined}>Community</a>
+        <a href="/docs/" aria-current={path?.startsWith('/docs')?'page':undefined}>Guides</a>
       </nav>
       <div className="op-actions">
         <Tip label="Quick jump · Ctrl K"><button onClick={()=>setDialog('search')} aria-label="Quick jump · Ctrl K" aria-keyshortcuts="Control+k Meta+k" className="op-icon op-search"><Search size={18}/></button></Tip>
-        <a href={projectUrl} aria-label="OpenPool on GitHub" className="op-icon op-source" target="_blank" rel="noreferrer"><Github size={21}/></a>
+        <a href={projectUrl} aria-label={'OpenPool on GitHub, '+stars+' stars'} className="header-stars" target="_blank" rel="noreferrer"><Github size={17}/><Star size={14}/>{stars}</a>
         <div className="op-divider"/>
         {name?<UserMenu name={name}/>:<Button className="op-login" compact look="muted" onClick={()=>setDialog('login')}>
           <span>Sign in</span><ArrowUpRight size={15}/>
@@ -105,7 +100,7 @@ export function Navigation({name,available}:{name?:string;available:boolean}){
       <LoginContent available={available}/>
     </Modal>
     <Modal title="OpenPool" className="op-mobile-menu" description="Browse projects and tools" open={dialog==='mobile'} close={close}>
-      <nav>{[...pages.slice(0,3),...tools,...pages.slice(3)].map(([label,url,Icon])=>
+      <nav>{[pages[0],tools[0],pages[1],pages[3],pages[4],pages[5]].map(([label,url,Icon])=>
         <a className="op-menu-item" key={url} href={url} onClick={close}><Icon size={19}/>{label}</a>)}</nav>
     </Modal>
   </>

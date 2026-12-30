@@ -1,37 +1,30 @@
 import {test,expect} from '@playwright/test'
 
-test('The homepage fits, has two actions, and uses the local artwork',async({page})=>{
+test('The directory fits, has direct actions and loads a local interactive map',async({page})=>{
   await page.goto('/')
-  const hero=page.locator('.op-hero')
-  const art=hero.locator('img')
-  await expect(hero.getByRole('link')).toHaveCount(2)
-  await expect(hero.getByRole('link',{name:'Explore projects'})).toHaveAttribute('href','/explore/')
+  const hero=page.locator('.board-hero')
+  await expect(hero.getByRole('link',{name:'Explore projects'})).toHaveAttribute('href','#projects')
+  await expect(hero.getByRole('link',{name:'Add a project'})).toHaveAttribute('href','/join/')
   await page.evaluate(()=>document.fonts.ready)
-  for (const width of [320,360,390,430,640,768,900,1024,1280,1440,1920]){
+  await expect(page.locator('.water-pin')).toHaveCount(3)
+  for(const width of [320,360,390,430,640,700,701,720,768,895,896,900,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:900})
-    await art.evaluate(async (el:HTMLImageElement)=>{await el.decode()})
-    const measurements=await hero.evaluate(node=>{
-      const box=(q:string)=>node.querySelector(q)!.getBoundingClientRect()
-      const a=box('a'),b=box('a:last-child')
-      const title=box('h1')
-      return {width:document.documentElement.scrollWidth,actions:Math.abs(a.top-b.top),gap:b.left-a.right,
-        visible:title.bottom<a.top&&a.bottom<=node.getBoundingClientRect().bottom,
-        local:new URL(node.querySelector('img')!.currentSrc).origin===location.origin}
-    })
-    expect(measurements.width).toBeLessThanOrEqual(width+1)
-    expect(measurements.actions).toBeLessThan(1)
-    expect(measurements.gap).toBeGreaterThan(5)
-    expect(measurements.visible&&measurements.local).toBe(true)
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1)
+    const hit=await page.locator('.water-pin').evaluateAll(nodes=>nodes.every(n=>{
+      const r=n.getBoundingClientRect()
+      return r.left>=0&&r.right<=innerWidth&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+    }))
+    expect(hit,'Map at '+width).toBeTruthy()
   }
 })
 
-test('Reduced motion keeps the light fixed and the example works',async({page})=>{
+test('Reduced motion keeps the water fixed and the example works',async({page})=>{
   await page.goto('/')
-  const glow=page.locator('.op-halo')
-  const start=await glow.boundingBox()
-  await page.mouse.move(50,260)
-  await page.mouse.move(970,290,{steps:7})
-  expect((await glow.boundingBox())?.x).toBe(start?.x)
+  const water=page.locator('.pool-water canvas')
+  await expect.poll(()=>water.evaluate((el:HTMLCanvasElement)=>el.width)).toBeGreaterThan(500)
+  const first=await water.evaluate((el:HTMLCanvasElement)=>el.toDataURL())
+  await page.mouse.move(750,290,{steps:7})
+  expect(await water.evaluate((el:HTMLCanvasElement)=>el.toDataURL())===first).toBe(true)
   await page.getByRole('link',{name:'Try the demo'}).click()
   await page.getByRole('button',{name:/Choose an issue by/}).click()
   await page.getByRole('menuitemradio',{name:'Oldest issue'}).click()

@@ -1,6 +1,6 @@
 # Prepare a shortlist in the studio
 
-Start with [the studio quick start](../README.md#try-the-studio). Open **Work** in the local page. No model sign-in, remote worker or SSH connection is involved.
+Start with [the studio quick start](reference.md#try-the-studio). Open **Work** in the local page. No model sign-in, remote worker or SSH connection is involved.
 
 ## Try the example in under a minute
 

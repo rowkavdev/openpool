@@ -1,0 +1,96 @@
+{
+  "openpool": {
+    "id": 1516655864,
+    "stars": 0
+  },
+  "projects": [
+    {
+      "id": 1389784537,
+      "stars": 0,
+      "repo": "rowkavdev/.github",
+      "description": "",
+      "language": null,
+      "pushedAt": "2026-12-30T07:50:58Z"
+    },
+    {
+      "id": 1468054323,
+      "stars": 0,
+      "repo": "rowkavdev/arr-settings-exporter",
+      "description": "Export Prowlarr, Sonarr and Radarr settings from SQLite backups to Markdown and JSON.",
+      "language": "Python",
+      "pushedAt": "2026-12-30T07:50:33Z"
+    },
+    {
+      "id": 1472853235,
+      "stars": 0,
+      "repo": "rowkavdev/cs2-demo-skins",
+      "description": "Rewrite skins in Counter-Strike 2 demos. Guns keep their definition index. Knives can be swapped for other knives.",
+      "language": "TypeScript",
+      "pushedAt": "2026-12-30T07:51:44Z"
+    },
+    {
+      "id": 1468056290,
+      "stars": 0,
+      "repo": "rowkavdev/lidarr-import-helper",
+      "description": "Recover single-image CUE albums and one-track releases from the Lidarr queue with a read-only preview.",
+      "language": "Python",
+      "pushedAt": "2026-12-30T07:51:29Z"
+    },
+    {
+      "id": 1468055029,
+      "stars": 0,
+      "repo": "rowkavdev/navidrome-playlist-repair",
+      "description": "Safely retarget Navidrome playlists from lossy tracks to matching FLAC copies.",
+      "language": "Python",
+      "pushedAt": "2026-12-30T07:51:22Z"
+    },
+    {
+      "id": 1385545191,
+      "stars": 1,
+      "repo": "rowkavdev/nowplaying-youtube",
+      "description": "Browser extension that sends what YouTube is playing to the nowplaying app (rowkavdev/nowplaying#136)",
+      "language": "JavaScript",
+      "pushedAt": "2026-12-30T07:50:50Z"
+    },
+    {
+      "id": 1468054981,
+      "stars": 0,
+      "repo": "rowkavdev/pipewire-phone-mic",
+      "description": "Route your phone microphone into Linux apps using a virtual mic on PipeWire.",
+      "language": "Shell",
+      "pushedAt": "2026-12-30T07:51:14Z"
+    },
+    {
+      "id": 1468060154,
+      "stars": 0,
+      "repo": "rowkavdev/plasma-media-widgets",
+      "description": "KDE Plasma widgets for qBittorrent downloads and Linux system and storage metrics.",
+      "language": "Rust",
+      "pushedAt": "2026-12-30T07:51:37Z"
+    },
+    {
+      "id": 1394577295,
+      "stars": 0,
+      "repo": "rowkavdev/spec2mcp",
+      "description": "OpenAPI-to-MCP transformer",
+      "language": "TypeScript",
+      "pushedAt": "2026-12-30T08:05:18Z"
+    },
+    {
+      "id": 1465231371,
+      "stars": 0,
+      "repo": "rowkavdev/studio-hub-flasher",
+      "description": "Browser firmware installer for Studio Hub development builds",
+      "language": "JavaScript",
+      "pushedAt": "2026-12-30T07:51:06Z"
+    },
+    {
+      "id": 1457185465,
+      "stars": 0,
+      "repo": "rowkavdev/zsb-hub-source-mirror",
+      "description": "Versioned source snapshots from published ZSB Hub Linux releases",
+      "language": "JavaScript",
+      "pushedAt": "2026-12-30T07:51:52Z"
+    }
+  ]
+}

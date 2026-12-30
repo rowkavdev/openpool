@@ -16,7 +16,7 @@ export function Brand(){return <a className="op-brand" href="/" aria-label="Open
 export function Footer(){
   return <footer className="op-footer"><div className="frame">
     <Brand/><div className="op-footer-links">
-    <a href="/community/">Community</a><a href="/docs">Documentation</a><a href="/docs#privacy">Privacy</a>
+    <a href="/community/">Community</a><a href="/docs/">Guides</a><a href="/join/">For maintainers</a><a href="/docs#privacy">Privacy</a>
     <a href="/LICENSE.txt">MIT license</a>
     <a href={projectUrl} rel="noreferrer" target="_blank">GitHub <ArrowUpRight size={14}/></a>
     </div></div></footer>
