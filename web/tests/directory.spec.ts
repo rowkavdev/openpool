@@ -3,7 +3,7 @@ import bundled from '../generated/projects.json'
 
 test('a project can be found, saved locally, revisited and embedded',async({page,context})=>{
   await context.grantPermissions(['clipboard-read','clipboard-write'])
-  await page.goto('/')
+  await page.goto('/browse/')
   await expect(page.getByRole('button',{name:'Tools',exact:true})).toHaveCount(0)
   await page.getByRole('link',{name:/^Projects/}).first().click()
   const search=page.getByRole('searchbox',{name:'Search projects or languages'})

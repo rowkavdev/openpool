@@ -5,8 +5,8 @@ test('Public issues go to GitHub. Filters, saved links and share URLs survive re
   await context.grantPermissions(['clipboard-read','clipboard-write'])
   const first=work.items[0]
   const id=first.repo+'#'+first.number
-  await page.goto('/')
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Find an issue')
+  await page.goto('/browse/#issues')
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Public GitHub issues')
   await expect(page.locator('.wk-issue')).toHaveCount(work.items.length)
   await expect(page.locator('.wk-issue .wk-main').first()).toHaveAttribute('href','https://github.com/'+first.repo+'/issues/'+first.number)
   await expect(page.locator('.wk-issue a[href^="/issues"]')).toHaveCount(0)
@@ -34,7 +34,7 @@ test('Public issues go to GitHub. Filters, saved links and share URLs survive re
 test('Filters, keyboard, shortcuts and public URL prefill are usable without network checks',async({page})=>{
   const calls:string[]=[]
   await page.route('https://api.github.com/**',r=>{calls.push(r.request().url());return r.abort()})
-  await page.goto('/')
+  await page.goto('/browse/#issues')
   await page.getByRole('button',{name:/Filter issues/}).click()
   await page.getByRole('menuitemradio',{name:'Good first issue'}).click()
   await expect(page.locator('.wk-issue')).toHaveCount(work.items.filter(i=>i.label==='Good first issue').length)
@@ -52,7 +52,7 @@ test('Filters, keyboard, shortcuts and public URL prefill are usable without net
 })
 
 test('The Codex view offers real next actions without assuming permission',async({page})=>{
-  await page.goto('/#openpool')
+  await page.goto('/browse/#openpool')
   await expect(page.getByRole('heading',{level:1})).toHaveText('For Codex')
   const list=page.getByRole('combobox',{name:'Participating repository'})
   await list.selectOption('rowkavdev/spec2mcp')
@@ -66,9 +66,9 @@ test('The Codex view offers real next actions without assuming permission',async
 })
 
 test('An old bookmark stays reachable after leaving the discovery results',async({page})=>{
-  await page.goto('/')
+  await page.goto('/browse/#issues')
   await page.evaluate(()=>localStorage.setItem('openpool.saved.projects.v1','owner/example#43|../broken#1|https://other.invalid#2'))
-  await page.goto('/#saved')
+  await page.goto('/browse/#saved')
   await page.reload()
   await expect(page.locator('.wk-older li')).toHaveCount(1)
   await expect(page.locator('.wk-older a')).toHaveAttribute('href','https://github.com/owner/example/issues/43')
@@ -77,7 +77,7 @@ test('An old bookmark stays reachable after leaving the discovery results',async
 })
 
 test('The main controls fit phones, tablets and desktops with reachable bookmarks',async({page})=>{
-  await page.goto('/')
+  await page.goto('/browse/#issues')
   await page.evaluate(()=>document.fonts.ready)
   for(const view of ['issues','projects','saved','openpool']){
     await page.locator('.wk-views a[href="#'+view+'"]').click()

@@ -16,7 +16,8 @@ Visit [the local preview](http://127.0.0.1:48760/). For live edits run `pnpm run
 
 ## First visit
 
-- **All issues** combines verified OpenPool candidates with a small selection of public GitHub issues for human contributors. Filter by language, label or comments. The link button copies the current filters and search term. Bookmarks stay in this browser.
+- The homepage features enrolled projects and a fictional patch you can preview. **Browse projects** opens the directory at `/browse/`.
+- **GitHub** lists external issues for human contributors. **Rules** opens a dated summary where available and links to the project’s own guidance. Filter by language, label or comments. The link button copies the current filters and search term. Bookmarks stay in this browser.
 - **For Codex** shows tagged work from participating repositories. If the list is empty, check an issue directly or select a project you maintain to find an unassigned issue on GitHub.
 - **Projects** lets you search by name or language and sort by stars or recent pushes.
 - Open a project to **Check issues** or copy a [badge or card](../docs/embeds.md) for its README. **Issues** also accepts a GitHub issue URL. Review the request, copy the task into your agent, then test the local patch.

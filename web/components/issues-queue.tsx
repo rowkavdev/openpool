@@ -182,11 +182,11 @@ export function IssueQueue({projects,asOf}:{projects:Project[];asOf:string}) {
     {!snapshot && busy===undefined && !direct?.number && <section className="iq-projects" aria-label="Participating projects">
       <div className="iq-bar">
         <h2>{filter?'Matching projects':'Participating projects'}</h2>
-        <a href="/#projects">All projects <ArrowRight size={14}/></a>
+        <a href="/browse/">All projects <ArrowRight size={14}/></a>
       </div>
       {!!matches.length && <p>
         {noWork?'No available issues in this selection as of '+formatDate(asOf)+'. Check a project for updates or ': 'Select a project to check its latest issues or '}
-        <a href={noWork?'/':'/#openpool'}>{noWork?'browse public issues':'browse tagged work'}</a>.
+        <a href={noWork?'/browse/#issues':'/browse/#openpool'}>{noWork?'browse public issues':'browse tagged work'}</a>.
       </p>}
       {!matches.length && <p>No matching projects. You can still check a public GitHub URL or <button onClick={clear}>clear the search</button>.</p>}
       {matches.slice(0,expanded?matches.length:6).map(({repo,language,issues})=>{
@@ -203,7 +203,7 @@ export function IssueQueue({projects,asOf}:{projects:Project[];asOf:string}) {
       </button>}
     </section>}
     {!snapshot && busy===undefined && !message && !!direct?.number && <p className="iq-hint">
-      Check <code>{direct.slug}#{direct.number}</code> to see if it’s open, unlocked and unassigned. <a href="/#openpool">Browse tagged work</a>
+      Check <code>{direct.slug}#{direct.number}</code> to see if it’s open, unlocked and unassigned. <a href="/browse/#openpool">Browse tagged work</a>
     </p>}
     {snapshot && <section aria-label="Tagged issues">
       <div className="iq-heading"><ShieldCheck size={19}/> {snapshot.slug} <code>{snapshot.pin.slice(0,7)}</code></div>
@@ -216,7 +216,7 @@ export function IssueQueue({projects,asOf}:{projects:Project[];asOf:string}) {
       {!rows.length && <p>{query?'No matching issues. Try another title or number.':'No eligible issues found. The maintainer can add the openpool label to any open, unlocked and unassigned issue.'}</p>}
       {!snapshot.rows.length && <div className="op-row">
         <Button compact external look="muted" href={'https://github.com/'+snapshot.slug+'/issues'}>Choose issues on GitHub <ArrowUpRight size={15}/></Button>
-        <Button compact look="plain" href="/#openpool">Browse tagged work</Button>
+        <Button compact look="plain" href="/browse/#openpool">Browse tagged work</Button>
       </div>}
       {rows.map(issue=><article key={issue.id}>
         <div className="iq-row">

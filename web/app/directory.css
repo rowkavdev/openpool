@@ -253,3 +253,28 @@ kbd{border:1px solid #393b40;border-radius:4px;font:11px/18px var(--sans);paddin
   .wk-main{gap:9px}
   .wk-grid .wk-title{font-size:13.5px}
 }
+.wk-views a[href="#issues"]{margin-top:12px;border-top:1px solid var(--stroke);border-radius:0;min-height:44px}
+.wk-views a[href="#issues"] span::after{content:' · External';color:#a5aab2;font-size:12px}
+.wk-issue,.wk-colhead:not(.repo-head){grid-template-columns:minmax(0,1fr) 136px 70px 78px 26px 102px}
+.wk-row-actions{display:flex;align-items:center;justify-content:flex-end;padding-right:8px;gap:5px}
+.wk-row-actions .wk-save{margin:0}
+.wk-rules{color:#c2c8d1;font-size:12px;min-height:32px;padding:0 7px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#606571}
+.wk-rules:hover{color:white;text-decoration-color:white}
+.wk-policy .wk-date{font-size:12px;color:var(--faint)}
+@media(max-width:1120px){
+  .wk-issue,.wk-colhead:not(.repo-head){grid-template-columns:minmax(0,1fr) 111px 54px 65px 18px 89px}
+  .wk-row-actions{padding-right:5px;gap:2px}
+}
+@media(max-width:930px){
+  .wk-views a[href="#issues"]{margin-top:0;border-top:none}
+}
+@media(max-width:740px){
+  .wk-issue,.wk-colhead:not(.repo-head){grid-template-columns:minmax(0,1fr) 104px 49px 60px 86px}
+  .wk-views a[href="#issues"] span::after{content:none}
+}
+@media(max-width:590px){
+  .wk-issue,.wk-colhead:not(.repo-head){grid-template-columns:minmax(0,1fr) 48px}
+  .wk-row-actions{align-self:start;flex-direction:column-reverse;padding:6px 0 0;gap:4px}
+  .wk-row-actions .wk-save{margin-top:0}
+  .wk-rules{font-size:11.5px;padding-inline:3px}
+}

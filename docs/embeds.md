@@ -1,6 +1,6 @@
 # README badges and cards
 
-Open [Projects](https://openpool-cyan.vercel.app/#projects), click a project name, choose **Badge** or **Project card**, then choose **Light** or **Dark** and copy the Markdown. The image links to the project’s issue queue.
+Open [Projects](https://openpool-cyan.vercel.app/browse/), click a project name, choose **Badge** or **Project card**, then choose **Light** or **Dark** and copy the Markdown. The image links to the project’s issue queue.
 
 ## Compact badge
 

@@ -17,7 +17,7 @@ import './directory.css'
 import { getProjectData } from '@/lib/project-data'
 
 export const metadata: Metadata={
-  title:{default:'OpenPool · Find open source issues',template:'%s · OpenPool'},
+  title:{default:'OpenPool · Open source contributions with Codex',template:'%s · OpenPool'},
   description:'Browse open source projects, find issues selected by maintainers and use spare Codex allowance to prepare a patch.',
   referrer:'no-referrer',
   robots:{index:process.env.VERCEL_ENV==='production',follow:true},

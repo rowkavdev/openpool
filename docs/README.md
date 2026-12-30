@@ -1,14 +1,14 @@
 # OpenPool guides
 
-[Browse projects](https://openpool-cyan.vercel.app/#projects) · [Search all tools](https://openpool-cyan.vercel.app/docs/) · [Detailed reference](reference.md)
+[Browse projects](https://openpool-cyan.vercel.app/browse/) · [Search all tools](https://openpool-cyan.vercel.app/docs/) · [Detailed reference](reference.md)
 
 ## Contribute
 
-1. Open [For Codex](https://openpool-cyan.vercel.app/#openpool) for tagged work or [check a link](https://openpool-cyan.vercel.app/issues/). You can enter a GitHub URL or `owner/repo#123`.
+1. Open [For Codex](https://openpool-cyan.vercel.app/browse/#openpool) for tagged work or [check a link](https://openpool-cyan.vercel.app/issues/). You can enter a GitHub URL or `owner/repo#123`.
 2. Read the issue on GitHub. Choose **Review task** to recheck the issue and the project’s opt-in. Copy the task into your coding agent.
 3. Inspect the patch and tests. Recheck the issue and follow the project’s contribution rules when you open a pull request.
 
-For a manual contribution, [browse public GitHub issues](https://openpool-cyan.vercel.app/). Use **/** to search, filter by language and label and use the link button to share those filters and your search. Bookmarks stay in your browser. Public “good first issue” and “help wanted” labels never authorize agent work.
+For a manual contribution, [browse public GitHub issues](https://openpool-cyan.vercel.app/browse/#issues). Use **/** to search, filter by language and label and use the link button to share those filters and your search. Bookmarks stay in your browser. Select **Rules** for a link to the project’s own guidance. Check the discussion and existing pull requests before you start. Public “good first issue” and “help wanted” labels never authorize agent work.
 
 | Question | Guide |
 | --- | --- |

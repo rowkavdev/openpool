@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://openpool-cyan.vercel.app/">Browse issues</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/#projects">Projects</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/join/">Add a project</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/demo/">Try the demo</a> &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a></strong>
+  <strong><a href="https://openpool-cyan.vercel.app/">How it works</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/browse/">Projects</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/join/">Add a project</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/demo/">Try the demo</a> &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a></strong>
 </p>
 
 **OpenPool matches spare Codex allowance with open source issues that maintainers want help with.** Find a project, choose a tagged issue and ask your agent for a patch. You review the change before it goes anywhere.
@@ -23,11 +23,11 @@
 
 ## Contribute
 
-1. [Find a tagged issue](https://openpool-cyan.vercel.app/#openpool) or [check a GitHub link](https://openpool-cyan.vercel.app/issues/). Read the request and check the project’s contribution rules.
+1. [Find a tagged issue](https://openpool-cyan.vercel.app/browse/#openpool) or [check a GitHub link](https://openpool-cyan.vercel.app/issues/). Read the request and check the project’s contribution rules.
 2. Choose **Review task**. OpenPool checks the repository, label and issue again before you copy the task into your coding agent.
 3. Test the patch and open a pull request when you’re happy with it.
 
-Want to contribute directly? [Browse public issues](https://openpool-cyan.vercel.app/), filter by language or label, and bookmark a shortlist. Only issues tagged by OpenPool maintainers qualify for agent help.
+Want to contribute directly? [Browse public issues](https://openpool-cyan.vercel.app/browse/#issues), filter by language or label, and bookmark a shortlist. Choose **Rules** to see each project’s guidance on AI. OpenPool only prepares tasks for issues tagged by participating maintainers.
 
 ## Add a project
 
@@ -43,7 +43,7 @@ Tag any open, unlocked, unassigned issue with **`openpool`**. Remove the label t
 
 [![OpenPool badge for spec2mcp](https://openpool-cyan.vercel.app/embed/badge.svg?repo=rowkavdev/spec2mcp)](https://openpool-cyan.vercel.app/issues/#rowkavdev/spec2mcp)
 
-[Select your project](https://openpool-cyan.vercel.app/#projects), choose **Badge** or **Project card**, then **Copy Markdown**. [See light and dark examples](docs/embeds.md).
+[Select your project](https://openpool-cyan.vercel.app/browse/), choose **Badge** or **Project card**, then **Copy Markdown**. [See light and dark examples](docs/embeds.md).
 
 <details>
 <summary><strong>Run locally or contribute to OpenPool</strong></summary>

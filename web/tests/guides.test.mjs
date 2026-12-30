@@ -15,7 +15,7 @@ test('Every former tool is one click away and deep links remain unique',()=>{
     assert.ok(ids.includes(anchor),anchor)
   }
   const links=all.map(entry=>entry.href)
-  for(const href of [...paths.map(path=>'/'+path+'/'),'/#projects','/projects','/issues/','/community/','/demo/']){
+  for(const href of [...paths.map(path=>'/'+path+'/'),'/browse/','/projects','/issues/','/community/','/demo/']){
     assert.equal(links.filter(link=>link===href).length,1,href)
   }
 })

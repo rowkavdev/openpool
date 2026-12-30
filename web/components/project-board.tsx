@@ -12,6 +12,7 @@ import { checker, issueLink, issueOrder, keys, labelFor, listings, parseView, pr
 import { describe, RepoDetails, type Repo } from './project-details'
 import { Button, Modal, Options, Tip } from './controls'
 import { PoolMark } from './brand'
+import { ContributionRules } from './contribution-rules'
 
 const savedKey='openpool.saved.projects.v1'
 const subscribe=(changed:()=>void)=>{
@@ -33,12 +34,12 @@ function Updated({date,asOf}:{date:string;asOf:string}){
     ago<86400000*320?day.format(new Date(date)):formatDate(date)
   return <time title={'Updated '+formatDate(date)+' · '+date.slice(11,16)+' UTC'} dateTime={date}>{stamp}</time>
 }
-const titles={issues:'Find an issue',projects:'OpenPool projects',saved:'Saved',openpool:'For Codex'}
+const titles={issues:'Public GitHub issues',projects:'OpenPool projects',saved:'Saved',openpool:'For Codex'}
 const descriptions={
-  issues:'Use spare Codex allowance on OpenPool issues. Other results open on GitHub for manual contributions.',
+  issues:'These external projects are outside OpenPool. Check the discussion and the project’s AI rules before contributing.',
   openpool:'Use spare Codex allowance on issues tagged by participating maintainers.',
-  projects:'Repositories that accept agent-assisted contributions on issues tagged openpool.',
-  saved:'Issues and projects bookmarked in this browser.'
+  projects:'Only these projects are listed as enrolled. Check for an openpool label on the individual issue before using Codex.',
+  saved:'Bookmarks on this device. Only issues marked OpenPool can be checked for agent work.'
 }
 
 function target(input:string){
@@ -65,7 +66,7 @@ function IssueRow({item,asOf,save}:{item:Listing;asOf:string;save:BookmarkContro
       <Updated date={item.updatedAt} asOf={asOf}/>
       <span className="wk-go">{pool?<ArrowRight size={15}/>:<ArrowUpRight size={15}/>}</span>
     </a>
-    {save(keys(item),keys(item))}
+    <div className="wk-row-actions">{!pool&&<ContributionRules repo={item.repo} number={item.number}/>}{save(keys(item),keys(item))}</div>
   </li>
 }
 function ProjectRow({repo,save,details}:{repo:Repo;save:BookmarkControl;details:()=>void}){
@@ -97,6 +98,7 @@ export function ProjectBoard({data,feed}:{data:ProjectData;feed:WorkFeed}){
   const bookmarks=new Set(saved.split('|').filter(Boolean))
   const rows=listings(data,feed)
   const pool=rows.filter(i=>i.label==='OpenPool')
+  const external=rows.filter(i=>i.label!=='OpenPool')
   const savedRows=rows.filter(i=>bookmarks.has(keys(i)))
   const older=Array.from(bookmarks).filter(key=>{
     const [repo,n,extra]=key.split('#')
@@ -107,7 +109,7 @@ export function ProjectBoard({data,feed}:{data:ProjectData;feed:WorkFeed}){
   const mixed=view==='saved'
   const idle=view==='openpool'&&!pool.length
   const projects=projectView?data.projects:mixed?savedProjects:[]
-  const issues=projectView?[]:mixed?savedRows:view==='openpool'?pool:rows
+  const issues=projectView?[]:mixed?savedRows:view==='openpool'?pool:external
   const languages=new Map<string,number>()
   for(const row of [...issues,...projects]){
     if(row.language)languages.set(row.language,(languages.get(row.language)||0)+1)
@@ -177,17 +179,17 @@ export function ProjectBoard({data,feed}:{data:ProjectData;feed:WorkFeed}){
     </a>
   }
   async function share(){
-    const url=location.origin+'/'+path
+    const url=location.origin+'/browse/'+path
     try{await navigator.clipboard.writeText(url);copy(path)}catch{showLink(url)}
   }
 
   return <main className="workspace">
     <aside aria-label="Browse and filter">
       <nav aria-label="Views" className="wk-views">
-        {nav('issues','All issues',rows.length,CircleDot)}
-        {nav('openpool','For Codex',pool.length,CircleDot)}
         {nav('projects','Projects',data.projects.length,FolderGit2)}
+        {nav('openpool','For Codex',pool.length,CircleDot)}
         {nav('saved','Saved',savedRows.length+savedProjects.length+older.length,Bookmark)}
+        {nav('issues','GitHub',external.length,ArrowUpRight)}
       </nav>
       {langs.length>0&&<section className="wk-langs">
         <h2>Language</h2>
@@ -284,7 +286,7 @@ export function ProjectBoard({data,feed}:{data:ProjectData;feed:WorkFeed}){
     {info&&<Modal open className="wk-info" close={()=>explain(false)} title="How OpenPool works"
       description="Use spare Codex allowance before a reset, or contribute directly on GitHub.">
       <h3>For Codex</h3><p>Participating maintainers label the issues they want help with. Check the project and the issue again before copying a task to your agent. Review the patch yourself.</p>
-      <h3>Public GitHub issues</h3><p>These unassigned issues carry a “good first issue” or “help wanted” label. They are for people. Open the thread and check the repository’s contribution rules first.</p>
+      <h3>Public GitHub issues</h3><p>Public listings are separate from enrolled projects. Select Rules beside an issue for the contribution guide. A help wanted label alone does not authorize AI use.</p>
       <h3>Data and privacy</h3><p>GitHub results refresh hourly and may fall back to an earlier snapshot. Bookmarks stay in this browser. A copied view link includes its filters and search text.</p>
       <div className="op-row"><Button compact look="white" href="/issues/">Check an issue</Button><Button compact look="muted" href="/codex/">Codex allowance</Button></div>
     </Modal>}

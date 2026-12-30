@@ -16,7 +16,7 @@ const tools=[
   ['Invitation cards','/cards/',PanelsTopLeft],['Advanced rules','/setup/',Settings2]
 ] as const
 const pages=[
-  ['Browse projects','/#projects',FolderOpen],['Find issues','/',Search],['Saved','/#saved',CheckCircle2],['Community','/community/',Activity],
+  ['Browse projects','/browse/',FolderOpen],['Public GitHub issues','/browse/#issues',Search],['Saved','/browse/#saved',CheckCircle2],['Community','/community/',Activity],
   ['Explore projects','/explore/',Compass],['For maintainers','/join/',CodeXml],['Guides','/docs/',BookOpen],
   ['Interactive demo','/demo/',Terminal],['README badge','/cards/invite/',Download],
   ['Find projects by owner','/projects',UserRound],['Project directory','/find/',Search],['Selection simulator','/try/',CheckCircle2],['Source on GitHub',projectUrl,ArrowUpRight]
@@ -80,7 +80,7 @@ export function Navigation({name,available,stars}:{name?:string;available:boolea
     <header className="op-header"><div className="frame nav-inner">
       <Brand/>
       <nav className="op-nav" aria-label="Main">
-        <a href="/" aria-current={path==='/'?'page':undefined}>Browse</a>
+        <a href="/browse/" aria-current={path?.startsWith('/browse')?'page':undefined}>Projects</a>
         <a href="/issues/" aria-current={path?.startsWith('/issues')?'page':undefined}>Check an issue</a>
         <a href="/community/" aria-current={path?.startsWith('/community')?'page':undefined}>Community</a>
         <a href="/docs/" aria-current={path?.startsWith('/docs')?'page':undefined}>Guides</a>
@@ -100,7 +100,7 @@ export function Navigation({name,available,stars}:{name?:string;available:boolea
       <LoginContent available={available}/>
     </Modal>
     <Modal title="OpenPool" className="op-mobile-menu" description="Browse projects and tools" open={dialog==='mobile'} close={close}>
-      <nav><a className="op-menu-item" href="/" onClick={close}><Compass size={19}/>Browse issues</a>{[pages[0],tools[0],pages[2],pages[3],pages[5],pages[6],pages[7]].map(([label,url,Icon])=>
+      <nav><a className="op-menu-item" href="/browse/#openpool" onClick={close}><Compass size={19}/>For Codex</a>{[pages[0],tools[0],pages[1],pages[2],pages[3],pages[5],pages[6],pages[7]].map(([label,url,Icon])=>
         <a className="op-menu-item" key={url} href={url} onClick={close}><Icon size={19}/>{label}</a>)}</nav>
     </Modal>
   </>

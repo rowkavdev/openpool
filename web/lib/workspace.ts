@@ -42,7 +42,7 @@ export function sortedIssues(rows:Listing[],order:Order,filter:Filter,query:stri
 
 export function parseView(hash:string){
   const [path,search]=hash.slice(1,600).split('?')
-  const view:View=path==='projects'||path==='saved'||path==='openpool'?path:'issues'
+  const view:View=path==='issues'||path==='saved'||path==='openpool'?path:'projects'
   const params=new URLSearchParams(search)
   const value=params.get('label')
   const by=params.get('by')
