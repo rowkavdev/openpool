@@ -2,9 +2,13 @@
 
 **Before your weekly Codex reset, decide how much allowance to keep and find a contribution you can review.** With 19% left, you could offer 14 percentage points to open source and keep 5 for yourself. The planner uses the percentages you enter. It never converts them to tokens or money.
 
-**[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** · [Invite a fix](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
+**[Try a fix](https://openpool-cyan.vercel.app/run/#example) · [Plan your reset](https://openpool-cyan.vercel.app/codex/) · [Invite contributors](https://openpool-cyan.vercel.app/join/) · [OpenPool home](https://openpool-cyan.vercel.app/)**
 
-Extract the whole ZIP and open **`website/index.html`** in your browser. Choose **Try a fix** to see two broken README links repaired in a fictional project. Choose which links to fix and save the example patch. It works offline without an account, terminal or install.
+[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip) · [Invite a fix](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
+
+**Try a fix** opens a fictional project with two broken README links. Choose which links to repair, inspect the diff and save the patch. You can try it without an account, a terminal or an install. Nothing is committed to GitHub.
+
+To work offline, extract the whole source ZIP and open **`website/index.html`** in your browser.
 
 ![OpenPool home with a weekly allowance example and a link to try a README fix](docs/media/home.png)
 
