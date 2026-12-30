@@ -1,6 +1,6 @@
 .library{
   --foam:#9de3cf;
-  margin-block:clamp(36px,5vw,72px) 56px;
+  margin-block:clamp(30px,4vw,56px) 56px;
   overflow-wrap:anywhere;
 }
 .library :is(section,li){scroll-margin-top:16px}
@@ -12,7 +12,7 @@
   align-items:center;
   gap:14px;
 }
-.header h1{font-size:clamp(36px,4.1vw,52px);font-weight:510;letter-spacing:-.055em;line-height:1.12}
+.header h1{font-size:30px;font-weight:560;letter-spacing:-.04em;line-height:1.2}
 .search,.search button,.links,.links a,.notes h2{display:flex;align-items:center}
 .search{
   gap:10px;

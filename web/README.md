@@ -16,11 +16,17 @@ Visit [the local preview](http://127.0.0.1:48760/). For live edits run `pnpm run
 
 ## First visit
 
-- **Projects** lets you search by name or language and sort by stars or recent pushes. Filter by **Open for help** or bookmark projects in this browser.
+- **All issues** combines verified OpenPool candidates with a small selection of public GitHub issues for human contributors. Filter by language, label or comments. The link button copies the current filters and search term. Bookmarks stay in this browser.
+- **For Codex** shows tagged work from participating repositories. If the list is empty, check an issue directly or select a project you maintain to find an unassigned issue on GitHub.
+- **Projects** lets you search by name or language and sort by stars or recent pushes.
 - Open a project to **Check issues** or copy a [badge or card](../docs/embeds.md) for its README. **Issues** also accepts a GitHub issue URL. Review the request, copy the task into your agent, then test the local patch.
 - **Add a project** gives your agent a setup task. The agent creates the label and adds `.github/openpool.json` under the usual branch rules. Once the file lands, apply `openpool` to an open, unlocked, unassigned issue. Remove the label to withdraw it.
 - **Guides** groups allowance, usage, discovery and maintainer tools. Press **Ctrl K** or **⌘ K** to jump to any tool.
 - **Try the demo** uses fictional issues. Choose a fix, review the diff and download only the changes you want. The demo runs without a login.
+
+## Issue discovery
+
+The human feed uses a fixed list of public projects in `lib/work-feed.ts`. The server checks up to 100 GitHub results and shows up to four open, unlocked and unassigned issues per project, 24 overall. It projects the title, number, repository, project language, label, comment count and update time. The hourly cache falls back to `generated/work.json`. Read each thread on GitHub before contributing. This feed never enters enrolment, contributor totals, the SVG API or agent handoff.
 
 ## Community counts
 
@@ -34,7 +40,7 @@ After updating the roster, export the public GitHub repository metadata as a JSO
 
 ## Artwork
 
-The homepage draws the interactive ripples locally in a canvas. The demo's contour landscape ships in three WebP sizes. Rebuild it offline with `node art/draw-terrain.mjs` after installing the locked dependencies. The page selects a local asset for each display and animates a small light with Motion. Reduced motion turns off the pointer response and entry effects.
+The demo's contour landscape ships in three WebP sizes. Rebuild it offline with `node art/draw-terrain.mjs` after installing the locked dependencies. The page selects a local asset for each display and animates a small light with Motion. Reduced motion turns off the pointer response and entry effects.
 
 ## Sign-in
 

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://openpool-cyan.vercel.app/#projects">Browse projects</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/join/">Add a project</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/demo/">Try the demo</a> &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a></strong>
+  <strong><a href="https://openpool-cyan.vercel.app/">Browse issues</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/#projects">Projects</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/join/">Add a project</a> &nbsp; · &nbsp; <a href="https://openpool-cyan.vercel.app/demo/">Try the demo</a> &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a></strong>
 </p>
 
 **OpenPool matches spare Codex allowance with open source issues that maintainers want help with.** Find a project, choose a tagged issue and ask your agent for a patch. You review the change before it goes anywhere.
@@ -23,9 +23,11 @@
 
 ## Contribute
 
-1. [Find an issue](https://openpool-cyan.vercel.app/issues/) or paste its GitHub URL. Read the request and check the project’s contribution rules.
+1. [Find a tagged issue](https://openpool-cyan.vercel.app/#openpool) or [check a GitHub link](https://openpool-cyan.vercel.app/issues/). Read the request and check the project’s contribution rules.
 2. Choose **Review task**. OpenPool checks the repository, label and issue again before you copy the task into your coding agent.
 3. Test the patch and open a pull request when you’re happy with it.
+
+Want to contribute directly? [Browse public issues](https://openpool-cyan.vercel.app/), filter by language or label, and bookmark a shortlist. Only issues tagged by OpenPool maintainers qualify for agent help.
 
 ## Add a project
 

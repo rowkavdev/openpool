@@ -96,6 +96,20 @@ test('one cached pair of anonymous requests updates public metadata and exact is
   assert.doesNotMatch(JSON.stringify(data),/Never display this|unlisted|open_issues_count|repository_url/)
 })
 
+test('tagged rows require the full identity check and never include issue bodies or unapproved work',async()=>{
+  const display={title:'Improve keyboard focus',updated_at:'2026-12-30T06:00:00Z',comments:3,body:'Do not forward the body'}
+  const listing={...issues,items:items.map(i=>({...i,...display}))}
+  const good=await server({repos,issues:listing}).get()
+  assert.deepEqual(good.tagged,[{repo:project.repo.toLowerCase(),number:1,title:display.title,updatedAt:display.updated_at,comments:3}])
+  assert.doesNotMatch(JSON.stringify(good),/Do not forward/)
+  for(const fixture of [
+    {issues:listing},
+    {repos,issues:{...listing,incomplete_results:true}},
+    {repos,issues:{...listing,items:[...listing.items.slice(0,-1),{}]}},
+    {repos:repos.map(p=>p.id===project.id?{...p,id:0}:p),issues:listing}
+  ])assert.deepEqual((await server(fixture).get()).tagged,[])
+})
+
 test('partial checks preserve independent updates without advancing the snapshot date',async()=>{
   for(const search of [undefined,new Response('',{status:429}),{...issues,incomplete_results:true},{...issues,total_count:101}]){
     const data=await server({repos,issues:search}).get()

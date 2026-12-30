@@ -9,7 +9,7 @@ export const guideGroups = [
     id: 'contributors', title: 'For contributors',
     entries: [
       {id:'discover', icon:Compass, title:'Project directory', href:'/#projects',
-        description:'Browse public projects that welcome help.', keywords:'find explore browse repositories'},
+        description:'Find repositories taking part in OpenPool and copy a README badge.', keywords:'find explore browse repositories'},
       {id:'issues', icon:CircleCheck, title:'Tagged issues', href:'/issues/',
         description:'Review a bug, feature or fix and copy a task for your agent.', keywords:'openpool contributions GitHub issue URL tests documentation'},
       {id:'limits', icon:Gauge, title:'Codex allowance', href:'/codex/',

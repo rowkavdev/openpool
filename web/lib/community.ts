@@ -98,7 +98,8 @@ function object(value:unknown):value is Record<string,unknown>{
 
 // Treat search as an availability hint only. The issue page independently
 // rechecks the project configuration, label ID and issue before handoff.
-export function readIssueCounts(projects:CommunityProject[],result:unknown){
+export type TaggedListing={repo:string;number:number;title:string;updatedAt:string;comments:number}
+export function readIssueCounts(projects:CommunityProject[],result:unknown, listings?:TaggedListing[]){
   if(!object(result)||result.incomplete_results!==false||!Array.isArray(result.items)||
     result.items.length>100||result.total_count!==result.items.length)return null
   const counts=new Map<string,number>(projects.map(p=>[p.repo.toLowerCase(),0]))
@@ -118,6 +119,14 @@ export function readIssueCounts(projects:CommunityProject[],result:unknown){
     if(item.state!=='open'||item.locked||item.assignees.length||item.assignee!==null||
        !item.labels.some(label=>label.name==='openpool'))continue
     counts.set(repo,(counts.get(repo)??0)+1)
+    // Only display metadata from eligible rows. The verifier independently
+    // rechecks the issue by ID before any task may be prepared.
+    if(listings && typeof item.title==='string' && item.title.trim() && item.title.length<=512 &&
+      typeof item.updated_at==='string' && dated(item.updated_at) &&
+      typeof item.comments==='number' && Number.isSafeInteger(item.comments) && item.comments>=0) {
+      listings.push({repo,number:item.number,comments:item.comments,updatedAt:item.updated_at,
+        title:item.title.replace(/[\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim()})
+    }
   }
   const updated=projects.map(p=>({...p,issues:counts.get(p.repo.toLowerCase())??0})).sort(byIssues)
   return {projects:updated,issues:updated.reduce((sum,p)=>sum+p.issues,0)}

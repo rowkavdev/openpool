@@ -1,0 +1,221 @@
+{
+  "items": [
+    {
+      "repo": "kubernetes/kubernetes",
+      "number": 145215,
+      "title": "[Declarative Validation] Migrate Pod types handwritten validations to DV",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-30T07:04:58Z",
+      "comments": 35,
+      "language": "Go"
+    },
+    {
+      "repo": "nodejs/node",
+      "number": 26578,
+      "title": "setTimeout Calling Callback Too Early",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-30T01:11:10Z",
+      "comments": 39,
+      "language": "JavaScript"
+    },
+    {
+      "repo": "astral-sh/uv",
+      "number": 14720,
+      "title": "Move environment variable parsing to EnvironmentOptions",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-29T06:57:32Z",
+      "comments": 28,
+      "language": "Rust"
+    },
+    {
+      "repo": "vercel/next.js",
+      "number": 53473,
+      "title": "@next/next/no-html-link-for-pages rule does not work with pageExtensions",
+      "label": "Good first issue",
+      "updatedAt": "2026-12-28T17:51:29Z",
+      "comments": 79,
+      "language": "TypeScript"
+    },
+    {
+      "repo": "github/docs",
+      "number": 45946,
+      "title": "Connecting to a private network docs reference archived repository",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-28T14:55:17Z",
+      "comments": 7,
+      "language": "Markdown"
+    },
+    {
+      "repo": "pytorch/pytorch",
+      "number": 114403,
+      "title": "refactor TracingContext to take a more limited subset of ViewAndMutationMeta",
+      "label": "Good first issue",
+      "updatedAt": "2026-12-28T09:27:12Z",
+      "comments": 6,
+      "language": "Python"
+    },
+    {
+      "repo": "pytorch/pytorch",
+      "number": 106571,
+      "title": "Enable more flake8-bugbear lints",
+      "label": "Good first issue",
+      "updatedAt": "2026-12-26T18:24:08Z",
+      "comments": 24,
+      "language": "Python"
+    },
+    {
+      "repo": "kubernetes/kubernetes",
+      "number": 86080,
+      "title": "Test coverage of volume relabeling is lacking",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-26T16:27:44Z",
+      "comments": 34,
+      "language": "Go"
+    },
+    {
+      "repo": "nodejs/node",
+      "number": 55422,
+      "title": "Buffer.concat and Buffer.copy silently produce invalid results when the operation involves indices equal or greater than 2^32",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-24T14:54:23Z",
+      "comments": 27,
+      "language": "JavaScript"
+    },
+    {
+      "repo": "pytorch/pytorch",
+      "number": 158968,
+      "title": "foreach_map enhancements",
+      "label": "Good first issue",
+      "updatedAt": "2026-12-24T10:25:31Z",
+      "comments": 20,
+      "language": "Python"
+    },
+    {
+      "repo": "kubernetes/kubernetes",
+      "number": 83107,
+      "title": "Ephemeral storage doesn't account for deleted files with open handles",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-21T13:45:10Z",
+      "comments": 38,
+      "language": "Go"
+    },
+    {
+      "repo": "kubernetes/kubernetes",
+      "number": 125469,
+      "title": "Optimize Pod informer memory efficiency used in admission plugins",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-21T13:44:23Z",
+      "comments": 24,
+      "language": "Go"
+    },
+    {
+      "repo": "pytorch/pytorch",
+      "number": 89197,
+      "title": "Collective operations do not work with torch.BoolTensors on gloo and raise Invalid scalar type",
+      "label": "Good first issue",
+      "updatedAt": "2026-12-21T02:03:28Z",
+      "comments": 7,
+      "language": "Python"
+    },
+    {
+      "repo": "microsoft/vscode",
+      "number": 252667,
+      "title": "Update GitHub Issue Notebooks due to GitHub issue query breaking change",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-18T13:46:42Z",
+      "comments": 1,
+      "language": "TypeScript"
+    },
+    {
+      "repo": "microsoft/vscode",
+      "number": 123786,
+      "title": "Allow specifying an icon for config enums",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-17T11:37:03Z",
+      "comments": 9,
+      "language": "TypeScript"
+    },
+    {
+      "repo": "astral-sh/uv",
+      "number": 17512,
+      "title": "Investigate why uv holds so many file handles open",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-14T08:10:32Z",
+      "comments": 8,
+      "language": "Rust"
+    },
+    {
+      "repo": "astral-sh/uv",
+      "number": 4130,
+      "title": "Add uv script to pyenv's pip-rehash",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-12T02:37:10Z",
+      "comments": 3,
+      "language": "Rust"
+    },
+    {
+      "repo": "astral-sh/uv",
+      "number": 12142,
+      "title": "uv self update may leave uv unusable if interrupted",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-11T18:35:36Z",
+      "comments": 8,
+      "language": "Rust"
+    },
+    {
+      "repo": "nodejs/node",
+      "number": 66346,
+      "title": "Immutable ArrayBuffer's are almost here. Are we ready?",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-03T07:49:54Z",
+      "comments": 6,
+      "language": "JavaScript"
+    },
+    {
+      "repo": "nodejs/node",
+      "number": 53509,
+      "title": "Option to have a shared V8 library?",
+      "label": "Help wanted",
+      "updatedAt": "2026-12-01T01:25:30Z",
+      "comments": 18,
+      "language": "JavaScript"
+    },
+    {
+      "repo": "microsoft/vscode",
+      "number": 223545,
+      "title": "Wrong LaTeX highlighting in markdown",
+      "label": "Help wanted",
+      "updatedAt": "2026-11-29T15:56:02Z",
+      "comments": 1,
+      "language": "TypeScript"
+    },
+    {
+      "repo": "vercel/next.js",
+      "number": 42846,
+      "title": "Parameter on AppType is used incorrectly",
+      "label": "Good first issue",
+      "updatedAt": "2026-11-16T16:15:44Z",
+      "comments": 68,
+      "language": "TypeScript"
+    },
+    {
+      "repo": "vercel/next.js",
+      "number": 41281,
+      "title": "Inconsistent Error Messaging / Handling in getStaticPaths",
+      "label": "Good first issue",
+      "updatedAt": "2026-11-12T00:57:11Z",
+      "comments": 53,
+      "language": "TypeScript"
+    },
+    {
+      "repo": "astral-sh/ruff",
+      "number": 2331,
+      "title": "autofix for flake8-use-pathlib (PTH) rules",
+      "label": "Help wanted",
+      "updatedAt": "2026-08-17T14:04:37Z",
+      "comments": 20,
+      "language": "Rust"
+    }
+  ],
+  "asOf": "2026-12-30T09:07:10Z"
+}

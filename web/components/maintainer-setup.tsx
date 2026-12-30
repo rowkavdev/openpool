@@ -75,9 +75,8 @@ function FilePreview({manual=false}:{manual?:boolean}){
 
 function Agent({repo}:{repo:string}){
   return <>
-    <h2>Let your agent set it up.</h2>
-    <p>Paste this task into Codex with {repo?<strong>{repo}</strong>:'your repo'} open.
-      Your agent creates the label, adds the file and checks both on GitHub. If your branch requires review, it opens a pull request.</p>
+    <h2>Set up with Codex</h2>
+    <p>Open {repo?<strong>{repo}</strong>:'your repo'} in Codex and paste the setup task. Your agent creates the label and adds the file through your usual branch rules.</p>
     <FilePreview/>
     <div className="setup-actions">
       <CopyButton primary value={agentTask} name="Copy setup task" success="Copied to clipboard"/>
@@ -91,7 +90,7 @@ function Agent({repo}:{repo:string}){
 
 function Manual(){
   return <>
-    <h2>Add the file and label.</h2>
+    <h2>Add the file and label</h2>
     <p>Apply the patch in your checkout or copy the JSON into the path below. If the file exists, keep it and review its rules first.</p>
     <FilePreview manual/>
     <div className="setup-actions">
@@ -199,7 +198,7 @@ function GitHubSetup({value,change}:{value:string;change:(s:string)=>void}){
     }
   }
   return <>
-    <h2>Use the GitHub editor.</h2>
+    <h2>Use the GitHub editor</h2>
     <p>Check for the setup file and label. OpenPool only reads public data when you ask.</p>
     <form className="setup-form" onSubmit={e=>{e.preventDefault();if(e.nativeEvent.isTrusted)void inspect()}}>
       <label><FolderGit2 size={18}/>
@@ -282,8 +281,8 @@ export function MaintainerSetup(){
   const slug=publicRepo(repo)
   return <main id="op-setup">
     <header>
-      <h1>Set up OpenPool</h1>
-      <p>Invite help on any GitHub issue, from a bug fix to a new feature.</p>
+      <h1>Add a project</h1>
+      <p>Add one file and a GitHub label. You choose which issues to share.</p>
     </header>
     <div className="setup-panel">
       <div className="setup-modes" role="group" aria-label="Setup method">

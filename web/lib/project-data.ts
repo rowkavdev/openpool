@@ -1,12 +1,13 @@
 import { unstable_cache } from 'next/cache'
 import community from '../generated/community.json'
 import bundled from '../generated/projects.json'
-import { issueSearchURL, participation, readIssueCounts } from './community'
+import { issueSearchURL, participation, readIssueCounts, type TaggedListing } from './community'
 
 export type ProjectData = {
   asOf:string
   refreshed:boolean
   openpoolStars:number
+  tagged:TaggedListing[]
   projects:Array<{
     repo:string
     description:string
@@ -82,7 +83,8 @@ function readMetadata(rows:unknown){
 
 function combine(repoResult:unknown,issueResult:unknown):ProjectData{
   const fresh=readMetadata(repoResult)
-  const counts=readIssueCounts(verified,issueResult)
+  const listings:TaggedListing[]=[]
+  const counts=readIssueCounts(verified,issueResult,listings)
   const projects:ProjectData['projects']=[]
   for(const {repo,issues} of counts?.projects??verified){
     const key=repo.toLowerCase()
@@ -93,7 +95,10 @@ function combine(repoResult:unknown,issueResult:unknown):ProjectData{
     projects.push({repo,description,stars,language,pushedAt,issues})
   }
   const refreshed=!!fresh&&!!counts
-  return {asOf:refreshed?new Date().toISOString():community.asOf,refreshed,
+  // Keep saved counts on partial responses. Only show named candidates when
+  // both the repository identity and the full issue result were confirmed.
+  const tagged=refreshed?listings.filter(i=>i.repo.startsWith('rowkavdev/')&&projects.some(p=>p.repo.toLowerCase()===i.repo)):[]
+  return {asOf:refreshed?new Date().toISOString():community.asOf,refreshed,tagged,
     openpoolStars:fresh?.stars??bundled.openpool.stars,projects}
 }
 
@@ -102,7 +107,7 @@ function combine(repoResult:unknown,issueResult:unknown):ProjectData{
 const refresh=unstable_cache(async()=>{
   const [repos,issues]=await Promise.all([readPublicJSON(reposURL),readPublicJSON(searchURL)])
   return combine(repos,issues)
-},['openpool-projects-v1',community.asOf,JSON.stringify(verified),JSON.stringify(bundled)],{revalidate:3600})
+},['openpool-projects-v2',community.asOf,JSON.stringify(verified),JSON.stringify(bundled)],{revalidate:3600})
 
 export async function getProjectData():Promise<ProjectData>{
   if(process.env.VERCEL==='1'){
