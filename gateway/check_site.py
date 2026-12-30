@@ -224,6 +224,55 @@ def decision(page, base):
     get("#dismiss").press("Enter")
 
 
+def personal_tools(page, base):
+    """Exercise the real folder picker and real export format without a project checkout."""
+    get = page.locator
+    page.goto(base + "index.html")
+    get('main a[href$="/local/index.html"]').first.press("Enter")
+    expect(get("#pick")).to_be_enabled()
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "docs").mkdir()
+        (root / "docs" / "guide.md").write_bytes(b"# Guide")
+        (root / "docs" / "extra.md").write_bytes(b"# Extra")
+        (root / "other").write_bytes(b"not shared")
+        source = b"# Notes\r\n\r\n[First](docs/Guide.md)\r\n[More](docs/extra)"
+        (root / "README.md").write_bytes(source)
+        get("#folder").set_input_files(root)
+        expect(get("#review")).to_be_visible()
+        expect(get("#patch")).to_be_disabled()
+        get("#approve").check()
+        with page.expect_download() as saved:
+            get("#copy").press("Enter")
+        assert saved.value.suggested_filename == "README.fixed.md"
+        assert saved.value.path().read_bytes() == source.replace(b"Guide", b"guide").replace(b"extra)", b"extra.md)")
+        assert (root / "README.md").read_bytes() == source
+        fits_viewport(page)
+        get("#clear").click()
+        expect(get("#result")).to_be_hidden()
+        assert not get("#patch-text").text_content()
+    page.goto(base + "run/index.html#example")
+    with page.expect_download() as review:
+        get("#patch").press("Enter")
+    expect(get("#activity-title")).to_be_focused()
+    get("#activity-title").press("Tab")
+    expect(get("#download")).to_be_focused()
+    with page.expect_download() as record:
+        get("#download").press("Enter")
+    data = record.value.path().read_bytes()
+    assert json.loads(data)["sample"] is True
+    page.goto(base + "history/index.html")
+    fixture = dict(name="openpool-example.json", mimeType="application/json", buffer=data)
+    get("#files").set_input_files([fixture, fixture])
+    expect(get("#results")).to_be_visible()
+    expect(get("#tried")).to_have_text("0")
+    expect(get("#turns")).to_have_text("0")
+    fits_viewport(page)
+    get("#clear").click()
+    expect(get("#results")).to_be_hidden()
+    assert not get("#projects").text_content()
+
+
 def walk(browser, base, width):
     problems, pending = [], deque()
 
@@ -257,6 +306,7 @@ def walk(browser, base, width):
     page.on("console", lambda msg: problems.append(msg.text) if msg.type == "error" else None)
     page.set_default_timeout(5000)
     try:
+        personal_tools(page, base)
         reserve(page, base + "index.html")
         journey(page, base + "index.html", pending)
         badge(page, base, pending)
@@ -291,4 +341,4 @@ if __name__ == "__main__":
             finally:
                 server.shutdown()
                 browser.close()
-        print("Passed the eleven-page site from disk and HTTP, on mobile and desktop. GitHub reads were simulated.")
+        print("Passed the thirteen-page site from disk and HTTP, on mobile and desktop. GitHub reads were simulated.")

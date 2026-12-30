@@ -47,6 +47,61 @@
     return found;
   }
 
+  // Veto only. The two standalone scripts keep this scan private. A marker
+  // that ends a list can start a new fence instead of closing the old one.
+  function exampleGuard() {
+    const columns = [], item = /(?:[-+*]|\d{1,9}[.)])(?=[ \t])/y;
+    let fence = "", base = 0, raw = false, reference = false;
+    return line => {
+      let pos = 0, col = 0;
+      function spaces() {
+        while (line[pos] === " " || line[pos] === "\t") {
+          col += line[pos++] === " " ? 1 : 4 - col % 4;
+        }
+      }
+      spaces();
+      if (pos === line.length) {
+        raw = reference = false;
+        return true;
+      }
+      if (fence) {
+        if (col >= base) {
+          const tail = col <= base + 3 && /^(\x60+|~+)[ \t]*$/.exec(line.slice(pos));
+          if (tail && tail[1].startsWith(fence)) fence = "";
+          return true;
+        }
+        fence = ""; // Dedent leaves the enclosing item. Reconsider this line.
+      }
+      if (raw) return true;
+      while (columns.length && col < columns.at(-1)) columns.pop();
+      if (col >= (columns.at(-1) || 0) + 4) return true;
+      for (;;) {
+        item.lastIndex = pos;
+        if (!item.test(line)) break;
+        col += item.lastIndex - pos;
+        pos = item.lastIndex;
+        const end = col;
+        spaces();
+        // Five or more columns after a marker introduce indented code.
+        if (col - end > 4) {
+          columns.push(end + 1);
+          return true;
+        }
+        columns.push(col);
+      }
+      const body = line.slice(pos);
+      if (/^<\/?(?:div|p|details|table|section|h[1-6]|hr|title|aside|blockquote)(?=[ \t>]|\/>|$)/i.test(body)) raw = true;
+      if (/^\[[^\[\]]+\]:/.test(body)) reference = true;
+      const open = /^(\x60{3,}|~{3,})/.exec(body);
+      // A backtick in the info string disqualifies a backtick opener.
+      if (open && (open[1][0] === "~" || !body.includes("\x60", open[1].length))) {
+        fence = open[1];
+        base = columns.at(-1) || 0;
+      }
+      return raw || reference || !!fence;
+    };
+  }
+
   // Recognize uncomplicated, single-line links only. Any residual brackets
   // could belong to a nested label, reference definition or multi-line title.
   const link = /\[([^\[\]]*)\]\(([^()[\]]*)\)/g;
@@ -54,12 +109,19 @@
     validate(readmeText, paths);
     const files = index(paths), exact = new Set(paths);
     const edits = [];
+    const inExample = exampleGuard();
     let skipped = 0, fence = "", indent = null, end = null, uncertain = false;
     let htmlBlock = false;
     const lines = readmeText.split("\n");
+    // The formatter also treats an indented first-line delimiter as possible
+    // metadata. Keep this veto separate from the existing raw block state.
+    const first = lines[0].trim();
+    let possibleHeader = first === "---" || first === "+++";
     const output = lines.map((original, i) => {
       const bom = !i && original.startsWith("\uFEFF") ? 1 : 0;
       const line = original.slice(bom).replace(/\r$/, "");
+      const example = inExample(line);
+      if (possibleHeader && i && (line.trim() === first || line.trim() === "...")) possibleHeader = false;
       if (end) {
         if (end.test(line)) end = null;
         return original;
@@ -135,7 +197,8 @@
         uncertain = true;
         return original;
       }
-      if (/^(?: {4}| {0,3}\t)/.test(line) || line.includes("\\") || /\p{Bidi_Control}/u.test(line)) return original;
+      if (possibleHeader || example || /^(?: {4}| {0,3}\t)/.test(line) ||
+          line.includes("\\") || /\p{Bidi_Control}/u.test(line)) return original;
       let result = "", cursor = 0;
       for (const match of masked.matchAll(link)) {
         const [, label, target] = match;

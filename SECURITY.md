@@ -24,6 +24,12 @@ The reset planner uses the readings and issue links you supply in the tab. It ca
 - The two-minute review window limits when the page can offer a real patch. A download stays on disk after expiry or withdrawal. The optional pull request controls copy a suggested title or description only when asked. Opening the pinned README or issue navigates to GitHub.
 - Activity exports can identify public repositories, commits and issues. They are editable, unsigned and omit file contents and issue prose. Earlier export records can exclude already attempted issues in **Pick for me**. They cannot grant trust or opt in a project. Inspect exports before sharing them.
 
+## Private file selections
+
+Use a trusted build. A folder picker exposes the selected files to that page. The local checker inspects paths and reads the root README only, including a recheck of the selected file before export. Browsers can retain a snapshot or omit entries. Use a trusted folder without symlinks. Verify paths and the complete diff against the current checkout. A local proposal does not establish project consent.
+
+Activity reads selected JSON in memory. It cannot authenticate a receipt, confirm submission, or establish who used an account. Project names, dates and usage can be sensitive. Clear the session when finished and keep the original files private. Both local tools disable network connections. No browser page launches a model or controls your subscription.
+
 ## Local studio and integrations
 
 The optional [quick launcher](docs/quick.md) downloads two locked packages from the npm registry on first use. It checks their integrity before reading package contents. Node loads native code. Start with a trusted, unmodified checkout and keep its renderer cache private. See the offline instructions before using a machine with restricted network access.

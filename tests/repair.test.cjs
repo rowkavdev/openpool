@@ -89,6 +89,72 @@ test("raw HTML after a closing tag stays literal and cannot open a Markdown fenc
   }
 });
 
+// Check both the proposed edit set and the standalone formatter. In a
+// protected context, even a correctly declared target substitution must fail.
+function protectedExample(before) {
+  assert.equal(propose(before, files).after, before);
+  const line = before.slice(0, before.indexOf(old)).split("\n").length;
+  assert.throws(() => create({before, after:before.replace(old, fixed), edits:[edit(line)], skipped:0}),
+    {name:"TypeError"});
+}
+
+test("list code uses marker-relative columns, including tabs and nested items", () => {
+  for (const pad of ["-     ", "+      ", "1.     ", "12)     ", "  *     ", "- -     ",
+    " - 1.     ", "-\t  ", "1.\t   ", "12)\t\t", "-     `a` "]) {
+    const line = pad + old;
+    protectedExample(line);
+    check(line + "\n\n" + old, line + "\n\n" + fixed, [edit(3)]);
+  }
+  for (const pad of ["- ", "-    ", "-\t", "1.    ", "12) ", "  * ", "- - "]) {
+    check(pad + old, pad + fixed, [edit(1)]);
+  }
+  // The extra brackets in a task item remain outside this simple rule.
+  protectedExample("- [ ] " + old);
+  const crlf = "\uFEFF-     " + old + "\r\n\r\n";
+  check(crlf + old, crlf + fixed, [edit(3)]);
+});
+
+test("a list fence may end implicitly before a new root example", () => {
+  for (const mark of ["```", "~~~~"]) {
+    for (const [head, pad, next] of [["- demo","  ",""], ["1. demo","   ","  "],
+      ["- > quote","  "," "], ["- demo\n\n  notes","  ",""]]) {
+      const prefix = head + "\n\n" + pad + mark + "md\n" + pad + "text\n";
+      protectedExample(prefix + next + mark + "\n" + old + "\n" + mark);
+      protectedExample(prefix + pad + "  " + mark + "\ntext\n" + mark + "\n\n" + old);
+      const closed = prefix + pad + mark + "\n\n";
+      check(closed + old, closed + fixed, [edit(closed.split("\n").length)]);
+    }
+    for (const pad of ["    ", "\t"]) {
+      protectedExample(pad + mark + "\n\n" + mark + "\n" + pad + mark + "\n" + old + "\n" + mark);
+    }
+  }
+});
+
+test("ambiguous openers cannot expose the contents of a later example", () => {
+  for (const suspect of ["``` `sample`", "```` demo`", "  ``` info```", ":::hint", "$$"]) {
+    const mark = suspect.startsWith("````") ? "````" : "```";
+    const middle = suspect === "$$" ? "$$\n" : suspect === ":::hint" ? ":::\n" : "";
+    protectedExample(suspect + "\n\n" + mark + "\n" + middle + old + "\n" + mark);
+  }
+  for (const delimiter of ["  ---", " +++"]) {
+    protectedExample(delimiter + "\n" + old);
+    const start = delimiter + "\n" + old + "\n" + delimiter.trim() + "\n\n";
+    check(start + old, start + fixed, [edit(5)]);
+  }
+});
+
+test("reference titles, quoted examples and raw list HTML preserve following prose", () => {
+  for (const text of ['[id]: /x "start\n' + old + '\nend"', '- [id]: /x "start\n  ' + old + '\n  end"',
+    "> > `example\n" + old + "\nend`", "> - ```md\n>   " + old + "\n>   ```",
+    "- <div>test</div>\n  " + old, "1. <p>demo</p>\n   " + old]) {
+    protectedExample(text);
+    const prefix = text + "\n\n";
+    check(prefix + old, prefix + fixed, [edit(prefix.split("\n").length)]);
+  }
+  const quoted = "> - demo\n\n  ```md\n  sample\n```\n";
+  check(quoted + old, quoted + fixed, [edit(6)]);
+});
+
 test("no external, escaped, encoded, traversal, fragment or executable destination", () => {
   for (const from of ["https://example.invalid/tips", "/tips", "../tips", "a/../tips", "x\\tips",
     "ti%70s", "tips?x", "tips#id", "ti\u202eps", "tips.sh", "tips.md.exe", "tips (title)"]) {

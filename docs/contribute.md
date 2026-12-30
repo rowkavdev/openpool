@@ -51,7 +51,7 @@ The comparison considers at most one issue per project. Rank by your list order,
 
 ## Review and save
 
-Compare the removed and added lines. **Save patch** requests `openpool-readme.patch` for a real repair. **Prepare a pull request** shows a link to the checked file and optional title and description. Only those two fields have copy controls.
+Compare the removed and added lines. Clear a link’s checkbox to keep that destination unchanged. Select at least one fix. Saving locks the choices for that review. **Save patch** requests `openpool-readme.patch` for a real repair. **Prepare a pull request** shows a link to the checked file and optional title and description. Only those two fields have copy controls.
 
 Before applying a patch, confirm the project rule, issue, default branch commit and contribution instructions on GitHub. Look for work already in progress. Use a new branch or fork and inspect the complete diff before you submit anything. OpenPool never claims an issue, pushes a change or opens a pull request.
 
@@ -63,11 +63,19 @@ Each project check has a 30-second budget, up to eight seconds per request and 6
 
 If the browser blocks GitHub from a local file, use a [loopback preview](hosting.md#serve-and-verify) of the trusted export. Never paste an access token. The examples remain usable offline.
 
+## Check a local folder
+
+Choose **Check a folder**. The example works without file access. For your own checkout choose a trusted folder without symlinks, with a UTF-8 `README.md` at the root (up to 64 KiB). OpenPool checks names and reads only that README. Pickers can omit hidden files and empty folders. If a file changes, select the folder again. Confirm the review before downloading the patch or `README.fixed.md`. Check what Git tracks before proposing a change. Local analysis cannot tell you whether a maintainer welcomes a contribution.
+
+## See your activity
+
+Choose **Open activity** and select saved checks, activity records or turn receipts. Add more files to compare projects. Search by name or issue number. The list follows your filters while totals cover all accepted entries. A tried issue means someone requested a real-mode patch download. Tokens come from receipts. Neither establishes that a change shipped. Clear or leave the page to forget this view.
+
 ## Plan a Codex turn
 
 1. Choose **Plan with my limits** or open `website/codex/index.html`. Enter your current weekly percentage as **left** or **used**, plus the local reset time. Include the five-hour limit if Codex shows it. Pause if the limits differ or you see a credit prompt.
-2. Set an offer for each window. With 19% left, offering 14 points means stopping at 95% used and keeping 5%. The planner pauses new choices at either ceiling or reset. Readings expire after two minutes. Check Codex again before each turn.
-3. Check every limit shown in Codex and confirm that the readings are complete. Select **Choose an issue**. Paste up to ten public issue links across five trusted projects. The planner never fetches them. Confirm only issues you have checked. Select one yourself or review the optional request before sharing it with your own coding chat.
+2. Set an offer for each window or choose a shortcut to keep a reserve. The meter reflects account-wide use, including other chats. With 19% left, offering 14 points means stopping at 95% used and keeping 5%. The planner pauses new choices at either ceiling or reset. Readings expire after two minutes. Check Codex again before each turn.
+3. Check every limit shown in Codex and confirm that the readings are complete. Select **Choose an issue**. Paste up to ten public issue links or references like `owner/repo#42` across five trusted projects. The planner never fetches them. Confirm only issues you have checked. Select one yourself or review the optional request before sharing it with your own coding chat.
 4. Do any approved work separately. In **Tokens used**, record final input and output counts for one complete turn. Reuse its short name for a retry of the same entry. Cached input and reasoning output are subsets. Leave unknown details blank. Keep `openpool-turns.json` private and download it before leaving the page if you need it later.
 
 A subscription percentage describes a share of one window. A token receipt records reported usage. Neither gives a price or predicts the cost of the next turn. OpenPool cannot read your account from this page, enforce a hard cap or interrupt Codex. See [host-supplied readings](../integrations/codex_meter/README.md), [finished turns](../integrations/codex_usage/README.md) and [security boundaries](../SECURITY.md) for separate local integrations.

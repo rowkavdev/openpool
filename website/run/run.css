@@ -48,12 +48,28 @@ progress{flex:auto;min-width:0;height:11px;accent-color:var(--blue)}
 .issue-line strong{font-weight:630;font-size:1.03rem}
 .compare{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin:20px 0}
 .change-file{font-size:.87rem;background:#f7f9fc;border-bottom:1px solid var(--line);padding:11px 16px;color:#424d63}
-#edits>div+div{border-top:4px solid white}
+#edits>div+div{border-top:1px solid var(--line)}
+#n-edits{font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums}
+.fix{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 12px;min-height:46px;padding:9px 16px;cursor:pointer;font-size:.9rem}
+.fix+.fix{border-top:1px solid var(--line)}
+.fix:hover{background:#f7f9fc}
+.fix:focus-within{outline:3px solid var(--blue);outline-offset:-3px}
+.fix input{margin:0;width:19px;height:19px;min-height:0;padding:0;cursor:inherit;accent-color:var(--blue)}
+.fix input:focus-visible{outline-offset:1px}
+.fix code{text-align:right;font-size:.88rem;color:#394861}
+.fix:has(:disabled){cursor:default}
+.kept{color:var(--muted);background:#f7f9fc}
+.kept span:last-child{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:isolate}
+#selection-note{margin:-6px 0 14px;color:#962d00;font-size:.94rem}
+#record-scope{margin-top:4px}
 .change{display:grid;grid-template-columns:3.2rem 1.1rem 1fr;align-items:baseline;padding:10px 13px 10px 0;gap:6px;font: .92rem/1.5 Consolas,monospace}
 .change .line{font-size:.83rem;text-align:right;color:#586071;padding-right:9px;user-select:none}
 .change del,.change ins{text-decoration:none;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:isolate}
 .remove{color:#902713;background:#fff2ef}
 .add{color:#085b3d;background:#e9f8f1}
+.change mark{color:inherit;font-weight:700;border-radius:3px}
+.remove mark{background:#ffd9d2}
+.add mark{background:#bcead4}
 .actions{font-size:.96rem}
 #validity,#notice,#saved{margin-top:12px}
 #handoff{margin-top:10px;font-size:.94rem}
@@ -83,6 +99,8 @@ footer a{color:var(--muted)}
   .between{gap:7px}
   dl{grid-template-columns:repeat(2,1fr);gap:12px}
   .change{grid-template-columns:2rem .85rem 1fr;gap:3px;font-size:.83rem}
+  .fix{padding:8px 11px;gap:5px 9px;font-size:.85rem}
+  .fix code{font-size:.81rem}
   .actions{justify-content:center;gap:16px}
   .activity{padding-top:12px}
   footer{font-size:.83rem;gap:10px}

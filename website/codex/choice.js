@@ -51,9 +51,12 @@
     for (const line of text.split(/\r?\n/)) {
       const url = line.replace(/^[ \t]+|[ \t]+$/g,"");
       if (!url) continue;
-      const m = /^[ -~]+$/.test(url) &&
-        /^https:\/\/github\.com\/([a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?)\/([a-z0-9_.-]{1,100})\/issues\/([1-9][0-9]{0,9})\/?$/.exec(url.toLowerCase());
-      if (!m || m[1].includes("--") || /^\.{1,2}$|\.git$/.test(m[2])) return null;
+      if (!/^[ -~]+$/.test(url)) return null;
+      const raw = url.toLowerCase();
+      const m = /^https:\/\/github\.com\/([a-z0-9-]{1,39})\/([a-z0-9_.-]{1,100})\/issues\/([1-9][0-9]{0,9})\/?$/.exec(raw) ||
+        /^([a-z0-9-]{1,39})\/([a-z0-9_.-]{1,100})#([1-9][0-9]{0,9})$/.exec(raw);
+      if (!m || /^-|-$|--/.test(m[1]) || /^\.{1,2}$|\.git$/.test(m[2]) ||
+          m.slice(1,3).some(part => /^(?:sk-|gh[pousr]_|github_pat_|xoxb-)/.test(part))) return null;
       const project = m[1]+"/"+m[2], id = project+"#"+m[3];
       if (ids.has(id) || projects.add(project).size > 5 || ids.add(id).size > 10) return null;
     }
@@ -140,8 +143,15 @@
 
   function suggest(row,state) {
     preview = {row,snapshot:state.snapshot};
-    $("suggestion").textContent = row.id+" · "+row.size.value+
-      (state.winners.includes(row) ? " · Matches your preference" : " · Your override");
+    const ranked = {small:"Smallest change",large:"Biggest change",need:"Highest need",impact:"Highest impact"};
+    let why = "Your override";
+    if (state.winners.includes(row)) {
+      why = ranked[state.goal];
+      if (state.goal === "need" || state.goal === "impact") why += " (" + row[state.goal].value + "/5)";
+      if (state.winners.length > 1) why += " · " + state.winners.length + " tied";
+      else if (state.selected.length === 1) why = "Only checked issue";
+    }
+    $("suggestion").textContent = row.id + " · " + row.size.value + " · " + why;
     $("confirm").hidden = false;
   }
 
@@ -253,7 +263,7 @@
   $("load").onclick = () => {
     const ids = parse($("links").value);
     if (!ids) {
-      $("error").textContent = "Use 1–10 distinct plain GitHub issue links across at most 5 projects.";
+      $("error").textContent = "Use 1–10 distinct GitHub issue links or owner/repo#123 across at most 5 projects.";
       return;
     }
     board(ids.map(id=>[id]));

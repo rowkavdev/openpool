@@ -116,19 +116,25 @@ h1 em { color: var(--blue); font: italic 1.055em/1 Georgia, serif; letter-spacin
 .section { padding-block: 4rem; border-top: 1px solid var(--line) }
 h2 { font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.1; letter-spacing: -.06em }
 .section p { margin-top: .85rem; font-size: 1.1rem; max-width: 43rem }
-.guide ol {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem),1fr));
-  gap: 2rem 6%; list-style: none; padding: 0; margin: 2.4rem 0 0;
-}
-.guide li { counter-increment: steps }
-.guide li::before {
-  content: counter(steps, decimal-leading-zero);
-  color: var(--blue); font: italic 2rem/1 Georgia, serif;
-}
-.guide h3 { font-size: 1.32rem; line-height: 1.2; letter-spacing: -.035em; margin-top: .65rem }
-.guide p { font-size: 1.02rem; margin-top: .5rem }
+.pair { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,21.5rem),1fr)); gap:2rem 7%; align-items:center }
+.pair-copy p { max-width: 43ch }
+.pair-copy .button { margin-top:1.35rem }
+.snippet { margin:0; min-width:0; border:1px solid var(--line); border-radius:1rem; overflow:hidden }
+.snippet figcaption { display:flex; flex-wrap:wrap; gap:.4rem 1rem; justify-content:space-between; padding:1rem 1.35rem; border-bottom:1px solid var(--line); font-size:.94rem }
+.snippet figcaption span { color:var(--muted) }
+.diff-sample { font: .93rem/1.6 Consolas, monospace; padding:.9rem 0; overflow-wrap:anywhere }
+.diff-sample + .diff-sample { border-top:1px solid var(--line); padding-top:.9rem }
+.diff-sample span { display:block; padding:.25rem 1.35rem }
+.minus { background:#fff1ed; color:#8d382c }
+.minus b { background:#ffd3c7 }
+.plus { background:#e7f8ee; color:#135f40 }
+.plus b { background:#bcf1d1 }
 .paths, .studio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21.5rem), 1fr)); gap: 2rem 7% }
-.paths a { margin: 1rem 1.2rem 0 0 }
+.paths { grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr)); gap:2rem 4% }
+.paths h2 { font-size:clamp(1.6rem,2.4vw,2.2rem) }
+.paths p { font-size:1.02rem }
+.paths a { margin:.65rem 1rem 0 0 }
+.paths a + a { margin:0 1rem 0 0 }
 .studio a { margin-top: 1.5rem }
 .install { min-width: 0 }
 .install p { font-size: .98rem; margin-top: .5rem }
@@ -190,8 +196,9 @@ footer { border-top: 1px solid var(--line); margin-top: 3rem }
   .result { padding-block: 1rem .55rem; border-radius: 0 0 1rem 1rem }
   .section { padding-block: 2.25rem }
   .section p { font-size: 1rem }
-  .guide ol { gap: 1.6rem; margin-top: 1.6rem }
-  .paths a { display: flex; width: fit-content; margin-top: .4rem }
+  .diff-sample { font-size:.82rem }
+  .diff-sample span, .snippet figcaption { padding-inline: .85rem }
+  .paths a, .paths a + a { display: flex; width: fit-content; margin-top: .4rem }
 }
 @media (max-width: 30rem) and (max-height: 45rem) {
   .mast { min-height: 3rem; padding-block: .25rem }

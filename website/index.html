@@ -29,7 +29,7 @@
     <a class="brand" href="./index.html" aria-label="OpenPool home"><svg aria-hidden="true"><use href="#logo"/></svg>OpenPool</a>
     <nav aria-label="Main">
       <a href="./find/index.html">Find a project</a>
-      <a href="./cards/index.html">README cards</a>
+      <a href="./history/index.html">Activity</a>
       <a href="./codex/index.html">My Codex limits</a>
     </nav>
     <a class="source" href="https://github.com/rowkavdev/openpool">GitHub <svg class="icon out" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -40,12 +40,12 @@
     <section class="hero" aria-labelledby="intro">
       <div class="intro">
         <h1 id="intro">Before your<br><em>Codex reset.</em></h1>
-        <p>Put some of your remaining allowance towards open source. Keep the rest for yourself.</p>
+        <p>Choose how much to keep, then find an open-source issue you can help with.</p>
         <div class="actions">
           <a class="button primary" href="./run/index.html#example">Try a fix <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="plain" href="./run/index.html">Enter a project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
-        <p class="hint">The example runs offline. No account or Codex usage.</p>
+        <p class="hint">No sign-in. The example runs offline and uses no Codex allowance.</p>
       </div>
 
       <section class="demo" aria-label="Interactive weekly example">
@@ -85,36 +85,37 @@
       </section>
     </section>
 
-    <section class="section guide" aria-labelledby="guide-title">
-      <h2 id="guide-title">How it works</h2>
-      <ol>
-        <li>
-          <h3>Find a task</h3>
-          <p>Enter a public repository. OpenPool checks its rules and looks for an issue the maintainer has labelled.</p>
-        </li>
-        <li>
-          <h3>See the change</h3>
-          <p>Review exactly what will change in the README. OpenPool uses the label to pick a rule and ignores instructions in the issue.</p>
-        </li>
-        <li>
-          <h3>Keep a record</h3>
-          <p>Save the patch and its activity record. For Codex work, set a percentage before you start and log actual tokens afterwards.</p>
-        </li>
-      </ol>
+    <section class="section pair" id="own" aria-labelledby="folder-title">
+      <div class="pair-copy">
+        <h2 id="folder-title">Try your own folder.</h2>
+        <p>Check the links in your README before inviting contributors. Your browser reads the file and compares its links with the names in your project. Nothing is uploaded.</p>
+        <a class="button primary" href="./local/index.html">Check a folder <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <figure class="snippet">
+        <figcaption><strong>README.md</strong><span>Example · 2 fixes</span></figcaption>
+        <div class="diff-sample"><span class="minus">− [Get started](docs/<b>G</b>uide.md)</span><span class="plus">+ [Get started](docs/<b>g</b>uide.md)</span></div>
+        <div class="diff-sample"><span class="minus">− [Export a notebook](docs/export)</span><span class="plus">+ [Export a notebook](docs/export<b>.md</b>)</span></div>
+      </figure>
     </section>
 
     <section class="section paths" aria-label="Using OpenPool">
       <div>
-        <h2>Find a project.</h2>
-        <p>Look for projects that invite contributions. Check that the issue is still open and nobody else has taken it.</p>
+        <h2>Find an issue.</h2>
+        <p>Choose two or three public projects you trust. OpenPool checks their rules and ranks eligible README fixes.</p>
+        <a class="plain" href="./run/index.html#shortlist">Pick for me <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <a class="plain" href="./find/index.html">Explore projects <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <div>
         <h2>Invite help.</h2>
-        <p>Add one file to your repository and label an issue. You can withdraw it by removing the label.</p>
+        <p>Add one file and label an issue. Only the maintainer’s label enables a fix. Issue comments cannot tell OpenPool what to run.</p>
         <a class="plain" href="./join/index.html">Invite a fix <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <a class="plain" href="./check/index.html">Check a project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         <a class="plain" href="./cards/invite/index.html">Make a badge <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div>
+        <h2>See your activity.</h2>
+        <p>Open saved checks, patches requested and token records in one private view. Import files when you need them and clear the view when you finish.</p>
+        <a class="plain" href="./history/index.html">Open activity <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
     </section>
 

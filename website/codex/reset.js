@@ -23,7 +23,7 @@
   const percentage = value => /^(?:100|[1-9]?[0-9])$/.test(value) ? Number(value) : null;
   let sample = false, example = [], pasted = null, startTime = null, plan = null, latest = null;
   let locked = false, pending = false, screen = 0, wall = 0, tick = 0, previous = 0;
-  let selected = null;
+  let selected = null, lastPickAt = null;
   const status = $("plan-status");
   const error = $("lock-error");
 
@@ -82,6 +82,12 @@
     amount.setAttribute("aria-invalid", String(!valid));
     slider.setAttribute("aria-valuetext", valid ? offered + "% offered, " + (max - offered) + "% kept" : "Choose again");
     field(n, "keep").textContent = valid ? "Keep " + (max - offered) + "%" : "Enter 0 to " + max;
+    for (const button of field(n, "reserves").querySelectorAll("button")) {
+      const all = button.dataset.keep === "all";
+      const keep = all ? max : Number(button.dataset.keep);
+      button.disabled = !all && keep >= max;
+      button.setAttribute("aria-pressed", String(valid && !button.disabled && max - offered === keep));
+    }
     field(n, "stop").textContent = valid && offered ? "Stop at " + (used + offered) + "% used" :
       (max ? "Paused" : "No allowance left");
   }
@@ -212,8 +218,29 @@
       label.textContent = labels[i] + " · stop at " + row.ceiling + "% used";
       amount.textContent = "Resets " + local(row.resetAt);
       line.append(label, amount);
-      $("balances").append(line);
+      const gauge = document.createElement("div");
+      gauge.className = "reserve-gauge";
+      const current = latest.windows[i].used;
+      const available = row.ceiling - row.start;
+      const consumed = Math.max(0, current - row.start);
+      const progress = document.createElement("progress");
+      progress.max = Math.max(1, available);
+      progress.value = Math.min(consumed, available);
+      progress.setAttribute("aria-label", labels[i] + " allowance used since this plan began");
+      const detail = document.createElement("span");
+      detail.textContent = row.start + "% → " + current + "% used · " +
+        (consumed > available ? (consumed - available) + " points past your stop" :
+          consumed + " of " + available + " offered points used");
+      progress.setAttribute("aria-valuetext", detail.textContent);
+      gauge.append(progress, detail);
+      $("balances").append(line, gauge);
     });
+    if (plan) {
+      const note = document.createElement("p");
+      note.id = "balance-note";
+      note.textContent = "Changes include all activity on this account. Token records are separate.";
+      $("balances").append(note);
+    }
   }
 
   function update() {
@@ -266,6 +293,9 @@
     if (locked || pending || document.hidden) return;
     try {
       const now = stamp(), reading = read(now);
+      // A snapshot taken before the last choice cannot account for that work.
+      if (!sample && lastPickAt !== null && reading.observedAt <= lastPickAt)
+        invalid("Use a new reading taken after the previous choice. Check the limits in Codex again.");
       let next = plan;
       if (plan) {
         if (latest && !sample && reading.observedAt <= latest.observedAt)
@@ -279,7 +309,11 @@
       const check = budget.check(next, reading, now);
       if (!check.ok) {
         // Keep the latest valid observation even when it has crossed a ceiling.
-        if (plan && check.left.length) latest = reading;
+        if (plan && check.left.length) {
+          latest = reading;
+          summary();
+          $("age").textContent = "Paused. You reached a stopping point. End the plan before starting another.";
+        }
         invalid(check.reason);
       }
       plan = next;
@@ -305,7 +339,7 @@
     sample = demo;
     entryZone = zone();
     locked = pending = false;
-    plan = latest = pasted = startTime = null;
+    plan = latest = pasted = startTime = lastPickAt = null;
     status.textContent = error.textContent = "";
     $("age").textContent = "";
     $("balances").replaceChildren();
@@ -368,6 +402,16 @@
         unconfirm();
         setDay(i, offset);
         field(i, "when").focus();
+      };
+    }
+    for (const button of field(i, "reserves").querySelectorAll("button")) {
+      button.onclick = () => {
+        const used = at(i);
+        if (plan || pending || used === null || !inUse()[i]) return;
+        const points = button.dataset.keep === "all" ? 0 : 100 - used - Number(button.dataset.keep);
+        if (!Number.isSafeInteger(points) || points < 0) return;
+        field(i, "offer").value = String(points);
+        preview(i);
       };
     }
     field(i, "slider").oninput = () => {
@@ -445,6 +489,7 @@
     if (typeof id !== "string" || !/^[a-z0-9-]{1,39}\/[a-z0-9_.-]{1,100}#[1-9]\d{0,9}$/.test(id) ||
         !["small","medium","large"].includes(effort)) return;
     selected = {id, effort};
+    lastPickAt = stamp();
     receipt.select(id, effort);
     pending = true;
     $("picked-issue").textContent = "Selected " + id;

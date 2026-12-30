@@ -11,7 +11,7 @@ Choose a **new** destination under an existing directory. A second build needs a
 
 The file list lives in [build_site.py](../tools/build_site.py). Unexpected files under `website/`, missing inputs, linked files or changed editor anchors stop the build. The picker uses the checked-in [example](../examples/try/README.md), including its precomputed fictional outcomes. The setup editor uses the existing studio's local-file mode even when served over HTTP. The builder adjusts navigation and forces those branches in the output only. After an engine change, run `python -B examples/try/test_try.py` to check the outcomes before building.
 
-The source copy links to tools elsewhere in the checkout. The **generated directory** contains all eleven pages. The default [Find page](catalog.md) accepts direct project names without requiring a discovery service.
+The source copy links to tools elsewhere in the checkout. The **generated directory** contains all thirteen pages. The default [Find page](catalog.md) accepts direct project names without requiring a discovery service.
 
 | Path in the export | Purpose | Browser connections to GitHub’s API |
 | --- | --- | --- |
@@ -23,6 +23,8 @@ The source copy links to tools elsewhere in the checkout. The **generated direct
 | `/plan/`, `/try/`, `/setup/` | Compare estimates, try the picker or edit labels | None |
 
 A normal link can still take a visitor to GitHub. Repository names in URL fragments only prefill forms. Fictional examples run locally.
+
+For a single offline file, use the [portable builder](portable.md) on the static export. Serve the original directory for web use.
 
 ## Serve and verify
 

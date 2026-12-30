@@ -40,6 +40,61 @@
     return from !== to && to.toLowerCase() === from.toLowerCase() + (/\.md$/i.test(from) ? "" : ".md");
   }
 
+  // Veto only. The two standalone scripts keep this scan private. A marker
+  // that ends a list can start a new fence instead of closing the old one.
+  function exampleGuard() {
+    const columns = [], item = /(?:[-+*]|\d{1,9}[.)])(?=[ \t])/y;
+    let fence = "", base = 0, raw = false, reference = false;
+    return line => {
+      let pos = 0, col = 0;
+      function spaces() {
+        while (line[pos] === " " || line[pos] === "\t") {
+          col += line[pos++] === " " ? 1 : 4 - col % 4;
+        }
+      }
+      spaces();
+      if (pos === line.length) {
+        raw = reference = false;
+        return true;
+      }
+      if (fence) {
+        if (col >= base) {
+          const tail = col <= base + 3 && /^(\x60+|~+)[ \t]*$/.exec(line.slice(pos));
+          if (tail && tail[1].startsWith(fence)) fence = "";
+          return true;
+        }
+        fence = ""; // Dedent leaves the enclosing item. Reconsider this line.
+      }
+      if (raw) return true;
+      while (columns.length && col < columns.at(-1)) columns.pop();
+      if (col >= (columns.at(-1) || 0) + 4) return true;
+      for (;;) {
+        item.lastIndex = pos;
+        if (!item.test(line)) break;
+        col += item.lastIndex - pos;
+        pos = item.lastIndex;
+        const end = col;
+        spaces();
+        // Five or more columns after a marker introduce indented code.
+        if (col - end > 4) {
+          columns.push(end + 1);
+          return true;
+        }
+        columns.push(col);
+      }
+      const body = line.slice(pos);
+      if (/^<\/?(?:div|p|details|table|section|h[1-6]|hr|title|aside|blockquote)(?=[ \t>]|\/>|$)/i.test(body)) raw = true;
+      if (/^\[[^\[\]]+\]:/.test(body)) reference = true;
+      const open = /^(\x60{3,}|~{3,})/.exec(body);
+      // A backtick in the info string disqualifies a backtick opener.
+      if (open && (open[1][0] === "~" || !body.includes("\x60", open[1].length))) {
+        fence = open[1];
+        base = columns.at(-1) || 0;
+      }
+      return raw || reference || !!fence;
+    };
+  }
+
   // Reject obvious literals. The caller still needs PoolRepair's Markdown
   // and tree checks; a diff record alone cannot establish file existence.
   function literal(lines, end) {
@@ -149,9 +204,12 @@
     }
 
     const ranges = [];
+    const inExample = exampleGuard();
     for (let i = 0; i < old.length; i++) {
       const group = changes.get(i);
-      requireThat(group ? !literal(old, i) && verifyLine(old[i], next[i], group) : old[i] === next[i],
+      const raw = old[i].replace(/\r?\n$/, "");
+      const example = inExample(i ? raw : raw.replace(/^\uFEFF/, ""));
+      requireThat(group ? !example && !literal(old, i) && verifyLine(old[i], next[i], group) : old[i] === next[i],
         "README differs outside the declared edits.");
       if (!group) continue;
       const start = Math.max(0, i-3), end = Math.min(old.length, i+4);

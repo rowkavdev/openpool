@@ -53,6 +53,9 @@
     $("reads").value = log.events.length;
     $("read-count").textContent = String(log.events.length);
     $("download").disabled = log.status === "running";
+    $("record-scope").hidden = !log.verified?.edits;
+    if (log.verified?.edits) $("download").setAttribute("aria-describedby", "record-scope");
+    else $("download").removeAttribute("aria-describedby");
     const lines = log.events.map(e => {
       const li = document.createElement("li");
       li.textContent = checks[e.count - 1] + " · " + e.at.slice(11,19) + " UTC";
@@ -72,10 +75,9 @@
     if (!Object.hasOwn(failures, code)) code = "error";
     job.log.stop(code);
     job.controller.abort();
-    job.bytes = null;
+    clearReview(job);
     clearHandoff();
     $("progress").hidden = $("issue").hidden = true;
-    $("edits").replaceChildren();
     $("help").hidden = false;
     $("join").hidden = !["label","missing","issue","config"].includes(code);
     // The repository name is public and has been confirmed by this visitor.
@@ -92,15 +94,22 @@
     return since >= 0 && since < 120000 && performance.now() - task.tick < 120000;
   }
 
-  function line(n, content, adding) {
+  function line(n, content, adding, targets = []) {
     const row = document.createElement("div");
-    row.className = "change " + (adding ? "add" : "remove");
+    row.className = "change " + (adding === null ? "kept" : adding ? "add" : "remove");
     const number = document.createElement("span"), mark = document.createElement("span");
     number.className = "line";
     number.textContent = n;
-    mark.textContent = adding ? "+" : "−";
-    const text = document.createElement(adding ? "ins" : "del");
-    text.textContent = content;
+    mark.textContent = adding === null ? "" : adding ? "+" : "−";
+    const text = document.createElement(adding === null ? "span" : adding ? "ins" : "del");
+    let cursor = 0;
+    for (const [start, length] of targets) {
+      const path = document.createElement("mark");
+      path.textContent = content.slice(start, start + length);
+      text.append(content.slice(cursor, start), path);
+      cursor = start + length;
+    }
+    text.append(content.slice(cursor));
     row.append(number, mark, text);
     return row;
   }
@@ -129,26 +138,136 @@
     }
   }
 
-  function display(info, change) {
+  // PoolDiff has already verified the complete proposal. Walk its mismatches
+  // in order, so repeated targets (including text inside code) stay distinct.
+  function positions({before, after, edits}) {
+    let a = 0, b = 0;
+    const offsets = edits.map(({from, to}) => {
+      const start = a;
+      while (a < before.length && before[a] === after[b]) { a++; b++; }
+      let prefix = 0;
+      while (prefix < from.length && from[prefix] === to[prefix]) prefix++;
+      const offset = a - prefix;
+      if (offset < start || !before.startsWith(from, offset) || !after.startsWith(to, b-prefix))
+        throw new Error("Unmatched README edit");
+      a = offset + from.length;
+      b += to.length - prefix;
+      return offset;
+    });
+    if (before.slice(a) !== after.slice(b)) throw new Error("Unexpected README change");
+    return offsets;
+  }
+
+  function subset({proposal, offsets, boxes}) {
+    const {before, skipped} = proposal;
+    let after = "", cursor = 0;
+    const edits = [];
+    proposal.edits.forEach((edit, i) => {
+      if (!boxes[i].checked) return;
+      after += before.slice(cursor, offsets[i]) + edit.to;
+      cursor = offsets[i] + edit.from.length;
+      edits.push(edit);
+    });
+    return {before, after:after + before.slice(cursor), edits, skipped};
+  }
+
+  function clearReview(task) {
+    if (task) task.bytes = task.review = null;
+    $("edits").replaceChildren();
+    $("selection-note").textContent = $("n-edits").textContent = "";
+    $("patch").disabled = true;
+  }
+
+  function makeReview(proposal, {slug, head, issue}) {
+    const offsets = positions(proposal);
+    const rows = new Map();
+    const boxes = proposal.edits.map(({line:n, from, to}, index) => {
+      if (!rows.has(n)) {
+        const block = document.createElement("div"), preview = document.createElement("div");
+        block.append(preview);
+        rows.set(n, {block, preview, indices:[]});
+      }
+      const {block, preview, indices} = rows.get(n);
+      indices.push(index);
+      const label = document.createElement("label"), box = document.createElement("input");
+      label.className = "fix";
+      box.type = "checkbox";
+      box.autocomplete = "off";
+      box.checked = true;
+      const repeated = indices.length > 1 || proposal.edits[index+1]?.line === n;
+      const name = "Line "+n + (repeated ? " · Fix "+indices.length : "");
+      const target = document.createElement("code");
+      target.textContent = to;
+      box.setAttribute("aria-label", name + ", include change from " + from + " to " + to);
+      label.append(box, name, target);
+      block.insertBefore(label, preview);
+      return box;
+    });
+    $("edits").replaceChildren(...Array.from(rows.values(), row => row.block));
+    return {proposal, offsets, boxes, rows, info:{slug, head, issue}};
+  }
+
+  function refreshReview() {
+    const review = job.review;
+    const change = subset(review);
     const count = change.edits.length;
     const before = change.before.split(/\r?\n/), after = change.after.split(/\r?\n/);
-    const rows = new Set(change.edits.map(edit => edit.line));
-    const list = [...rows].map(n => {
-      const block = document.createElement("div");
-      block.append(line(n, before[n-1], false), line(n, after[n-1], true));
-      return block;
-    });
-    $("result").textContent = count === 1 ? "One fix ready." : count ? count + " fixes ready." : "No safe fixes found.";
+    for (const [n, {preview, indices}] of review.rows) {
+      const old = before[n-1], next = after[n-1];
+      const removed = [], added = [];
+      const start = change.before.lastIndexOf("\n", review.offsets[indices[0]]-1) + 1;
+      let shift = 0;
+      for (const i of indices) {
+        if (!review.boxes[i].checked) continue;
+        const {from, to} = review.proposal.edits[i], column = review.offsets[i] - start;
+        removed.push([column, from.length]);
+        added.push([column + shift, to.length]);
+        shift += to.length - from.length;
+      }
+      if (old === next) preview.replaceChildren(line(n, old, null));
+      else preview.replaceChildren(line(n, old, false, removed), line(n, next, true, added));
+    }
+    $("n-edits").textContent = count + " of " + review.boxes.length + " selected";
+    const proposed = review.boxes.length === 1 ? "One fix" : review.boxes.length + " fixes";
+    $("result").textContent = proposed + (count === review.boxes.length ? " ready." : " proposed.");
+    job.bytes = null;
+    $("patch").disabled = true;
+    $("selection-note").textContent = count ? "" : "Select at least one fix to save a patch.";
+    if (count) {
+      try {
+        const bytes = PoolDiff.create(change);
+        if (typeof bytes !== "string" || !bytes) throw new Error();
+        job.bytes = bytes;
+        $("patch").disabled = false;
+      } catch {
+        $("selection-note").textContent = "This selection could not be verified. Choose different fixes.";
+      }
+    }
+    showHandoff(review.info, change);
+  }
+
+  $("edits").addEventListener("change", event => {
+    if (!job?.review || !job.review.boxes.includes(event.target)) return;
+    if (!job.sample && !upToDate(job)) return stop("stale");
+    refreshReview();
+  });
+
+  function display(info, change) {
+    const count = change.edits.length;
     $("summary").textContent = count ?
-      "Review the changes below. The original project is untouched." :
+      "Choose which links to fix. Unchecked links stay unchanged." :
       "None of the links matched this rule. OpenPool only repairs links with a single clear destination.";
     $("project").textContent = info.slug + " #" + info.issue;
     $("head").textContent = "Checked commit " + info.head.slice(0, 12) + (job.sample ? " · example" : "");
-    $("n-edits").textContent = count + (count === 1 ? " edit" : " edits");
-    $("edits").replaceChildren(...list);
-    showHandoff(info, change);
     $("patch").hidden = !count;
-    $("patch").disabled = false;
+    if (count) {
+      job.review = makeReview(change, info);
+      refreshReview();
+    } else {
+      $("result").textContent = "No safe fixes found.";
+      $("n-edits").textContent = "0 edits";
+      showHandoff(info, change);
+    }
     $("patch").textContent = job.sample ? "Save example patch ↓" : "Save patch ↓";
     $("validity").textContent = (job.sample ?
       "This local example uses fictional files. The patch is only for that example." :
@@ -435,12 +554,12 @@
     job = null;
     if (prev) {
       prev.controller.abort();
-      prev.bytes = null;
     }
+    clearReview(prev);
     $("review").hidden = true;
     $("intro").hidden = false;
     clearHandoff();
-    for (const key of ["events","edits","saved","notice","summary","head","project"]) $(key).replaceChildren();
+    for (const key of ["events","saved","notice","summary","head","project"]) $(key).replaceChildren();
   }
 
   async function start(sample, expected = null) {
@@ -488,7 +607,6 @@
       const verified = {slug:info.slug, head:info.head, issue:info.issue,
                         edits:change.edits.length, skipped:change.skipped};
       if (!current.log.ready(verified)) return stop("unsafe");
-      current.bytes = bytes;
       display(info, change);
     } catch (e) {
       if (job !== current || current.controller.signal.aborted) return;
@@ -520,7 +638,7 @@
   function expire() {
     checkFreshList();
     if (!job || job.sample || upToDate(job)) return;
-    if (job.bytes) return stop("stale");
+    if (job.review) return stop("stale");
     if (!$("on-github").hidden) {
       // A requested download remains part of the activity record.
       clearHandoff();
@@ -541,16 +659,16 @@
   for (const key of ["title","body"]) {
     $("copy-"+key).onclick = async event => {
       if (!currentReview(event) || $("handoff").hidden || !$("handoff").open) return;
-      const task = job, field = $("pr-"+key);
+      const task = job, bytes = job.bytes, field = $("pr-"+key);
       let message = key === "title" ? "Title copied." : "Description copied.";
       try {
         await navigator.clipboard.writeText(field.textContent);
       } catch {
-        if (job !== task || !upToDate(task) || !$("handoff").open) return;
+        if (job !== task || job.bytes !== bytes || !upToDate(task) || !$("handoff").open) return;
         if (document.activeElement === $("copy-"+key)) getSelection()?.selectAllChildren(field);
         message = "Copy unavailable. Select the text above and copy it manually.";
       }
-      if (job === task && upToDate(task) && !$("handoff").hidden) $("copy-status").textContent = message;
+      if (job === task && job.bytes === bytes && upToDate(task) && !$("handoff").hidden) $("copy-status").textContent = message;
     };
   }
 
@@ -569,18 +687,33 @@
   $("cancel").onclick = () => { if (job?.log.report().status === "running") stop("cancelled"); };
   $("back").onclick = $("again").onclick = leave;
   $("patch").onclick = event => {
-    if (!event.isTrusted || document.hidden || !job?.bytes) return;
+    if (!event.isTrusted || document.hidden || !job?.bytes || !job.review || $("patch").disabled) return;
     if (!job.sample && !upToDate(job)) return stop("stale");
+    // Never download a previous selection if a checkbox changed without an event.
+    const choice = subset(job.review);
+    try {
+      if (!choice.edits.length || PoolDiff.create(choice) !== job.bytes) return refreshReview();
+    } catch {
+      return stop("unsafe");
+    }
     if (!job.log.exported()) return;
+    const total = job.review.boxes.length;
+    for (const box of job.review.boxes) box.disabled = true;
+    job.review = null;
+    $("summary").textContent = choice.edits.length === total ?
+      "Your patch includes all selected fixes." :
+      "Your patch includes " + choice.edits.length + " of " + total + " proposed fixes.";
     if (!job.sample) {
       const record = job.log.report().verified;
       tried.add(record.slug+"#"+record.issue);
     }
+    const focusActivity = job.sample && $("patch").matches(":focus-visible");
     save(job.sample ? "openpool-example.patch" : "openpool-readme.patch", job.bytes, "text/plain;charset=utf-8");
     job.bytes = null;
     $("patch").disabled = true;
     $("notice").textContent = "Download requested. No commit or pull request was made.";
     trail();
+    if (focusActivity) $("activity-title").focus();
   };
   $("download").onclick = event => {
     if (!event.isTrusted || document.hidden || !job) return;

@@ -24,7 +24,7 @@ The repository-level tests use synthetic GitHub responses and inert archives. Th
 
 ### Optional browser checks
 
-With a recent Playwright Python release supporting WebSocket routing and Google Chrome, run `python -B gateway/check_site.py`. It builds a temporary static export, walks all eleven pages on disk and under a nested HTTP path, simulates the GitHub responses and checks invitation and policy ZIPs. Run `python -B gateway/check_impact.py` for additional label comparison cases.
+With a recent Playwright Python release supporting WebSocket routing and Google Chrome, run `python -B gateway/check_site.py`. It builds a temporary static export, walks all thirteen pages on disk and under a nested HTTP path, simulates the GitHub responses and checks invitation and policy ZIPs. Run `python -B gateway/check_impact.py` for additional label comparison cases.
 
 Use these focused checks from the repository root. They use simulated GitHub reads.
 
@@ -39,3 +39,5 @@ After installing the renderer, run `python -B gateway/check_explore.py` with Chr
 The `engine/registry` package checks listings and stores directory snapshots. `engine/agentkit` handles local choices and counters. `gateway` serves the studio, `site` contains the browser UI and `renderer` produces images.
 
 Use fictional examples in changes. Include a test for missing evidence, expired data or a refused input when changing a trust boundary. Never commit a local database, environment file, approval list, user record, prompt or generated dependency directory.
+
+Run `python -B gateway/check_reserve.py` to exercise both subscription windows, stale readings, reserves and issue selection in Chrome. The [portable build](docs/portable.md) has separate unit and browser checks.

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="description" content="Read OpenPool activity and Codex turn receipts together. Find issues you’ve already tried and review measured tokens by project, privately in this tab.">
+  <title>My history · OpenPool</title>
+  <link rel="icon" type="image/svg+xml" href="../openpool.svg">
+  <link rel="stylesheet" href="./history.css">
+  <script defer src="./history-data.js"></script>
+  <script defer src="./history.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to history</a>
+  <header class="wrap mast">
+    <a class="brand" href="../index.html" aria-label="OpenPool home"><img src="../openpool.svg" alt="" width="39" height="39">OpenPool</a>
+    <nav aria-label="Main">
+      <a href="../run/index.html">Run</a>
+      <a href="../codex/index.html">My Codex limits</a>
+      <span aria-current="page">History</span>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <input id="files" type="file" accept=".json,application/json" multiple autocomplete="off" aria-label="OpenPool JSON files" hidden>
+    <section id="start" class="hero">
+      <div class="intro">
+        <h1>Your work,<br><em>by project.</em></h1>
+        <p>See which issues you’ve tried and how many tokens you recorded across Codex turns.</p>
+        <div class="tools">
+          <button id="choose" class="primary" type="button" aria-describedby="privacy" hidden>Choose JSON files <span aria-hidden="true">→</span></button>
+          <button class="plain" id="example" type="button" hidden>Try an example <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="privacy" class="hint">Select several downloads together. Files stay in this tab and clear when you leave.</p>
+        <noscript><p>Enable JavaScript to inspect files or open the example.</p></noscript>
+      </div>
+      <aside class="preview" aria-label="Fictional project preview">
+        <div class="cover">
+          <span>Example project</span>
+          <h2>example/field-notes</h2>
+          <div class="spread">
+            <strong>2,920 tokens</strong>
+            <span>2 turn receipts</span>
+          </div>
+        </div>
+        <div class="paper">
+          <div class="spread"><span><b>#42</b> Patch and turn</span><strong>2,160 tokens</strong></div>
+          <div class="spread"><span><b>#77</b> Turn only</span><strong>760 tokens</strong></div>
+          <p class="hint">Only turn receipts contribute to this total.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section id="session" hidden translate="no">
+      <div class="spread toolbar">
+        <h1 id="title" tabindex="-1"><span id="whose">Your</span> <em>history.</em></h1>
+        <div class="tools">
+          <button type="button" id="add" class="primary">Add files</button>
+          <button type="button" id="clear" class="plain" aria-label="Clear history">Clear</button>
+        </div>
+      </div>
+      <p id="notice"></p>
+      <p id="status" role="status" aria-atomic="true"></p>
+      <p id="errors" role="alert"></p>
+      <div id="results" hidden>
+        <dl class="totals" aria-label="All imported entries">
+          <div><dt>Issues tried</dt><dd id="tried"></dd></div>
+          <div><dt>Turn receipts</dt><dd id="turns"></dd></div>
+          <div><dt>Receipt tokens</dt><dd id="tokens"></dd></div>
+        </dl>
+        <p class="hint" id="math"></p>
+        <div class="spread refine">
+          <div class="filters" role="group" aria-label="Filter entries">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="tried" aria-pressed="false">Tried</button>
+            <button type="button" data-filter="turn" aria-pressed="false">Receipts</button>
+            <button type="button" data-filter="sample" aria-pressed="false">Examples</button>
+          </div>
+          <input id="search" type="search" aria-label="Search by project or issue number" placeholder="Project or #issue" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="160">
+        </div>
+        <p id="matches" role="status" class="hint"></p>
+        <div id="projects"></div>
+        <details class="help" id="help">
+          <summary>How does OpenPool count these?</summary>
+          <p>One tried issue means a patch download was requested in real mode. A second request for the same issue still counts once, even at a new commit. A request can’t confirm that a file was saved or a change was submitted.</p>
+          <p>Real mode and Example come from the file’s sample flag. Turn receipts have no such flag, so their origin is unknown. Only reported input and output contribute to receipt tokens. Cache and reasoning counts are already included.</p>
+          <p>Identical entries count once. The outcome replaces its earlier ready snapshot. Conflicting turn IDs and inconsistent edit counts for one project and commit are excluded.</p>
+          <p>Filters change the project list below the totals. Tried includes any related turn receipts. Each project shows the token total for visible receipts only.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Where to get the files</h2>
+      <div class="columns">
+        <div>
+          <h3>Project activity</h3>
+          <p>Use <strong>Save record</strong> after a review or <strong>Save checks</strong> after Pick for me. Only a patch request in real mode counts as tried.</p>
+          <a class="plain" href="../run/index.html">Open Run <span aria-hidden="true">→</span></a>
+        </div>
+        <div>
+          <h3>Token receipts</h3>
+          <p>After recording a completed Codex turn, choose <strong>Download JSON</strong>. Open <code>openpool-turns.json</code> here to include those tokens.</p>
+          <a class="plain" href="../codex/index.html">My Codex limits <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+    <noscript><p class="hint">You can also open the JSON in a local text editor.</p></noscript>
+  </main>
+  <footer class="wrap spread">
+    <a href="../index.html">OpenPool home</a>
+    <p>No uploads or saved history. Files are unsigned and can be edited.</p>
+  </footer>
+</body>
+</html>

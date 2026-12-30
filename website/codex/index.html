@@ -80,6 +80,13 @@
     </div>
     <input type="range" min="0" max="100" step="1" value="0" id="week-slider" aria-label="Weekly limit allowance to offer" aria-describedby="week-sizing">
     <div class="scale" id="week-sizing"><span id="week-keep"></span><span id="week-stop"></span></div>
+    <div class="reserves" id="week-reserves" role="group" aria-label="Weekly reserve shortcuts">
+      <span>Keep aside</span>
+      <button type="button" data-keep="2">2%</button>
+      <button type="button" data-keep="5">5%</button>
+      <button type="button" data-keep="10">10%</button>
+      <button type="button" data-keep="all">All</button>
+    </div>
   </div>
 </fieldset>
         <label class="check-row" id="second-label"><input type="checkbox" id="has-session">Codex also shows a five-hour limit</label>
@@ -111,6 +118,13 @@
     </div>
     <input type="range" min="0" max="100" step="1" value="0" id="session-slider" aria-label="Five-hour limit allowance to offer" aria-describedby="session-sizing">
     <div class="scale" id="session-sizing"><span id="session-keep"></span><span id="session-stop"></span></div>
+    <div class="reserves" id="session-reserves" role="group" aria-label="Five-hour reserve shortcuts">
+      <span>Keep aside</span>
+      <button type="button" data-keep="2">2%</button>
+      <button type="button" data-keep="5">5%</button>
+      <button type="button" data-keep="10">10%</button>
+      <button type="button" data-keep="all">All</button>
+    </div>
   </div>
 </fieldset>
         <p id="offer-note">Each percentage is a share of that whole limit. If 19% is left and you offer 14%, you keep 5%.</p>
@@ -134,10 +148,10 @@
   <p id="choice-state" role="status">Check your Codex window first.</p>
   <fieldset id="choice-fields" disabled>
     <div id="choice-entry">
-      <label for="choice-links">Public GitHub issue links</label>
+      <label for="choice-links">Public GitHub issues</label>
       <textarea id="choice-links" rows="3" placeholder="https://github.com/owner/repo/issues/123"
         autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="choice-help choice-error"></textarea>
-      <p id="choice-help">One per line, up to 10 across 5 projects. No titles or comments. Nothing is fetched.</p>
+      <p id="choice-help">Paste GitHub links or owner/repo#123, one per line. Up to 10 issues across 5 projects. No titles or comments. Nothing is fetched.</p>
       <p role="alert" id="choice-error"></p>
       <button type="button" id="choice-load">Review links</button>
     </div>
@@ -148,7 +162,7 @@
       </div>
       <p id="choice-trust">Tick only issues you’ve checked are public, open and unassigned in projects you trust. This doesn’t claim work or grant permission.</p>
       <details id="choice-options">
-        <summary>Compare issues or ask a coding chat</summary>
+        <summary>Change the ranking or ask a coding chat</summary>
         <div class="choice-line choice-prefs">
         <label>Prefer
           <select id="choice-goal" autocomplete="off">
@@ -160,7 +174,7 @@
         </label>
         <label>Who picks?
           <select id="choice-mode" autocomplete="off">
-            <option value="manual">I’ll choose</option>
+            <option value="manual">Suggest and let me decide</option>
             <option value="chat">My coding chat</option>
           </select>
         </label>

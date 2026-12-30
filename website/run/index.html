@@ -93,7 +93,7 @@
         <div><h2>One rule</h2><p>Only projects that opt in to <code>openpool: readme</code> and apply the same label to an eligible issue qualify here.</p></div>
         <div><h2>One file</h2><p>OpenPool checks the spelling of local links in <code>README.md</code> against files at one commit. You decide whether to save the patch.</p></div>
       </div>
-      <p class="cost">This rule runs in your browser and uses no Codex allowance. You can also <a href="../codex/index.html">plan a Codex contribution</a>.</p>
+      <p class="cost">This check uses no Codex allowance. Have a checkout? <a href="../local/index.html">Check a local folder</a> without uploading it.</p>
     </section>
     <section id="review" aria-labelledby="result" hidden>
       <div class="between before"><span id="kind"></span><button id="back" type="button" class="ghost">Change project</button></div>
@@ -109,11 +109,12 @@
         </div>
         <p id="head"></p>
         <div class="compare">
-          <div class="between change-file"><strong>README.md</strong><span id="n-edits"></span></div>
-          <div id="edits"></div>
+          <div class="between change-file"><strong>README.md</strong><span id="n-edits" role="status" aria-atomic="true"></span></div>
+          <div id="edits" role="group" aria-label="Include fixes in the patch"></div>
         </div>
+        <p id="selection-note" role="alert"></p>
         <div class="between actions">
-          <button id="patch" type="button">Save patch <span aria-hidden="true">↓</span></button>
+          <button id="patch" type="button" aria-describedby="n-edits selection-note">Save patch <span aria-hidden="true">↓</span></button>
           <a id="on-github" rel="noreferrer noopener" target="_blank" hidden>Check issue on GitHub ↗</a>
         </div>
         <p class="muted" id="validity"></p>
@@ -139,13 +140,14 @@
         <button type="button" class="ghost" id="again">Back to project</button>
       </aside>
       <section class="activity" aria-labelledby="activity-title">
-        <div class="between"><h2 id="activity-title">Activity</h2><button id="download" type="button" class="ghost">Save record ↓</button></div>
+        <div class="between"><h2 id="activity-title" tabindex="-1">Activity</h2><button id="download" type="button" class="ghost">Save record ↓</button></div>
         <dl>
           <div><dt id="read-label">GitHub reads</dt><dd id="read-count">0</dd></div>
           <div><dt>Commands</dt><dd>0</dd></div>
           <div><dt>Repo writes</dt><dd>0</dd></div>
           <div><dt>Model tokens</dt><dd>0</dd></div>
         </dl>
+        <p class="muted" id="record-scope" hidden>Records show proposals, not selected edits.</p>
         <details id="trace">
           <summary>See what happened</summary>
           <ol id="events"></ol>
@@ -154,7 +156,7 @@
         <p id="saved" role="status"></p>
       </section>
     </section>
-    <footer><a href="../index.html">OpenPool home</a><a href="../find/index.html">Find a project</a><a href="../codex/index.html">Plan with Codex</a></footer>
+    <footer><a href="../index.html">OpenPool home</a><a href="../find/index.html">Find a project</a><a href="../codex/index.html">Plan with Codex</a><a href="../history/index.html">Activity history</a></footer>
   </main>
 </body>
 </html>

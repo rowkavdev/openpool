@@ -105,3 +105,22 @@ a{color:var(--reset-blue);text-underline-offset:3px}
 }
 @media(max-width:21rem){.steps span{display:none}.steps button[aria-current]{text-decoration:underline;text-underline-offset:5px}.reset-brand img{display:none}.reset-nav .text-btn{font-size:.82rem}}
 @media(forced-colors:active){.steps button[aria-current],.unit,.main-btn{outline:1px solid CanvasText}.steps button[aria-current]{text-decoration:underline}}
+
+.reserves { display:flex; gap:6px; align-items:center; flex-wrap:wrap; border-top:1px solid #d4e0fb; margin-top:12px; padding-top:12px; font-size:.88rem }
+.reserves span { color:#34466d; margin-right:5px; font-weight:550 }
+.reserves button { display:inline-block; line-height:1; min-width:46px; min-height:36px; border:1px solid #abc0eb; border-radius:8px; padding:8px 12px; color:#1640b2; background:white; font-weight:620 }
+.reserves button[aria-pressed="true"] { background:var(--reset-blue); border-color:var(--reset-blue); color:white }
+.reserves button:enabled:hover { border-color:var(--reset-blue) }
+.reserves button:disabled { color:#5d677c; border-color:#d0d9ef; background:transparent }
+.reserve-gauge { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .9rem; margin:5px 0 14px; font:normal .92rem/1.5 "Segoe UI",system-ui,sans-serif; color:#37445c; font-variant-numeric:tabular-nums }
+.reserve-gauge progress { flex:1 0 30%; width:100%; min-width:min(9rem,100%); height:8px; border:0; border-radius:10px; background:#d9e4fc; color:var(--reset-blue); accent-color:var(--reset-blue) }
+.reserve-gauge progress::-webkit-progress-bar { background:#d9e4fc; border-radius:10px }
+.reserve-gauge progress::-webkit-progress-value { background:var(--reset-blue); border-radius:10px }
+#balance-note { font-size:.84rem; color:var(--reset-muted); margin:0 0 7px }
+@media (max-width:30rem) {
+  .reserves span { width:100% }
+  .reserves button { padding-inline:.3rem; flex:1; min-height:42px }
+}
+@media (forced-colors:active) {
+  .reserves button[aria-pressed="true"] { border:3px solid Highlight }
+}

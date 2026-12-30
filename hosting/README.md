@@ -1,6 +1,6 @@
 # Preview the static site with Docker
 
-For a quick look, extract the source ZIP and open `website/index.html` directly. To test all eleven pages over HTTP, use Python 3.11 or newer and Docker Compose with a local Linux engine. Start in the repository root with a fresh `dist` path, a free loopback port and an unused Compose project name. This optional preview needs no application server, account or access token.
+For a quick look, extract the source ZIP and open `website/index.html` directly. To test all thirteen pages over HTTP, use Python 3.11 or newer and Docker Compose with a local Linux engine. Start in the repository root with a fresh `dist` path, a free loopback port and an unused Compose project name. This optional preview needs no application server, account or access token.
 
 The [Compose file](compose.yaml) uses a pinned nginx image. Compose never pulls or builds one. If your trusted local cache does not have this digest, an optional one-time download with Internet access is `docker pull nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce`.
 

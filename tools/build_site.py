@@ -26,6 +26,8 @@ WEB = (
     "join/index.html", "join/join.css", "join/join.js", "join/form.js", "join/kit.js", "join/share.js",
     "run/index.html", "run/run.css", "run/run.js", "run/log.js", "run/read.js",
     "run/repair.js", "run/diff.js", "run/choose.js", "run/submit.js", "run/attempts.js",
+    "local/index.html", "local/local.css", "local/local.js", "history/history-data.js", "history/history.css", "history/history.js",
+    "history/index.html",
     "plan/index.html", "plan/plan.css", "plan/plan.js", "plan/decision.js",
 )
 TRY = ("index.html", "outcomes.js", "try.js", "try.css")

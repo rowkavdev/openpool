@@ -65,7 +65,7 @@ class VercelTests(unittest.TestCase):
             for directive in ("default-src", "frame-ancestors", "base-uri", "form-action", "object-src"):
                 self.assertIn(directive + " 'none'", policy)
         self.assertEqual(found, {"/" + folder + page for folder in (
-            "", "run/", "codex/", "join/", "plan/", "try/", "setup/", "check/", "find/", "cards/", "cards/invite/"
+            "", "local/", "history/", "run/", "codex/", "join/", "plan/", "try/", "setup/", "check/", "find/", "cards/", "cards/invite/"
         ) for page in ("", "index.html")})
 
     def test_explicit_stable_address(self):

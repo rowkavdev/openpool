@@ -4,7 +4,7 @@
 
 **[Download the source ZIP](https://github.com/rowkavdev/openpool/archive/refs/heads/main.zip)** · [Invite a fix](#add-a-project) · [Start the studio](#try-the-studio) · [Host the site](docs/hosting.md)
 
-Extract the whole ZIP and open **`website/index.html`** in your browser. Choose **Try a fix** to see two broken README links repaired in a fictional project. Review the diff and save an example patch. It works offline without an account, terminal or install.
+Extract the whole ZIP and open **`website/index.html`** in your browser. Choose **Try a fix** to see two broken README links repaired in a fictional project. Choose which links to fix and save the example patch. It works offline without an account, terminal or install.
 
 ![OpenPool home with a weekly allowance example and a link to try a README fix](docs/media/home.png)
 
@@ -14,9 +14,13 @@ Extract the whole ZIP and open **`website/index.html`** in your browser. Choose 
 | --- | --- |
 | **Enter a project** | Enter `owner/repo` and choose **Find a fix**. OpenPool checks the public rule and an eligible issue, then shows a proposed change to `README.md`. |
 | **Enter a project → Pick for me** | List two or three projects you trust. Rank by project order, changed lines, links fixed or issue age. Choose **Check and review** to verify the winner again. |
-| **Plan with my limits** | Enter your weekly reading and reset time, plus your five-hour limit if present. Choose how much to offer from each window. Review issue links and record actual tokens after a separate Codex turn. |
+| **Plan with my limits** | Enter your weekly reading and reset time, plus your five-hour limit if present. Choose how much to keep in each window. Review issue links and record actual tokens after a separate Codex turn. |
+| **Check a folder** | Inspect your own checkout offline. Review the suggested links and save a patch or a corrected README. Your files stay untouched. |
+| **Open activity** | Combine saved project checks and turn receipts in one tab. See which issues you already tried and how many tokens you recorded. |
 | **Find a project** | Check a public repository’s general OpenPool listing. A listing alone cannot enable README repairs. |
 | **README cards** | Download light and dark invitations with Markdown. The [studio](#try-the-studio) adds issue counts, contributor cards and more sizes. |
+
+For repeat use, [build a single offline HTML file](docs/portable.md) from a trusted checkout. To try your own folder, choose one without symlinks and check the preview before using any download.
 
 The README rule runs in your browser and uses **zero model tokens**. A real project check uses up to ten anonymous GitHub reads. A three-project comparison plus final review uses up to 40. GitHub limits apply separately from Codex. You decide whether to save a patch and submit a pull request. The browser cannot claim an issue, spend your allowance or stop a running turn.
 
